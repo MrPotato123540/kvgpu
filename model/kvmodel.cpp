@@ -711,7 +711,10 @@ private:
 		const bool test = KV_FIELD(raster, KVGPU_RASTER_DEPTH_TEST) != 0;
 		uint32_t& stored = depth_at(p.x, p.y);
 		++counters.fragments;
-		if(test && !depth_passes(KV_FIELD(raster, KVGPU_RASTER_COMPARE), p.z, stored)) return;
+		const bool visible = !test || depth_passes(KV_FIELD(raster, KVGPU_RASTER_COMPARE), p.z, stored);
+		// A fragment that its shader may drop is tested after shading, so its
+		// textures are read even when it is hidden.
+		if(!visible && !(options & ((1u << KVGPU_SHADE_KILL_TEX0_SHIFT) | (1u << KVGPU_SHADE_KILL_TEX1_SHIFT) | (1u << KVGPU_SHADE_KILL_ALPHA_SHIFT)))) return;
 		const Rect tile = state.tile();
 		if(KV_FIELD(options, KVGPU_SHADE_DITHER) && dither_kills(state, tile.x0 + p.x, tile.y0 + p.y)) return;
 		++counters.shaded;
@@ -727,7 +730,7 @@ private:
 			texels[unit] = sample(r);
 		}
 		uint32_t rgba;
-		if(!shade(state, t, f, texels[0], texels[1], rgba)) return;
+		if(!shade(state, t, f, texels[0], texels[1], rgba) || !visible) return;
 		uint32_t& cell = color_at(p.x, p.y);
 		const uint32_t blended = blend(KV_FIELD(raster, KVGPU_RASTER_BLEND), rgba, cell);
 		uint32_t mask = 0;

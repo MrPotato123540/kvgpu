@@ -2,7 +2,9 @@
 // interrupt. One clock. docs/SPEC.md says what it does.
 module kvgpu_top
   import kv_types_pkg::*, kvgpu_pkg::*;
-(
+#(
+  parameter bit ILA = 1'b0  // mark the signals below for a logic analyser
+) (
   input  logic         clk,
   input  logic         rst_n,
   // registers
@@ -74,8 +76,9 @@ module kvgpu_top
   // Reset. CTRL.RESET waits until the bus is quiet, so that no answer of the
   // memory arrives in a unit that has forgotten its question.
   //--------------------------------------------------------------------
-  logic rst, core_rst, soft_reset, stopping, read_idle, write_idle, tile_busy, tile_stores;
+  logic rst, core_rst, soft_reset, stopping, no_bus, read_idle, write_idle, tile_busy, tile_stores;
   logic [3:0] rst_count;
+  assign no_bus = stopping || rst_count != '0 || core_rst;  // no gap before the units are reset
   always_ff @(posedge clk) begin
     rst <= !rst_n;
     if (rst) begin
@@ -216,13 +219,13 @@ module kvgpu_top
   // Memory
   //--------------------------------------------------------------------
   kv_axi_read #(.N(5)) reader (
-    .clk, .rst, .hold(stopping || core_rst), .idle(read_idle), .req_valid, .req_ready, .req_addr, .req_len, .rsp_valid, .rsp_data,
+    .clk, .rst, .hold(no_bus), .idle(read_idle), .req_valid, .req_ready, .req_addr, .req_len, .rsp_valid, .rsp_data,
     .error(read_error), .error_addr(read_error_addr), .arid(m_axi_arid), .araddr(m_axi_araddr), .arlen(m_axi_arlen),
     .arvalid(m_axi_arvalid), .arready(m_axi_arready), .rid(m_axi_rid), .rdata(m_axi_rdata), .rresp(m_axi_rresp), .rlast(m_axi_rlast),
     .rvalid(m_axi_rvalid), .rready(m_axi_rready)
   );
   kv_axi_write writer (
-    .clk, .rst, .idle(write_idle), .req_valid(write_valid && !core_rst), .req_ready(write_ready), .req_addr(write_addr), .req_len(write_len),
+    .clk, .rst, .idle(write_idle), .req_valid(write_valid && !core_rst && rst_count == '0), .req_ready(write_ready), .req_addr(write_addr), .req_len(write_len),
     .data_valid, .data_ready, .data(write_data), .error(write_error), .error_addr(write_error_addr),
     .awaddr(m_axi_awaddr), .awlen(m_axi_awlen), .awvalid(m_axi_awvalid), .awready(m_axi_awready), .wdata(m_axi_wdata),
     .wlast(m_axi_wlast), .wvalid(m_axi_wvalid), .wready(m_axi_wready), .bresp(m_axi_bresp), .bvalid(m_axi_bvalid), .bready(m_axi_bready)
@@ -238,6 +241,16 @@ module kvgpu_top
     5'(count_stall_tex), 5'(count_miss), 5'(count_texel), 5'(count_written), 5'(count_shaded), 5'(count_fragment),
     5'(count_raster), 5'(count_setup), 5'(count_triangle), 5'(count_vertex)
   };
+  // Signals that show where the GPU waits, for an ILA core in Vivado.
+  if (ILA) begin : g_ila
+    (* mark_debug = "true" *) logic [31:0] probe;
+    always_ff @(posedge clk)
+      probe <= {
+        cmd_busy, stopping, error, draw, draw_ready, draw_idle, tile, tile_busy, flush, flushing, read_idle, write_idle,
+        tri_valid, tri_ready, free, count_raster, count_fragment, count_shaded, count_written, count_miss, count_stall_tex, count_vertex,
+        m_axi_arvalid, m_axi_arready, m_axi_rvalid, m_axi_rlast, m_axi_awvalid, m_axi_awready, m_axi_wvalid, m_axi_wready, m_axi_bvalid, irq
+      };
+  end
   logic unused;
   assign unused = &m_axi_bid;
 endmodule

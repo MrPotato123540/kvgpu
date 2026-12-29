@@ -15,7 +15,23 @@ add_library(kvgpu STATIC model/gpu.cpp model/kvmodel.cpp model/refgpu.cpp libkvg
   libkvgpu/backend_model.cpp)
 target_include_directories(kvgpu PUBLIC libkvgpu spec/gen)
 # The models rely on exact IEEE behaviour.
-target_compile_options(kvgpu PRIVATE -Wall -Wextra -ffp-contract=off)
+target_compile_options(kvgpu PRIVATE -ffp-contract=off)
+
+# The RTL in simulation as one more backend, "verilator".
+option(KVGPU_VERILATOR "Translate rtl/ with Verilator and offer it as a backend" OFF)
+if(KVGPU_VERILATOR)
+  find_package(verilator 5.030 REQUIRED HINTS $ENV{VERILATOR_ROOT})
+  file(GLOB KVGPU_RTL CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/rtl/kv_*.sv)
+  list(FILTER KVGPU_RTL EXCLUDE REGEX "_pkg\\.sv$")
+  set(KVGPU_RTL_PACKAGES rtl/kvgpu_pkg.sv rtl/kv_fp_pkg.sv rtl/kv_types_pkg.sv rtl/kv_mini_pkg.sv)
+  list(TRANSFORM KVGPU_RTL_PACKAGES PREPEND ${CMAKE_CURRENT_SOURCE_DIR}/)
+  target_sources(kvgpu PRIVATE tb/rtl_gpu.cpp)
+  target_compile_definitions(kvgpu PRIVATE KVGPU_WITH_VERILATOR)
+  verilate(kvgpu TOP_MODULE kvgpu_top PREFIX Vkvgpu_top VERILATOR_ARGS -O3 ${CMAKE_CURRENT_SOURCE_DIR}/rtl/lint.vlt
+    SOURCES ${KVGPU_RTL_PACKAGES} ${KVGPU_RTL} rtl/kvgpu_top.sv)
+else()
+  target_compile_options(kvgpu PRIVATE -Wall -Wextra) # not for generated code
+endif()
 
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   enable_testing()

@@ -118,7 +118,7 @@ struct Maker
 			if(chance(5)) { const uint32_t skip = static_cast<uint32_t>(range(0, 5)); out.push_back(KVGPU_PKT_NOP | skip); for(uint32_t i = 0; i < skip; ++i) out.push_back(static_cast<uint32_t>(bits(32))); }
 			if(chance(10)) { out.push_back(KVGPU_PKT_FENCE | static_cast<uint32_t>(bits(1))); out.push_back(static_cast<uint32_t>(bits(32))); }
 			draw();
-			if(chance(20)) { transfer(true); if(chance(70)) out.push_back(KVGPU_PKT_INVALIDATE); }
+			if(chance(20)) { transfer(true); out.push_back(KVGPU_PKT_INVALIDATE); } // textures and targets overlap
 		}
 		out.push_back(KVGPU_PKT_STORE | 3);
 		out.push_back(KVGPU_PKT_STORE | 3 | static_cast<uint32_t>(bits(2)) << 2);
@@ -141,6 +141,8 @@ int main(int argc, char** argv)
 	std::unique_ptr<kv::Gpu> gpu[2];
 	uint32_t tail = 0;
 	bool first = true;
+	// KVGPU_FROM=N starts near list N, with the lists that a full run has there.
+	const long from = getenv("KVGPU_FROM") ? atol(getenv("KVGPU_FROM")) / 50 * 50 : 0;
 	for(long n = 0; n < count; ++n)
 	{
 		if(n % 50 == 0)
@@ -198,10 +200,13 @@ int main(int argc, char** argv)
 			for(auto& m : memory) m.write(kBase + kRingAt * 64 + tail * 4, &w, 4);
 			tail = (tail + 1) % kRing;
 		}
+		if(getenv("KVGPU_SHOW") && atol(getenv("KVGPU_SHOW")) == n) for(size_t i = 0; i < maker.out.size(); ++i) printf("%s%08x", i % 16 ? " " : "\n", maker.out[i]);
 		words += static_cast<long>(list.size());
+		if(n < from) { first = false; continue; }
 		for(auto& g : gpu) { g->write_reg(KVGPU_REG_PERF_CTRL, 1); g->write_reg(KVGPU_REG_RING_TAIL, tail); }
 		const uint32_t code = gpu[0]->read_reg(KVGPU_REG_ERROR_CODE), rtl_code = gpu[1]->read_reg(KVGPU_REG_ERROR_CODE);
 		++codes[code];
+		if(from) printf("list %ld: error %u and %u, info %08x and %08x\n", n, code, rtl_code, gpu[0]->read_reg(KVGPU_REG_ERROR_INFO), gpu[1]->read_reg(KVGPU_REG_ERROR_INFO));
 		const bool late = code == KVGPU_ERR_INDEX || code == KVGPU_ERR_BUS;
 		check(late ? rtl_code == KVGPU_ERR_INDEX || rtl_code == KVGPU_ERR_BUS : code == rtl_code, "error code", n);
 		check(code != 0 || !late || gpu[0]->read_reg(KVGPU_REG_ERROR_INFO) == gpu[1]->read_reg(KVGPU_REG_ERROR_INFO), "error info", n);
@@ -211,7 +216,7 @@ int main(int argc, char** argv)
 		if(code == 0)
 		{
 			check(gpu[0]->read_reg(KVGPU_REG_RING_HEAD) == gpu[1]->read_reg(KVGPU_REG_RING_HEAD), "head", n);
-			for(uint32_t r : { KVGPU_REG_PERF_TRI_IN, KVGPU_REG_PERF_TRI_SETUP, KVGPU_REG_PERF_WRITTEN }) check(gpu[0]->read_reg(r) == gpu[1]->read_reg(r), "counter", n);
+			for(uint32_t r : { KVGPU_REG_PERF_TRI_IN, KVGPU_REG_PERF_TRI_SETUP, KVGPU_REG_PERF_FRAGMENTS, KVGPU_REG_PERF_SHADED, KVGPU_REG_PERF_WRITTEN, KVGPU_REG_PERF_TEXELS }) check(gpu[0]->read_reg(r) == gpu[1]->read_reg(r), "counter", n);
 			const bool same = memcmp(memory[0].data.get(), memory[1].data.get(), bytes) == 0;
 			check(same, "memory", n);
 			if(!same) memcpy(memory[1].data.get(), memory[0].data.get(), bytes);
@@ -232,6 +237,22 @@ int main(int argc, char** argv)
 		first = false;
 		if(tb::errors > 20) break;
 		if(n % 100 == 99) { printf("%ld lists, %ld clocks\n", n + 1, kv::rtl_clocks); fflush(stdout); }
+	}
+	// A packet that takes too long: error TIMEOUT, then a reset and a healthy GPU.
+	{
+		Maker maker;
+		maker.target();
+		maker.out.push_back(KVGPU_PKT_STORE | 3);
+		maker.out.push_back(KVGPU_PKT_STORE | 3);
+		gpu[1]->write_reg(KVGPU_REG_CTRL, 3);
+		for(int round = 0; round < 2; ++round)
+		{
+			gpu[1]->write_reg(KVGPU_REG_TIMEOUT, round ? 10000000 : 20);
+			memory[1].write(kBase + kRingAt * 64, &maker.out[0], maker.out.size() * 4);
+			gpu[1]->write_reg(KVGPU_REG_RING_TAIL, static_cast<uint32_t>(maker.out.size()));
+			check(gpu[1]->read_reg(KVGPU_REG_ERROR_CODE) == (round ? 0u : KVGPU_ERR_TIMEOUT), "timeout", round);
+			if(!round) gpu[1]->write_reg(KVGPU_REG_CTRL, 3);
+		}
 	}
 	printf("random: %ld lists, %ld words, %ld called, %ld damaged, %ld ended with an error (", count, words, calls, damaged, failed);
 	for(const auto& c : codes) if(c.first) printf(" %u: %ld", c.first, c.second);

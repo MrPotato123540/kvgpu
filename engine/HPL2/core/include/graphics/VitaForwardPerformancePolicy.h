@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2026 HPL2-handyman contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
@@ -33,6 +34,8 @@
 #error Vita forward scene dimensions must not exceed the 960x544 display
 #endif
 
+// The kvgpu display is 16:9, so the 30:17 rule below is for the Vita panel only.
+#if !defined(HPL2_KVGPU)
 /*
  * 960:544 reduces to 30:17. Integer diagnostic render targets may round the
  * ideal scaled height by at most half a pixel; this admits controlled A/B
@@ -48,6 +51,7 @@
 #if HPL2_VITA_FORWARD_SCENE_HEIGHT * 30 - \
 	HPL2_VITA_FORWARD_SCENE_WIDTH * 17 > 15
 #error Vita forward scene dimensions must preserve the display aspect within half a pixel
+#endif
 #endif
 #endif
 

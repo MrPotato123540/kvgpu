@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -79,7 +80,7 @@ namespace hpl {
 	private:
 		void CompileArray(eRenderListType aType);
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 		struct cVitaDiffuseSortKey
 		{
 			iRenderable *mpObject;
@@ -120,7 +121,7 @@ namespace hpl {
 
 		tRenderableVec mvSortedArrays[eRenderListType_LastEnum];
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 		// These caches belong to one render settings/list instance. They may live
 		// across maps, but stale object addresses are never dereferenced: a cached
 		// output is copied only after the current live source sequence and every

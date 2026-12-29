@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -92,6 +93,7 @@ int hplMain(const tString &asCommandline)
 		//No Exit, since it was not sure everything was created as it should.
 	}
 
+	const int lExitCode = bInitSucceeded ? gpBase->mlExitCode : 1;
 	hplDelete(gpBase);
 
 	cMemoryManager::LogResults();
@@ -102,5 +104,5 @@ int hplMain(const tString &asCommandline)
 			if(hBlackBoxLib) FreeLibrary(hBlackBoxLib);
 	#endif
 
-	return 0;
+	return lExitCode;
 }

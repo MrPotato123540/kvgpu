@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -18,6 +19,7 @@
  */
 
 #include "scene/MeshEntity.h"
+#include "system/PerfProbe.h"
 
 #include "resources/Resources.h"
 #include "resources/MaterialManager.h"
@@ -364,6 +366,7 @@ namespace hpl {
 	void cMeshEntity::UpdateLogic(float afTimeStep)
 	{	
 		if(mbStatic) return; //No update on static models
+		cPerfScope perfScope(ePerfZone_Skeleton);
 
 		/////////////////////////////////////////////
 		//Update the skeleton physics fade

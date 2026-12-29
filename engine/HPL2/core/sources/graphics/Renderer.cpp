@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -438,7 +439,7 @@ namespace hpl {
 		//////////////
 		// Create programs
 		mpDepthOnlyProgram = NULL;
-#ifndef HPL2_VITA
+#ifndef HPL2_FORWARD_RENDERER
 		cParserVarContainer vars;
 		mpDepthOnlyProgram = mpProgramManager->CreateProgramFromShaders("DepthOnly",
 											"deferred_base_vtx.glsl",

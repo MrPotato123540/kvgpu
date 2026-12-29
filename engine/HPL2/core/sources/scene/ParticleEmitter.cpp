@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -146,7 +147,7 @@ namespace hpl {
 		////////////////////////////////////
 		//Setup vars
 		mlSleepCount = 60*5; //Start with high sleep count to make sure a looping particle system reaches equilibrium. 5 secs should eb enough!
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		mlLastViewportAcceptedFrame = -1;
 #endif
 
@@ -236,7 +237,7 @@ namespace hpl {
 
 		//////////////////////////////
 		// Update sleep
-	#if defined(HPL2_VITA)
+	#if defined(HPL2_LOW_SPEC)
 		const int lLastSleepVisibleFrame = mlLastViewportAcceptedFrame;
 	#else
 		const int lLastSleepVisibleFrame = mlRenderFrameCount;
@@ -386,7 +387,7 @@ namespace hpl {
 			mpVtxBuffer->SetElementNum(0);
 			return false;
 		}
-	#if defined(HPL2_VITA)
+	#if defined(HPL2_LOW_SPEC)
 		mlLastViewportAcceptedFrame = iRenderer::GetRenderFrameCount();
 	#endif
 		

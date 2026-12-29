@@ -202,34 +202,34 @@ Bu tablo doku önbelleği kaçırmalarını ve boru hattı beklemelerini içerme
 
 ### F0. Altyapı
 
-- [ ] **F0.1 Private repo.** Yapıyı Bölüm 5'teki gibi kur. HPL2 Handyman'in `daf0a23a` sürümünü `engine/` altına aktar, `LICENSE` ve telif satırlarını koru.
+- [x] **F0.1 Private repo.** Yapıyı Bölüm 5'teki gibi kur. HPL2 Handyman'in `daf0a23a` sürümünü `engine/` altına aktar, `LICENSE` ve telif satırlarını koru.
   - **Kabul:** repo private görünüyor, `docs/UPSTREAM.md` kaynak adresini, commit'i ve bizim değişikliklerimizi listeliyor.
-- [ ] **F0.2 Varlık bekçisi.** `tools/check_assets.py` oyun dosyası uzantılarını (`.dds .dae .msh .map .ent .mat .hps .ogg .lang .ps` ve benzerleri) `scenes/` dışında reddetsin. `engine/` içindeki meşru dosyalar için beyaz liste kullan. Hem pre-commit hem CI'da çalışsın.
+- [x] **F0.2 Varlık bekçisi.** `tools/check_assets.py` oyun dosyası uzantılarını (`.dds .dae .msh .map .ent .mat .hps .ogg .lang .ps` ve benzerleri) `scenes/` dışında reddetsin. `engine/` içindeki meşru dosyalar için beyaz liste kullan. Hem pre-commit hem CI'da çalışsın.
   - **Kabul:** kasıtlı eklenen sahte bir `.dds` CI'ı kırıyor.
 - [ ] **F0.3 Geliştirme ortamı.** Sürümleri sabitlenmiş Dockerfile ve root gerektirmeyen kurulum betiği: Debian 12 tabanı, Verilator 5.x, Yosys, sv2v, aarch64 çapraz derleyici, qemu-user, Mesa llvmpipe.
   - **Kabul:** temiz makinede tek komutla kuruluyor.
 - [ ] **F0.4 CI.** Lint, birim testleri, ARM64 derlemesi ve varlık bekçisi. Private repolarda Actions süresi sınırlı olduğu için uzun simülasyonları kendi bilgisayarında koş.
   - **Kabul:** boş bir PR yeşil dönüyor.
-- [ ] **F0.5 Kayıt dosyaları.** `docs/DURUM.md`, `docs/KARARLAR.md` ve kökte `LICENSES.md`.
+- [x] **F0.5 Kayıt dosyaları.** `docs/DURUM.md`, `docs/KARARLAR.md` ve kökte `LICENSES.md`.
   - **Kabul:** üçü de ilk içerikleriyle repoda.
 
 ### F1. Motoru ekransız çalıştır
 
-- [ ] **F1.1 Değiştirmeden derle.** Handyman'i x86-64 ve ARM64 için derle. Podman yoksa aynı paketleri kullanan bir betik yaz. Kendi testlerini (`VulkanShaderTranslatorTest`, `AngelScriptNativeCallTest`) koş.
+- [x] **F1.1 Değiştirmeden derle.** Handyman'i x86-64 ve ARM64 için derle. Podman yoksa aynı paketleri kullanan bir betik yaz. Kendi testlerini (`VulkanShaderTranslatorTest`, `AngelScriptNativeCallTest`) koş.
   - **Kabul:** iki mimaride de çalıştırılabilir dosya ve test çıktıları.
-- [ ] **F1.2 `HPL2_VITA` anahtarını ayır.** Bu anahtar 126 dosyada 604 yerde geçiyor ve üç ayrı şeyi karıştırıyor. Şöyle böl: `HPL2_FORWARD_RENDERER` (çizici), `HPL2_LOW_SPEC` (küçük doku ve bellek politikaları), `HPL2_VITA` (yalnızca Sony platformu).
+- [x] **F1.2 `HPL2_VITA` anahtarını ayır.** Bu anahtar 126 dosyada 604 yerde geçiyor ve üç ayrı şeyi karıştırıyor. Şöyle böl: `HPL2_FORWARD_RENDERER` (çizici), `HPL2_LOW_SPEC` (küçük doku ve bellek politikaları), `HPL2_VITA` (yalnızca Sony platformu).
   - **Kabul:** Linux'ta forward çizici açık derleniyor, masaüstü yolunun testleri hâlâ geçiyor.
-- [ ] **F1.3 Forward çiziciyi taşı.** `RendererVitaForward.cpp` Sony'ye yalnızca zamanlayıcı çağrılarıyla ve `LowLevelGraphicsVitaGxm`, `TextureVitaGxm` başlıklarıyla bağlı. Zamanlayıcıları `std::chrono` ile, bu başlıkları ortak bir arayüzle değiştir.
+- [x] **F1.3 Forward çiziciyi taşı.** `RendererVitaForward.cpp` Sony'ye yalnızca zamanlayıcı çağrılarıyla ve `LowLevelGraphicsVitaGxm`, `TextureVitaGxm` başlıklarıyla bağlı. Zamanlayıcıları `std::chrono` ile, bu başlıkları ortak bir arayüzle değiştir.
   - **Kabul:** `cRendererForward` Linux'ta derleniyor ve F1.4 ile çalışıyor.
-- [ ] **F1.4 Null backend.** `iLowLevelGraphics` ve ilgili sınıfların hiçbir şey çizmeyen sürümü. Kare başına çizim, üçgen, durum değişimi ve doku yükleme sayısını CSV'ye yazsın.
+- [x] **F1.4 Null backend.** `iLowLevelGraphics` ve ilgili sınıfların hiçbir şey çizmeyen sürümü. Kare başına çizim, üçgen, durum değişimi ve doku yükleme sayısını CSV'ye yazsın.
   - **Kabul:** motor bir test sahnesini 1000 kare boyunca hatasız dönüyor.
-- [ ] **F1.5 Özgün test sahneleri.** Odalar, ışıklar, saydam yüzeyler, decal'ler, parçacıklar ve gökyüzü içeren haritaları kodla üret. Motor kodunda adı geçen `core_box`, `core_pyramid`, `core_5_5_sphere`, `core_7_7_sphere`, `core_12_12_sphere`, `core_dissolve` ve `core_falloff_linear` dosyalarının özgün karşılıklarını da üret, eksik çıkan olursa listeyi tamamla. İstersen `20kdc/HPL2Engine` içindeki `assets/` klasörüne bak: lisans dosyası açıkça yalnızca dokulardan (CC BY-SA 3.0) söz ediyor, modellerin durumu belirsiz.
+- [x] **F1.5 Özgün test sahneleri.** Odalar, ışıklar, saydam yüzeyler, decal'ler, parçacıklar ve gökyüzü içeren haritaları kodla üret. Motor kodunda adı geçen `core_box`, `core_pyramid`, `core_5_5_sphere`, `core_7_7_sphere`, `core_12_12_sphere`, `core_dissolve` ve `core_falloff_linear` dosyalarının özgün karşılıklarını da üret, eksik çıkan olursa listeyi tamamla. İstersen `20kdc/HPL2Engine` içindeki `assets/` klasörüne bak: lisans dosyası açıkça yalnızca dokulardan (CC BY-SA 3.0) söz ediyor, modellerin durumu belirsiz.
   - **Kabul:** motor, tek bir Steam dosyası olmadan en az 5 test sahnesi yüklüyor.
-- [ ] **F1.6 Ölçüm kipi.** `--bench <harita> --frames N --csv dosya`: sabit kamera yolu, sabit zaman adımı. Oyun mantığı, fizik, görünürlük, ışık seçimi, iskelet ve çizim hazırlama sürelerini ayrı yaz.
+- [x] **F1.6 Ölçüm kipi.** `--bench <harita> --frames N --csv dosya`: sabit kamera yolu, sabit zaman adımı. Oyun mantığı, fizik, görünürlük, ışık seçimi, iskelet ve çizim hazırlama sürelerini ayrı yaz.
   - **Kabul:** aynı makinede art arda iki ölçüm arasındaki fark %5'in altında.
-- [ ] **F1.7 Girdi ve ses.** Pencere sistemi olmadan klavye, fare ve gamepad: SDL2'nin `evdev` sürücüsünü dene (`SDL_VIDEODRIVER=evdev`, SDL 2.24.2 kaynağında var), yetmezse evdev'i doğrudan oku. Ses için önce OpenAL Soft null çıkışı, sonra ALSA (DisplayPort veya USB ses kartı).
+- [x] **F1.7 Girdi ve ses.** Pencere sistemi olmadan klavye, fare ve gamepad: SDL2'nin `evdev` sürücüsünü dene (`SDL_VIDEODRIVER=evdev`, SDL 2.24.2 kaynağında var), yetmezse evdev'i doğrudan oku. Ses için önce OpenAL Soft null çıkışı, sonra ALSA (DisplayPort veya USB ses kartı).
   - **Kabul:** null backend ile menüde klavyeyle gezilebiliyor.
-- [ ] **F1.8 Kart ölçüm paketi.** Kütüphaneleriyle birlikte `kv260-bench.tar.xz`. Gereken en yüksek GLIBC sürümünü raporla, PetaLinux 2024.1'dekinden yeni olmasın. **H2'yi açar.**
+- [x] **F1.8 Kart ölçüm paketi.** Kütüphaneleriyle birlikte `kv260-bench.tar.xz`. Gereken en yüksek GLIBC sürümünü raporla, PetaLinux 2024.1'dekinden yeni olmasın. **H2'yi açar.**
   - **Kabul:** paket temiz bir ARM64 rootfs'te (QEMU) test sahnesiyle çalışıyor.
 
 ### F2. Belirtim

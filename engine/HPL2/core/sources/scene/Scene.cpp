@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -18,6 +19,7 @@
  */
 
 #include "scene/Scene.h"
+#include "system/PerfProbe.h"
 
 #include "scene/Viewport.h"
 #include "scene/Camera.h"
@@ -226,11 +228,14 @@ namespace hpl {
 				if(pRenderer && pViewPort->GetWorld() && pFrustum)
 				{
 					START_TIMING(RenderWorld)
+				{
+				cPerfScope perfScope(ePerfZone_DrawPrep);
 					pRenderer->Render(	afFrameTime,pFrustum,
 										pViewPort->GetWorld(),pViewPort->GetRenderSettings(), 
 										pViewPort->GetRenderTarget(),
 										bPostEffects,
 										pViewPort->GetRendererCallbackList());
+				}
 					STOP_TIMING(RenderWorld)
 				}
 				else
@@ -260,9 +265,12 @@ namespace hpl {
 				iTexture *pInputTexture = pRenderer->GetPostEffectTexture();
 
 				START_TIMING(RenderPostEffects)
+				{
+				cPerfScope perfScope(ePerfZone_DrawPrep);
 				pPostEffectComposite->Render(afFrameTime, pFrustum, pInputTexture,
 					pRenderer->GetPostEffectTextureSize(),
 					pViewPort->GetRenderTarget());
+				}
 				STOP_TIMING(RenderPostEffects)
 			}
 			
@@ -271,7 +279,10 @@ namespace hpl {
 			if(alFlags & tSceneRenderFlag_Gui)
 			{
 				START_TIMING(RenderGUI)
+				{
+				cPerfScope perfScope(ePerfZone_Gui);
 				RenderScreenGui(pViewPort, afFrameTime);
+				}
 				STOP_TIMING(RenderGUI)
 			}
 		}

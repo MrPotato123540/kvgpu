@@ -1,3 +1,4 @@
+# Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 cmake_minimum_required(VERSION 3.16)
 project(HPL2)
 
@@ -215,7 +216,34 @@ OPTION(HPL2_USE_MODERN_ANGELSCRIPT
     "Use the pinned modern AngelScript runtime and compatibility addons"
     ${HPL2_USE_MODERN_ANGELSCRIPT_DEFAULT})
 
-IF(LINUX OR WIN32 OR ANDROID)
+# Three independent switches that upstream had folded into HPL2_VITA:
+#   HPL2_FORWARD_RENDERER  the fixed-pass forward renderer
+#   HPL2_LOW_SPEC          texture, memory and physics policies for slow CPUs
+#   HPL2_VITA              the Sony platform itself (implies the other two)
+OPTION(HPL2_ENABLE_KVGPU
+    "Build the forward renderer with the kvgpu backend instead of OpenGL/Vulkan"
+    OFF)
+IF(HPL2_ENABLE_KVGPU AND NOT LINUX)
+    MESSAGE(FATAL_ERROR "HPL2_ENABLE_KVGPU is a Linux backend")
+ENDIF()
+OPTION(HPL2_LOW_SPEC "Use the low-spec texture, memory and physics policies"
+    ${HPL2_ENABLE_KVGPU})
+SET(HPL2_FORWARD_RENDERER_ENABLED OFF)
+SET(HPL2_LOW_SPEC_ENABLED ${HPL2_LOW_SPEC})
+IF(VITA OR HPL2_ENABLE_KVGPU)
+    SET(HPL2_FORWARD_RENDERER_ENABLED ON)
+ENDIF()
+IF(VITA)
+    SET(HPL2_LOW_SPEC_ENABLED ON)
+ENDIF()
+IF(HPL2_ENABLE_KVGPU)
+    SET(HPL2_KVGPU_SCENE_WIDTH 640 CACHE STRING "Internal 3D scene width")
+    SET(HPL2_KVGPU_SCENE_HEIGHT 360 CACHE STRING "Internal 3D scene height")
+ENDIF()
+
+IF(HPL2_ENABLE_KVGPU)
+    SET(HPL2_ENABLE_VULKAN OFF)
+ELSEIF(LINUX OR WIN32 OR ANDROID)
     OPTION(HPL2_ENABLE_VULKAN "Build the native Vulkan graphics backend" ON)
 ELSE()
     SET(HPL2_ENABLE_VULKAN OFF)
@@ -308,6 +336,9 @@ SET(HPL2_DEFINES
     PUBLIC $<$<BOOL:${HPL2_ENABLE_VULKAN}>:HPL2_ENABLE_VULKAN>
     PUBLIC $<$<BOOL:${HPL2_ENABLE_UPDATE_TIMING}>:HPL2_ENABLE_UPDATE_TIMING>
     PUBLIC $<$<BOOL:${VITA}>:HPL2_VITA=1>
+    PUBLIC $<$<BOOL:${HPL2_FORWARD_RENDERER_ENABLED}>:HPL2_FORWARD_RENDERER=1>
+    PUBLIC $<$<BOOL:${HPL2_LOW_SPEC_ENABLED}>:HPL2_LOW_SPEC=1>
+    PUBLIC $<$<BOOL:${HPL2_ENABLE_KVGPU}>:HPL2_KVGPU=1>
     PUBLIC $<$<BOOL:${HPL2_VITA_DEBUG_DIAGNOSTICS}>:HPL2_VITA_DEBUG_DIAGNOSTICS=1>
     PUBLIC $<$<BOOL:${HPL2_VITA_FORWARD_SCENE_CDRAM_EXPERIMENT}>:HPL2_VITA_FORWARD_SCENE_CDRAM_EXPERIMENT=1>
     PUBLIC $<$<BOOL:${HPL2_VITA_FORWARD_SCENE_COLOR_CDRAM_EXPERIMENT}>:HPL2_VITA_FORWARD_SCENE_COLOR_CDRAM_EXPERIMENT=1>
@@ -448,8 +479,8 @@ IF(ANDROID)
     )
 ENDIF()
 
-IF(VITA)
-    # Vita uses GXM directly. Keep SDL for platform lifecycle, input and
+IF(VITA OR HPL2_ENABLE_KVGPU)
+    # Vita uses GXM and kvgpu its own command stream. Keep SDL for platform lifecycle, input and
     # resources, but exclude the desktop OpenGL renderer graph.
     LIST(REMOVE_ITEM impl_sources
         sources/impl/FrameBufferGL.cpp
@@ -534,6 +565,19 @@ ELSEIF(LINUX)
         sources/impl/PlatformUnix.cpp
         sources/impl/PlatformSDL.cpp
     )
+    IF(HPL2_ENABLE_KVGPU)
+        LIST(APPEND impl_sources
+            sources/impl/InputScript.cpp
+            sources/impl/KvGpuDevice.cpp
+            sources/impl/LowLevelGraphicsKvGpu.cpp
+            sources/impl/ResourcesKvGpu.cpp
+            sources/impl/VertexBufferKvGpu.cpp
+            sources/impl/VitaGxmForwardShaderSources.cpp
+        )
+    ENDIF()
+    IF(HPL2_LOW_SPEC_ENABLED)
+        LIST(APPEND impl_sources sources/impl/VitaDdsMipReader.cpp)
+    ENDIF()
 ELSEIF(ANDROID)
     LIST(APPEND impl_sources
         sources/impl/AndroidSensorInput.cpp
@@ -777,11 +821,15 @@ ELSEIF(ANDROID)
     LIST(APPEND HPL2_INCLUDES PUBLIC ${HPL2_DEVIL_INCLUDE_DIR})
 ELSEIF((WIN32 AND HPL2_USE_SYSTEM_SDL2) OR
        (LINUX AND HPL2_USE_SYSTEM_LIBRARIES))
-    FIND_PACKAGE(GLEW REQUIRED)
-    IF(TARGET GLEW::GLEW)
-        SET(GLEW_LIBRARY GLEW::GLEW)
+    IF(HPL2_ENABLE_KVGPU)
+        SET(GLEW_LIBRARY "")
     ELSE()
-        SET(GLEW_LIBRARY ${GLEW_LIBRARIES})
+        FIND_PACKAGE(GLEW REQUIRED)
+        IF(TARGET GLEW::GLEW)
+            SET(GLEW_LIBRARY GLEW::GLEW)
+        ELSE()
+            SET(GLEW_LIBRARY ${GLEW_LIBRARIES})
+        ENDIF()
     ENDIF()
     FIND_LIBRARY(THEORA_LIBRARY NAMES theora libtheora REQUIRED)
     FIND_PATH(HPL2_DEVIL_INCLUDE_DIR IL/il.h REQUIRED)
@@ -793,7 +841,7 @@ ELSE()
     FindPrebuiltLibrary(DEVIL_LIBRARY IL)
 ENDIF()
 
-IF(NOT ANDROID AND NOT VITA)
+IF(NOT ANDROID AND NOT VITA AND NOT HPL2_ENABLE_KVGPU)
     find_package(OpenGL REQUIRED)
     # With modern CMake's GLVND preference, OPENGL_gl_LIBRARY is intentionally
     # empty even though OpenGL was found. Use the imported compatibility target
@@ -804,7 +852,7 @@ IF(NOT ANDROID AND NOT VITA)
         SET(HPL2_OPENGL_LINK_TARGET ${OPENGL_gl_LIBRARY})
     ENDIF()
 ENDIF()
-IF(LINUX)
+IF(LINUX AND NOT HPL2_ENABLE_KVGPU)
     FIND_PATH(HPL2_GLU_INCLUDE_DIR
         NAMES GL/glu.h
         HINTS ${OPENGL_GLU_INCLUDE_DIR} ${OPENGL_INCLUDE_DIR}
@@ -845,6 +893,10 @@ IF(VITA)
     TARGET_COMPILE_DEFINITIONS(HPL2 PUBLIC
         HPL2_VITA_FORWARD_SCENE_WIDTH=${HPL2_VITA_FORWARD_SCENE_WIDTH}
         HPL2_VITA_FORWARD_SCENE_HEIGHT=${HPL2_VITA_FORWARD_SCENE_HEIGHT})
+ELSEIF(HPL2_ENABLE_KVGPU)
+    TARGET_COMPILE_DEFINITIONS(HPL2 PUBLIC
+        HPL2_VITA_FORWARD_SCENE_WIDTH=${HPL2_KVGPU_SCENE_WIDTH}
+        HPL2_VITA_FORWARD_SCENE_HEIGHT=${HPL2_KVGPU_SCENE_HEIGHT})
 ENDIF()
 
 IF(HPL2_BUILD_LEGACY_DEPENDENCIES)
@@ -1247,6 +1299,8 @@ AddStandaloneTestTarget(VitaPhysicsRayClipPolicyTest
 )
 target_compile_definitions(VitaPhysicsRayClipPolicyTest PRIVATE
     HPL2_VITA=1
+    HPL2_FORWARD_RENDERER=1
+    HPL2_LOW_SPEC=1
     HPL2_PHYSICS_TYPES_HEADER_PATH="${CMAKE_CURRENT_SOURCE_DIR}/include/physics/PhysicsTypes.h"
     HPL2_PHYSICS_NEWTON_SOURCE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/sources/impl/PhysicsWorldNewton.cpp"
     HPL2_CHARACTER_BODY_HEADER_PATH="${CMAKE_CURRENT_SOURCE_DIR}/include/physics/CharacterBody.h"

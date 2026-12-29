@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29 (applied by upstream's own build script). See docs/UPSTREAM.md.
 /*
  * Copyright 2007-2010 (C) - Frictional Games
  *
@@ -88,6 +89,9 @@ public:
 	// Threading stuff
 	void Lock();
 	void Unlock();
+#if defined(HPL2_VITA)
+	bool TryLock();
+#endif
 
 	/////////////////////////////////////
 	// Playback management

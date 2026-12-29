@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -23,7 +24,7 @@
 #include "LuxPlayerState.h"
 #include "LuxMap.h"
 #include "LuxHintHandler.h"
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 #include "LuxVitaPhysicsWakePolicy.h"
 #endif
 
@@ -390,7 +391,7 @@ void cLuxProp_Lever::UpdateAutoMove(float afAngle, float afTimeStep)
 	cVector3f vRotateDir = mpHingeJoint->GetPinDir();
 	cVector3f vBodyVel = mpLeverBody->GetAngularVelocity();
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 	// Do not wake a lever merely to write effectively-zero velocity and
 	// torque every logic tick. Moving and interacted levers retain the exact
 	// original controller path above this very tight settled threshold.

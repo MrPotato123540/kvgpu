@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -29,14 +30,14 @@
 #include "graphics/Bitmap.h"
 #include "resources/BitmapLoaderHandler.h"
 
-#ifdef HPL2_VITA
+#ifdef HPL2_LOW_SPEC
 #include "impl/VitaDdsMipReader.h"
 #endif
 
 
 namespace hpl {
 
-#ifdef HPL2_VITA
+#ifdef HPL2_LOW_SPEC
 	namespace {
 		bool IsVitaDirectDdsCandidate(const tWString& asPath,
 			eTextureUsage aUsage, eTextureType aType)
@@ -394,7 +395,7 @@ namespace hpl {
 			//Load the bitmap
 			cBitmap *pBmp = NULL;
 			bool bVitaSelectedDdsMip = false;
-#ifdef HPL2_VITA
+#ifdef HPL2_LOW_SPEC
 			if(IsVitaDirectDdsCandidate(sPath, aUsage, aType))
 			{
 				pBmp = VitaDdsLoadPreferredSelectedMip(sPath,

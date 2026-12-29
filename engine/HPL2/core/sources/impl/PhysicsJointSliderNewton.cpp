@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -123,7 +124,7 @@ namespace hpl {
 	{
 		cPhysicsJointSliderNewton* pSliderJoint = (cPhysicsJointSliderNewton*)NewtonJointGetUserData(pSlider);
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		cVitaNewtonJointCallbackCriticalSection callbackCriticalSection(
 			pSliderJoint->mpNewtonWorld);
 #endif

@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -245,7 +246,7 @@ cLuxMapHandler::cLuxMapHandler() : iLuxUpdateable("LuxMapHandler")
 	pPostEffectComp->AddPostEffect(mpPostEffect_Sepia, 4);
 	mpPostEffect_Sepia->SetActive(false);
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 	// VitaForward consumes supported effect state through its renderer-owned
 	// scene composite. Keep these legacy chain entries disabled so they cannot
 	// allocate duplicate targets or add GXM scenes; their gameplay-active bits
@@ -404,7 +405,7 @@ void cLuxMapHandler::CreateDataCache()
 {
 	if(mpDataCache) DestroyDataCache();
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 	// This optional cache pins every current texture, mesh and animation. Vita
 	// needs that memory available for gameplay and the next map instead.
 	return;
@@ -621,7 +622,7 @@ void cLuxMapHandler::AppGotInputFocus()
 
 void cLuxMapHandler::LoadMainConfig()
 {
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 	// Never trust a copied/stale desktop config to enable the legacy multi-pass
 	// chain. VitaForward consumes gameplay state through bounded native targets.
 	mpPostEffect_Bloom->SetDisabled(true);
@@ -641,7 +642,7 @@ void cLuxMapHandler::LoadMainConfig()
 
 void cLuxMapHandler::SaveMainConfig()
 {
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 	gpBase->mpMainConfig->SetBool("Graphics", "PostEffectBloom", false);
 	gpBase->mpMainConfig->SetBool("Graphics", "PostEffectImageTrail", false);
 	gpBase->mpMainConfig->SetBool("Graphics", "PostEffectSepia", false);

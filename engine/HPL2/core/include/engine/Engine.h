@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -95,6 +96,17 @@ namespace hpl {
 
 	//---------------------------------------------------
 
+	// Drives cEngine::RunFixed, the reproducible alternative to Run().
+	class iEngineFixedRunCallback
+	{
+	public:
+		virtual ~iEngineFixedRunCallback() {}
+		// After the logic updates, before anything is drawn.
+		virtual void BeforeDraw(int alFrame) = 0;
+		// After the frame was presented. Return false to stop.
+		virtual bool AfterFrame(int alFrame) = 0;
+	};
+
 	class cEngine
 	{
 	public:
@@ -191,6 +203,11 @@ namespace hpl {
 
 		void SetWaitIfAppOutOfFocus(bool abX){ mbWaitIfAppOutOfFocus =abX;}
 		bool GetWaitIfAppOutOfFocus(){ return mbWaitIfAppOutOfFocus;}
+
+		// Fixed number of logic updates and a constant frame time per frame,
+		// no waiting and no dependence on the wall clock.
+		void RunFixed(iEngineFixedRunCallback& aCallback, int alUpdatesPerFrame,
+			float afFrameTime);
 
 		void SetPaused(bool abPaused);
 		bool GetPaused();

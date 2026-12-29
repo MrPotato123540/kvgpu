@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29 (applied by upstream's own build script). See docs/UPSTREAM.md.
 /*
  * Copyright 2007-2010 (C) - Frictional Games
  *
@@ -16,10 +17,81 @@
 #include "OALWrapper/OAL_Playback.h"
 #include "OALWrapper/OAL_Source.h"
 #include "OALWrapper/OAL_Device.h"
+#if defined(HPL2_VITA)
+#include "OALWrapper/OAL_NonBlockingSourcePolicy.h"
+#endif
 
 extern cOAL_Device* gpDevice;
 
 using namespace std;
+
+#if defined(HPL2_VITA)
+static cOAL_Source* OAL_TryLockSourceForUpdate(int alSource)
+{
+	if(gpDevice == NULL)
+		return NULL;
+	cOAL_SourceManager* pSourceManager = gpDevice->GetSourceManager();
+	return pSourceManager != NULL
+		? pSourceManager->TryLockSourceForUpdate(alSource) : NULL;
+}
+
+bool OAL_Source_TrySetGain(int alSource, float afVolume)
+{
+	cOAL_Source* pSource = OAL_TryLockSourceForUpdate(alSource);
+	if(pSource == NULL) return false;
+	pSource->SetGain(afVolume);
+	pSource->Unlock();
+	return true;
+}
+
+bool OAL_Source_TrySetPitch(int alSource, float afPitch)
+{
+	cOAL_Source* pSource = OAL_TryLockSourceForUpdate(alSource);
+	if(pSource == NULL) return false;
+	pSource->SetPitch(afPitch);
+	pSource->Unlock();
+	return true;
+}
+
+bool OAL_Source_TrySetAttributes(int alSource, const float* apPos,
+	const float* apVel)
+{
+	cOAL_Source* pSource = OAL_TryLockSourceForUpdate(alSource);
+	if(pSource == NULL) return false;
+	pSource->SetPosition(apPos);
+	pSource->SetVelocity(apVel);
+	pSource->Unlock();
+	return true;
+}
+
+bool OAL_Source_TrySetPriority(int alSource, unsigned int alPriority)
+{
+	cOAL_Source* pSource = OAL_TryLockSourceForUpdate(alSource);
+	if(pSource == NULL) return false;
+	pSource->SetPriority(alPriority);
+	pSource->Unlock();
+	return true;
+}
+
+bool OAL_Source_TrySetPaused(int alSource, bool abPaused)
+{
+	cOAL_Source* pSource = OAL_TryLockSourceForUpdate(alSource);
+	if(pSource == NULL) return false;
+	pSource->Pause(abPaused);
+	pSource->Unlock();
+	return true;
+}
+
+bool OAL_Source_TrySetLoop(int alSource, bool abLoop)
+{
+	cOAL_Source* pSource = OAL_TryLockSourceForUpdate(alSource);
+	if(pSource == NULL) return false;
+	pSource->SetLoop(abLoop);
+	pSource->Unlock();
+	return true;
+}
+
+#endif
 
 //////////////////////////////////////////////////////////////////
 ////	OAL_Test_Sample_Play ( const cOAL_Sample* apSample )		
@@ -341,6 +413,17 @@ unsigned int OAL_Source_GetPriority ( const int alSource )
 const bool	OAL_Source_IsPlaying ( const int alSource )
 {
 	if (gpDevice == NULL) return false;
+
+#if defined(HPL2_VITA)
+	bool bIsPlaying = false;
+	cOAL_SourceManager* pSourceManager = gpDevice->GetSourceManager();
+	if(pSourceManager == NULL)
+		return false;
+
+	const bool bStateKnown =
+		pSourceManager->TryGetSourcePlayingState(alSource, bIsPlaying);
+	return OAL_ResolveNonBlockingIsPlaying(bStateKnown, bIsPlaying);
+#else
 	bool bIsPlaying = false;
 
 	cOAL_Source* pSource = gpDevice->GetSource(alSource);
@@ -353,6 +436,7 @@ const bool	OAL_Source_IsPlaying ( const int alSource )
 		bIsPlaying = (eStatus != eOAL_SourceStatus_Free);
 	}
 	return bIsPlaying;
+#endif
 }
 	
 

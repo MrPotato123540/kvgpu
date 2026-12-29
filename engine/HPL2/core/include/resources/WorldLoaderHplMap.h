@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -64,7 +65,7 @@ namespace hpl {
 		cHplMapStaticUserData()
 			: mvScale(1), mbCollides(false), mbCharCollider(false),
 			  mbCombine(false), mbVisible(true)
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 			, mbVitaLightingBatchCellValid(false),
 			  mlVitaLightingBatchCellX(0), mlVitaLightingBatchCellY(0),
 			  mlVitaLightingBatchCellZ(0), mlVitaLightingBatchOrder(0)
@@ -76,7 +77,7 @@ namespace hpl {
 		bool mbCharCollider;
 		bool mbCombine;
 		bool mbVisible;
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 		bool mbVitaLightingBatchCellValid;
 		int mlVitaLightingBatchCellX;
 		int mlVitaLightingBatchCellY;
@@ -175,7 +176,7 @@ namespace hpl {
 		void CombineAndCreateMeshesAndPhysics(tRenderableList *apObjectList);
 		void CombineObjectsAndCreateMeshEntity(tRenderableVec &avObjects, int alFirstIdx, int alLastIdx);
 		void CombineObjectsAndCreatePhysics(std::vector<cHplMapPhysicsObject> &avObjects, int alFirstIdx, int alLastIdx);
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		void CountVitaTemporaryMeshReferences(iRenderableContainerNode *apNode);
 		void RetireVitaTemporaryMeshes(tRenderableList *apObjectList);
 #endif
@@ -210,11 +211,15 @@ namespace hpl {
 		tHplMapShapeBodyList mlstStaticShapeBodies;
 		tMeshEntityList mlstStaticMeshEntities;
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		std::map<cMeshEntity*, unsigned int> mmapVitaTemporaryMeshReferences;
 		std::map<cMeshEntity*, tMeshEntityListIt> mmapVitaTemporaryMeshEntries;
+#endif
+#if defined(HPL2_VITA)
 		std::list<iPhysicsBody*> mlstVitaCacheCreatedBodies;
 		cVitaMapCacheSourceIdentity mVitaCurrentCacheSource;
+#endif
+#if defined(HPL2_FORWARD_RENDERER)
 		unsigned int mlVitaLightingBatchOrder;
 #endif
 		

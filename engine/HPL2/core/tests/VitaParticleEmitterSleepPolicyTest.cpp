@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Focused host-runnable regression for particle-emitter sleeping on Vita.
  * The tiny model exercises the intended state transitions, while the source
@@ -133,7 +134,7 @@ namespace
 			"int mlLastViewportAcceptedFrame;") == 1,
 			"the emitter owns one viewport-acceptance frame stamp");
 		const std::size_t headerGuard = header.rfind(
-			"#if defined(HPL2_VITA)",
+			"#if defined(HPL2_LOW_SPEC)",
 			header.find("int mlLastViewportAcceptedFrame;"));
 		const std::size_t headerStamp = header.find(
 			"int mlLastViewportAcceptedFrame;");
@@ -148,7 +149,7 @@ namespace
 		const std::size_t initialization = source.find(
 			"mlLastViewportAcceptedFrame = -1;");
 		const std::size_t initializationGuard = source.rfind(
-			"#if defined(HPL2_VITA)", initialization);
+			"#if defined(HPL2_LOW_SPEC)", initialization);
 		const std::size_t initializationGuardEnd = source.find(
 			"#endif", initialization);
 		Check(initializationGuard != std::string::npos &&
@@ -169,7 +170,7 @@ namespace
 			const std::string logic = source.substr(logicBegin,
 				logicEnd - logicBegin);
 			const std::size_t vitaGuard = logic.find(
-				"#if defined(HPL2_VITA)");
+				"#if defined(HPL2_LOW_SPEC)");
 			const std::size_t vitaFrame = logic.find(
 				"lLastSleepVisibleFrame = mlLastViewportAcceptedFrame;");
 			const std::size_t desktopGuard = logic.find("#else", vitaFrame);
@@ -216,7 +217,7 @@ namespace
 				"iRenderer::GetRenderFrameCount();");
 			const std::size_t rendering = viewport.find("// RENDERING");
 			const std::size_t acceptanceGuard = viewport.rfind(
-				"#if defined(HPL2_VITA)", acceptance);
+				"#if defined(HPL2_LOW_SPEC)", acceptance);
 			const std::size_t acceptanceGuardEnd = viewport.find(
 				"#endif", acceptance);
 			Check(rejection != std::string::npos &&

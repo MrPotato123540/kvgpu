@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -2545,7 +2546,11 @@ bool cLuxInputHandler::ShowMouseOnMouseInput()
 		mfMouseActiveAt = gpBase->mpEngine->GetGameTime();
 	}
 #ifdef USE_GAMEPAD
-	else if(IsGamepadPresent())
+	else if(IsGamepadPresent()
+#if defined(HPL2_KVGPU)
+		|| true // arrow keys move the focus too
+#endif
+		)
 	{
 		bool bDirPressed = mpInput->IsTriggerd(eLuxAction_UIArrowUp) || 
 						   mpInput->IsTriggerd(eLuxAction_UIArrowDown) ||

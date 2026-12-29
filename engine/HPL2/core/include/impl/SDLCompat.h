@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  *
@@ -80,6 +81,18 @@ namespace hpl
 
         if (bWaylandSession && setenv("SDL_VIDEODRIVER", "wayland", 0) == 0)
             return true;
+#if defined(HPL2_KVGPU)
+        // Without a window system, SDL's evdev driver still reads keyboards,
+        // mice and gamepads; the dummy driver only keeps SDL running.
+        if (!bWaylandSession && getenv("DISPLAY") == NULL)
+        {
+            const char *pDriver = "dummy";
+            for (int i = 0; i < SDL_GetNumVideoDrivers(); ++i)
+                if (strcmp(SDL_GetVideoDriver(i), "evdev") == 0)
+                    pDriver = "evdev";
+            setenv("SDL_VIDEODRIVER", pDriver, 0);
+        }
+#endif
 #endif
         return false;
     }

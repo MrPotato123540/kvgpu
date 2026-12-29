@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29 (applied by upstream's own build script). See docs/UPSTREAM.md.
 /*
  * Copyright 2007-2010 (C) - Frictional Games
  *
@@ -122,9 +123,13 @@ wstring BuildLogFilename ( const string& asFilename )
 			return L"";
 		}
 	#else
-		string home = string(getenv("HOME"));
-		wsTemp = String2WString(home);
-		wsTemp.append(L"/").append(wsName);
+		const char* pHome = getenv("HOME");
+		if(pHome != NULL && pHome[0] != '\0')
+		{
+			wsTemp = String2WString(string(pHome));
+			wsTemp.append(L"/");
+		}
+		wsTemp.append(wsName);
 	#endif
 
 	FILE* pTempFile = NULL;

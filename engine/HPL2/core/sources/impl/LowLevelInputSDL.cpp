@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -18,6 +19,9 @@
  */
 
 #include "impl/LowLevelInputSDL.h"
+#if defined(HPL2_KVGPU)
+#include "impl/InputScript.h"
+#endif
 
 #include "impl/MouseSDL.h"
 #include "impl/KeyboardSDL.h"
@@ -101,6 +105,9 @@ namespace hpl {
 		SDL_Event sdlEvent;
 
 		mlstEvents.clear();
+#if defined(HPL2_KVGPU)
+		InputScriptUpdate();
+#endif
 		while(SDL_PollEvent(&sdlEvent)!=0)
 		{
 #if defined WIN32 && !SDL_VERSION_ATLEAST(2,0,0)

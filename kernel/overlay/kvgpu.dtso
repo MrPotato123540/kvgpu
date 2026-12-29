@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * Device tree overlay for the Kria KV260: loads the bitstream and tells the
+ * kernel where the GPU is. "xmutil loadapp kvgpu" applies it.
+ */
+/dts-v1/;
+/plugin/;
+#include "kvgpu-board.h"
+
+&fpga_full {
+	#address-cells = <2>;
+	#size-cells = <2>;
+	firmware-name = KVGPU_FIRMWARE;
+};
+
+&amba {
+	#address-cells = <2>;
+	#size-cells = <2>;
+
+	/*
+	 * The boot firmware does not know this design: widths of the AXI
+	 * ports, then a pulse on pl_resetn0. Must stand before the GPU.
+	 */
+	kvgpu_afi: kvgpu-afi {
+		compatible = "xlnx,afi-fpga";
+		config-afi = <4 0>, <5 0>,	/* S_AXI_HP0_FPD reads and writes: 128 bits */
+			     <14 0>;		/* M_AXI_HPM0_FPD: 32 bits */
+		resets = <&zynqmp_reset 116>;
+	};
+
+	kvgpu: KVGPU_REGISTERS_NODE {
+		compatible = "kvgpu,kvgpu-1";
+		reg = <0x0 KVGPU_REGISTERS_BASE 0x0 KVGPU_REGISTERS_SIZE>;
+		interrupt-parent = <&gic>;
+		interrupts = <0 KVGPU_INTERRUPT 4>;	/* shared, level, active high */
+		clocks = <&zynqmp_clk 71>;		/* pl_clk0 */
+		assigned-clocks = <&zynqmp_clk 71>;
+		assigned-clock-rates = <KVGPU_CLOCK_HZ>;
+	};
+};

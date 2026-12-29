@@ -4,6 +4,7 @@ Görev belgesiyle kod çeliştiğinde ya da belge bir şeyi açık bıraktığı
 
 ## 2026-12-29
 
+- **Adresler, saat ve kesme numarası tek yerde: `spec/board.yaml`.** `gen_spec.py` bundan hem Vivado'nun hem device tree'nin dosyasını üretir, CI ikisinin güncel olduğunu denetler.
 - **Model karşılaştırması tek çalıştırmada yapılıyor.** Motor bazı listeleri bellek adresine göre sıralıyor, bu yüzden iki çalıştırma saydam nesneleri farklı sırayla çizebiliyor. `KVGPU_DEVICE=gl+ref+model` aynı çizim çağrılarını üç aygıta birden verir, böylece ölçülen fark yalnızca çizimin farkıdır.
 - **Durum yazan paketler önceki çizimin bitmesini bekliyor.** Seçenek, her birimde durumun birkaç kopyasını taşımaktı. Bu hem yazmaç hem yönlendirme harcardı. Beklemenin bedeli test sahnelerinde küçük kaldı. H4 ve H5'ten sonra profil gerekirse yeniden bakılır (F8.3).
 - **`KILL` açıkken model de görünmeyen pikselin dokusunu okuyor.** Donanım derinlik testini renkten sonra yapmak zorunda. Sonuç aynı, ama okunamayan bir doku adresinde model hata vermiyor, RTL veriyordu. Modeli donanıma uydurduk.

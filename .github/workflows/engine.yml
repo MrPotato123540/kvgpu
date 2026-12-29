@@ -1,6 +1,7 @@
 # Build the engine and run it without graphics on generated scenes.
 name: Engine
 on:
+  workflow_dispatch: # also the desktop builds, which take most of the time
   pull_request:
     paths: ['engine/**', 'tools/**', '!tools/dev/**', .github/workflows/engine.yml]
   push:
@@ -20,7 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         arch: [x64, arm64]
-        backend: [kvgpu, desktop]
+        backend: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["kvgpu", "desktop"]' || '["kvgpu"]') }}
     env:
       RUN: >-
         docker run --rm -e LC_ALL=C.UTF-8 -e CCACHE_DIR=/work/.ccache -e CCACHE_MAXSIZE=400M
@@ -77,8 +78,8 @@ jobs:
       - name: Package the board benchmark
         if: matrix.backend == 'kvgpu' && matrix.arch == 'arm64'
         run: |
-          $RUN tools/bench/package.sh /build /build/kv260-bench.tar.xz
-          $RUN sh -c 'mkdir -p /build/pkg && tar -C /build/pkg -xJf /build/kv260-bench.tar.xz'
+          $RUN tools/bench/package.sh /build /work/kv260-bench.tar.xz
+          $RUN sh -c 'mkdir -p /build/pkg && tar -C /build/pkg -xJf /work/kv260-bench.tar.xz'
       - name: Run the package on a clean ARM64 Debian 12 under QEMU
         if: matrix.backend == 'kvgpu' && matrix.arch == 'arm64'
         run: |
@@ -90,5 +91,5 @@ jobs:
         if: matrix.backend == 'kvgpu' && matrix.arch == 'arm64'
         with:
           name: kv260-bench
-          path: ${{ github.workspace }}/../build/kv260-bench.tar.xz
+          path: kv260-bench.tar.xz
           compression-level: 0

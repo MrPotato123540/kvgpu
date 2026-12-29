@@ -54,8 +54,8 @@ jobs:
         name: Models against the engine's own shaders
         run: |
           lscpu | grep -E 'Model name|Flags'
-          $RUN sh -c 'python3 tools/shaders/write_glsl.py /build/glsl &&
-            tools/testgame/compare_devices.py /build/Amnesia.bin.* /build/testgame --map t06_stress --glsl /build/glsl --out /work/pictures'
+          $RUN sh -c 'export KVGPU_TRACE="10 300 300"; python3 tools/shaders/write_glsl.py /build/glsl &&
+            tools/testgame/compare_devices.py /build/Amnesia.bin.* /build/testgame --map t06_stress --glsl /build/glsl --out /work/pictures; c=$?; grep -h -A32 "Trace draw" $(find /work/pictures -name hpl.log); exit $c'
       - if: failure() && matrix.name == 'x64 tests'
         uses: actions/upload-artifact@v4
         with: { name: pictures, path: pictures, if-no-files-found: ignore, retention-days: 3 }

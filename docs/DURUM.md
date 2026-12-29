@@ -4,6 +4,7 @@ En yenisi üstte. Sayıların yanında "ölçüm" ya da "tahmin" yazar.
 
 ## 2026-12-29
 
+- **Vivado betikleri hazır (H4 ve H5).** `ooc.tcl`, `build.tcl` ve raporları okuyan `read_reports.py` yazıldı. Betikler sahte Vivado komutlarıyla denendi; IP ayarlarının doğruluğunu ancak gerçek Vivado gösterir.
 - **GPU'nun RTL'i bitti ve modelle bit bit aynı.** Altı test sahnesinin hepsinde RTL ile `kvmodel` arasında 921.600 pikselde 0 fark var, performans sayaçları da aynı (ölçüm). 1100 rastgele komut listesinin (413.211 kelime, 200'ü bilerek bozulmuş) bellek içeriği, fence'leri, hata kodları ve sayaçları modelle aynı, kilitlenme yok (ölçüm).
 - Sahnelerin karesi simülasyonda 1,9–3,3 milyon saat sürüyor (ölçüm, 1280×720, dört karo). 200 MHz'de bu 9–17 ms eder (tahmin). Gerçek süre DDR4 gecikmesine bağlı.
 - Bütün GPU için Yosys kaynak tahmini: yaklaşık 64 bin LUT (%55, dağıtık bellek ve kaydırmalı yazmaç dahil), 43 bin FF (%18), 238 DSP (%19), 26,5 BRAM (%18), 48 URAM. Bölüm 4.7 sınırlarının içinde. Kesin sayı Vivado raporuyla (**H4**) gelecek.

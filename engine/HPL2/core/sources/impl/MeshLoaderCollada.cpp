@@ -40,6 +40,7 @@
 #include "resources/MeshManager.h"
 #include "resources/Resources.h"
 #include "resources/FileSearcher.h"
+#include "resources/DerivedCache.h"
 
 #include "graphics/Bone.h"
 #include "graphics/Skeleton.h"
@@ -192,6 +193,17 @@ namespace hpl {
 				if(pMesh)
 				{
 					pMesh->SetFullPath(asFile);//Use dae as full path! (otherwise file will be loaded several times!)
+					return pMesh;
+				}
+			}
+			// 2026-12-30 kvgpu: the one that this engine made earlier.
+			sMSHFile = GetDerivedCacheFile(asFile, "msh");
+			if(sMSHFile != _W("") && cPlatform::FileExists(sMSHFile))
+			{
+				cMesh *pMesh = mpMeshLoaderMSH->LoadMesh(sMSHFile, aFlags);
+				if(pMesh)
+				{
+					pMesh->SetFullPath(asFile);
 					return pMesh;
 				}
 			}
@@ -752,10 +764,12 @@ namespace hpl {
 
 		/////////////////////////////////////////////////
 		// SAVE MSH FORMAT
-		if(	cResources::GetForceCacheLoadingAndSkipSaving()==false && 
+		// 2026-12-30 kvgpu: into the cache folder, which is always allowed.
+		const tWString sDerivedMSH = GetDerivedCacheFile(asFile, "msh");
+		if(	(sDerivedMSH != _W("") || cResources::GetForceCacheLoadingAndSkipSaving()==false) &&
 			mbLoadAndSaveMSHFormat && bMeshIsOKToCache)
 		{
-			tWString sMSHFile = cString::SetFileExtW(asFile, _W("msh"));
+			tWString sMSHFile = sDerivedMSH != _W("") ? sDerivedMSH : cString::SetFileExtW(asFile, _W("msh"));
 			
 			mpMeshLoaderMSH->SaveMesh(pMesh, sMSHFile);
 		}
@@ -820,6 +834,16 @@ namespace hpl {
 				if(pAnim)
 				{
 					pAnim->SetFullPath(asFile);//Use dae as full path! (otherwise file will be loaded several times!)
+					return pAnim;
+				}
+			}
+			sMSHFile = GetDerivedCacheFile(asFile, "anm");
+			if(sMSHFile != _W("") && cPlatform::FileExists(sMSHFile))
+			{
+				cAnimation *pAnim = mpMeshLoaderMSH->LoadAnimation(sMSHFile);
+				if(pAnim)
+				{
+					pAnim->SetFullPath(asFile);
 					return pAnim;
 				}
 			}
@@ -975,9 +999,10 @@ namespace hpl {
 
 		/////////////////////////////////////////////////
 		// SAVE MSH FORMAT
-		if(cResources::GetForceCacheLoadingAndSkipSaving()==false && mbLoadAndSaveMSHFormat)
+		const tWString sDerivedMSH = GetDerivedCacheFile(asFile, "anm");
+		if((sDerivedMSH != _W("") || cResources::GetForceCacheLoadingAndSkipSaving()==false) && mbLoadAndSaveMSHFormat)
 		{
-			tWString sMSHFile = cString::SetFileExtW(asFile, _W("anm"));
+			tWString sMSHFile = sDerivedMSH != _W("") ? sDerivedMSH : cString::SetFileExtW(asFile, _W("anm"));
 
 			mpMeshLoaderMSH->SaveAnimation(pAnimation, sMSHFile);
 		}

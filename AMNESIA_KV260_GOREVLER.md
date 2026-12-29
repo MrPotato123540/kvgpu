@@ -341,7 +341,7 @@ Her adım H7 veya H8 raporuyla kapanır. Bir adım geçmeden sonrakine geçme.
   - **Kabul:** her deneme önce ve sonra ölçümüyle kayıtlı.
 - [ ] **F8.3 GPU.** Önbellek boyutu, ön getirme (prefetch), ikinci piksel hattı, 250 MHz.
   - **Kabul:** değişiklikler model ve RTL testlerini geçiyor.
-- [ ] **F8.4 Yükleme süresi.** Handyman'deki harita ve doku önbelleklerini Linux için uyarla.
+- [x] **F8.4 Yükleme süresi.** Handyman'deki harita ve doku önbelleklerini Linux için uyarla.
   - **Kabul:** ikinci yükleme ilkinden hızlı, sayılar raporda.
 - [ ] **F8.5 Dayanıklılık.** 33 kampanya haritasının yükleme testi, 30 dakikalık kesintisiz çalışma, sıcaklık kaydı.
   - **Kabul:** çökme ve kilitlenme yok.

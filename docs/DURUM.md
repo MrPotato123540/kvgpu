@@ -2,6 +2,18 @@
 
 En yenisi üstte. Sayıların yanında "ölçüm" ya da "tahmin" yazar.
 
+## 2026-12-30
+
+- **İkinci harita yüklemesi çok daha hızlı** (ölçüm, geliştirme makinesi, kendi test sahnelerimiz). Haritanın birleştirilmiş üçgenleri, çarpışma verisi ve modelleri ilk yüklemede `~/.cache/hpl2` altına yazılıyor, sonrakiler oradan okunuyor.
+
+| Sahne | İlk yükleme | İkinci yükleme |
+|---|---|---|
+| `t02_rooms` | 414 ms | 11 ms |
+| `t04_outdoor` | 814 ms | 21 ms |
+| `t06_stress` | 985 ms | 31 ms |
+
+- **Düzeltilen hata:** motor bu önbelleği (`.map_cache_n231`) daha önce oyunun `maps/` klasörüne yazıyordu. Var olan dosyalara dokunmuyordu ama 29 Aralık'ta verilen H2 ve H3 paketleri oyun klasörüne yeni dosya ekliyordu. Artık oyun klasörüne hiçbir şey yazılmıyor (ölçüm: yüklemeden önceki ve sonraki dosya listesi aynı). Paketler yenilendi.
+
 ## 2026-12-29
 
 - **Vivado betikleri hazır (H4 ve H5).** `ooc.tcl`, `build.tcl` ve raporları okuyan `read_reports.py` yazıldı. Betikler sahte Vivado komutlarıyla denendi; IP ayarlarının doğruluğunu ancak gerçek Vivado gösterir.

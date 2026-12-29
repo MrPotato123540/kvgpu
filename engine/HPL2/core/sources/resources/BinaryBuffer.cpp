@@ -163,7 +163,14 @@ namespace hpl {
 
 	bool cBinaryBuffer::Save(const tWString& asFile)
 	{
-		FILE *pFile = cPlatform::OpenFile(asFile,_W("wb"));
+		// 2026-12-30 kvgpu: on Linux under another name first, so that a stop in
+		// between leaves no half file behind.
+#if defined(__linux__) && !defined(__ANDROID__)
+		const tWString sFile = asFile + _W(".new");
+#else
+		const tWString& sFile = asFile;
+#endif
+		FILE *pFile = cPlatform::OpenFile(sFile,_W("wb"));
 		if(pFile==NULL)
 		{
 			Error("Could not open binary file '%s'\n", cString::To8Char(asFile).c_str());
@@ -171,7 +178,11 @@ namespace hpl {
 		}
 		
 		size_t lOut = fwrite(mpData, mlDataSize, 1, pFile);
-		fclose(pFile);
+		if(fclose(pFile) != 0) lOut = 0;
+#if defined(__linux__) && !defined(__ANDROID__)
+		if(lOut != 0 && rename(cString::To8Char(sFile).c_str(), cString::To8Char(asFile).c_str()) != 0) lOut = 0;
+		if(lOut == 0) remove(cString::To8Char(sFile).c_str());
+#endif
 
 		//No bytes written
 		if(lOut == 0)

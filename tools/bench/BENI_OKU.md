@@ -23,6 +23,8 @@ Sonra kendi oyun kopyanla ölç:
 
 `rapor/` içinde her harita için bir CSV (kare başına bir satır, süreler
 mikrosaniye), bir özet (`summary.txt`), kart bilgisi (`system.txt`) ve motorun
-günlüğü (`.log`) oluşur. Kayıtlı oyunlarına ve ayarlarına dokunulmaz.
+günlüğü (`.log`) oluşur. Kayıtlı oyunlarına, ayarlarına ve
+oyun klasörüne dokunulmaz: motorun hazırladığı ara dosyalar da `rapor/home`
+altında durur.
 
 Raporda harita ve kaynak dosyalarının adları geçer, oyunun içeriği geçmez.

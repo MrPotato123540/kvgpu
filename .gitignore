@@ -1,0 +1,14 @@
+/build*/
+/out/
+__pycache__/
+*.pyc
+*.o
+*.ko
+obj_dir/
+# Synthesis products and boot images never go into the repository.
+*.bit
+*.bit.bin
+*.xsa
+*.jou
+*.xpr
+.Xil/

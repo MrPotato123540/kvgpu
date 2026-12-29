@@ -161,6 +161,8 @@ namespace hpl {
 				SetTarget(mlTarget);
 				return true;
 			}
+			bool ReadTarget(unsigned char* apRgba, int x, int y) override
+			{ glReadPixels(x, y, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, apRgba); return true; }
 			void Present() override
 			{
 				const GLenum lError = glGetError();

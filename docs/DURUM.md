@@ -24,6 +24,8 @@ En yenisi üstte. Sayıların yanında "ölçüm" ya da "tahmin" yazar.
 
   Gecikme 120 saate kadar önemsiz, 250 saatte sahne başına yaklaşık 5,5 ms ekleniyor. Eklenen süre dokuya bekleme ve hemen hemen her sahnede aynı, çünkü çoğu son adımdan, yani 640×360 resmin 1280×720'ye büyütülmesinden geliyor. Karttaki gecikme H7'de ölçülünce önden getirmenin (prefetch, F8.3) gerekip gerekmediği belli olacak.
 
+- **Lisansların ilk taraması** (F10.1). `engine/` altında GPL bildirimi taşımayan bütün dosyalar tek tek gruplandı, `LICENSES.md` içinde eksik kalan SDL (zlib) ve RetroArch (MIT) parçaları eklendi, bildirimi değiştirmeye açıkça izin vermeyen `glut.h` silindi. "BELİRSİZ" satır yok. Kendi kodumuzun lisansı (`rtl/`, `model/`, `libkvgpu/` ve diğerleri) hâlâ seçilmedi; bu, repo herkese açılmadan önce sahibinin kararı. Son denetim F10'da yapılacak.
+
 ## 2026-12-29
 
 - **Vivado betikleri hazır (H4 ve H5).** `ooc.tcl`, `build.tcl` ve raporları okuyan `read_reports.py` yazıldı. Betikler sahte Vivado komutlarıyla denendi; IP ayarlarının doğruluğunu ancak gerçek Vivado gösterir.

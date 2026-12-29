@@ -35,6 +35,7 @@ struct Triangle
 	Rect box;
 	int64_t e[3], ex[3], ey[3]; // edge functions; covered when e + bias >= 0
 	int bias[3];                // 0 or -1
+	uint32_t q[3];              // 1/w of the corners, common scale 2^s_exp
 	int128 n1, n1x, n1y, n2, n2x, n2y, s, sx, sy;
 	int s_exp;                  // 1/w sum = s * 2^s_exp
 	int64_t z, zx, zy;          // depth, 40 fraction bits, 56 bits
@@ -78,6 +79,17 @@ bool shade(const State& state, const Triangle& t, const Fragment& f, const Texel
 // kv_zrop.
 bool depth_passes(int compare, uint32_t z, uint32_t stored);
 uint32_t blend(int mode, uint32_t source, uint32_t destination);
+
+// Lets a test bench see what the fixed function geometry produced.
+class DrawObserver
+{
+public:
+	virtual ~DrawObserver() {}
+	virtual void begin(Gpu& gpu, Memory& memory) = 0; // tile memory and state before the draw
+	virtual void triangle(const Triangle& t) = 0;
+	virtual void end(Gpu& gpu) = 0;                   // tile memory after it
+};
+extern DrawObserver* draw_observer;
 
 #ifdef KVGPU_PRECISION_STUDY
 enum { kCutWeight, kCutFine, kCutCoarse, kCutLight, kCutColor, kPrecisionPoints };

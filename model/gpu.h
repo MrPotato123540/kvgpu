@@ -57,9 +57,9 @@ class Gpu
 public:
 	explicit Gpu(Memory& memory);
 	virtual ~Gpu() {}
-	uint32_t read_reg(uint32_t offset) const;
-	void write_reg(uint32_t offset, uint32_t value); // runs the ring to its end
-	bool irq() const { return (irq_status & irq_enable) != 0; }
+	virtual uint32_t read_reg(uint32_t offset) const;
+	virtual void write_reg(uint32_t offset, uint32_t value); // runs the ring to its end
+	virtual bool irq() const { return (irq_status & irq_enable) != 0; }
 
 	// Tile memory, one word per pixel: RGBA8, and 24-bit depth.
 	std::vector<uint32_t> color, depth;

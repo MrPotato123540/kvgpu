@@ -140,7 +140,7 @@ package kvgpu_pkg;
   } pkt_set_t;
   typedef struct packed {
     logic [7:0] unused24;
-    logic [1:0] table;
+    logic [1:0] table_;
     logic [9:0] start;
     logic [11:0] count;
   } pkt_lut_t;

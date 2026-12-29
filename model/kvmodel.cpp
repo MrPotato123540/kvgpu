@@ -6,6 +6,8 @@
 
 namespace kv {
 
+DrawObserver* draw_observer = nullptr;
+
 #ifdef KVGPU_PRECISION_STUDY
 int precision_drop[kPrecisionPoints]; // low bits cut off at each point
 #define KV_CUT(point, v) (((v) >> precision_drop[point]) << precision_drop[point])
@@ -237,7 +239,7 @@ bool setup_triangle(const State& state, const ScreenVertex& a, const ScreenVerte
 	// Perspective: 1/w on a common scale with 23 fraction bits.
 	const int top = std::max({ fp_exp(v[0]->iw), fp_exp(v[1]->iw), fp_exp(v[2]->iw) });
 	int64_t q[3];
-	for(int i = 0; i < 3; ++i) q[i] = KV_CUT(kCutWeight, shift(static_cast<int64_t>(v[i]->iw ? fp_man(v[i]->iw) : 0), top - fp_exp(v[i]->iw)));
+	for(int i = 0; i < 3; ++i) t.q[i] = static_cast<uint32_t>(q[i] = KV_CUT(kCutWeight, shift(static_cast<int64_t>(v[i]->iw ? fp_man(v[i]->iw) : 0), top - fp_exp(v[i]->iw))));
 	t.n1 = static_cast<int128>(t.e[1]) * q[1]; t.n1x = static_cast<int128>(t.ex[1]) * q[1]; t.n1y = static_cast<int128>(t.ey[1]) * q[1];
 	t.n2 = static_cast<int128>(t.e[2]) * q[2]; t.n2x = static_cast<int128>(t.ex[2]) * q[2]; t.n2y = static_cast<int128>(t.ey[2]) * q[2];
 	t.s = static_cast<int128>(t.e[0]) * q[0] + t.n1 + t.n2;
@@ -366,7 +368,7 @@ Fragment interpolate(const State& state, const Triangle& t, const Pixel& p)
 
 uint32_t texture_coordinate(int32_t value, int e, bool clamp_edge)
 {
-	const int64_t v = shift(static_cast<int64_t>(value), clamp(-e - 1, -40, 40)); // 24 fraction bits
+	const int64_t v = shift(static_cast<int64_t>(value), clamp(-e - 1, -36, 40)); // 24 fraction bits
 	if(!clamp_edge) return static_cast<uint32_t>(v) & 0xffffffu;
 	return static_cast<uint32_t>(clamp<int64_t>(v, 0, 1 << 24));
 }
@@ -709,7 +711,10 @@ private:
 		const bool test = KV_FIELD(raster, KVGPU_RASTER_DEPTH_TEST) != 0;
 		uint32_t& stored = depth_at(p.x, p.y);
 		++counters.fragments;
-		if(test && !depth_passes(KV_FIELD(raster, KVGPU_RASTER_COMPARE), p.z, stored)) return;
+		const bool visible = !test || depth_passes(KV_FIELD(raster, KVGPU_RASTER_COMPARE), p.z, stored);
+		// A fragment that its shader may drop is tested after shading, so its
+		// textures are read even when it is hidden.
+		if(!visible && !(options & ((1u << KVGPU_SHADE_KILL_TEX0_SHIFT) | (1u << KVGPU_SHADE_KILL_TEX1_SHIFT) | (1u << KVGPU_SHADE_KILL_ALPHA_SHIFT)))) return;
 		const Rect tile = state.tile();
 		if(KV_FIELD(options, KVGPU_SHADE_DITHER) && dither_kills(state, tile.x0 + p.x, tile.y0 + p.y)) return;
 		++counters.shaded;
@@ -725,7 +730,7 @@ private:
 			texels[unit] = sample(r);
 		}
 		uint32_t rgba;
-		if(!shade(state, t, f, texels[0], texels[1], rgba)) return;
+		if(!shade(state, t, f, texels[0], texels[1], rgba) || !visible) return;
 		uint32_t& cell = color_at(p.x, p.y);
 		const uint32_t blended = blend(KV_FIELD(raster, KVGPU_RASTER_BLEND), rgba, cell);
 		uint32_t mask = 0;
@@ -742,6 +747,7 @@ private:
 		if(count && !memory.read(state.address(KVGPU_ST_INDEX_BASE), &indices[0], count * 2u))
 		{ fail(KVGPU_ERR_BUS, state.w[KVGPU_ST_INDEX_BASE]); return; }
 		std::unordered_map<uint16_t, Vertex> cache;
+		if(draw_observer) draw_observer->begin(*this, memory);
 		std::vector<Pixel> pixels;
 		for(uint32_t i = 0; i < count && error() == 0; i += 3)
 		{
@@ -768,11 +774,13 @@ private:
 				Triangle t;
 				if(!setup_triangle(state, project(state, polygon[0]), project(state, polygon[k - 1]), project(state, polygon[k]), t)) continue;
 				++counters.triangles_setup;
+				if(draw_observer) draw_observer->triangle(t);
 				pixels.clear();
 				rasterize(t, pixels);
 				for(const Pixel& p : pixels) draw_pixel(t, p);
 			}
 		}
+		if(draw_observer) draw_observer->end(*this);
 	}
 };
 

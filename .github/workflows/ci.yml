@@ -1,0 +1,32 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  assets:
+    name: Asset guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: python3 tools/check_assets.py
+      - run: python3 tools/check_assets.py --history
+      - run: python3 -m unittest discover -s tools/tests -v
+  lint:
+    name: Lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck $(git ls-files 'tools/*.sh') .githooks/pre-commit
+      - run: python3 -m compileall -q tools
+      - name: No attribution lines or personal mail addresses outside engine/
+        run: |
+          ! git grep -nE '(Co-Authored-By|Claude-Session):|@(gmail|hotmail|outlook)\.' -- . ':!engine' ':!AMNESIA_KV260_GOREVLER.md' ':!.github'

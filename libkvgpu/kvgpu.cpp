@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstring>
 
+#include "../model/kvmodel.h"
 #include "../spec/gen/kvgpu_regs.h"
 
 namespace kvgpu {
@@ -202,6 +203,7 @@ Context::Context(Backend& backend, int display_width, int display_height) : back
 
 Context::~Context()
 {
+	destroy_texture(effect_);
 	wait_idle();
 	for(Buffer& b : display_) backend_.release(b);
 	for(Stream& s : streams_)
@@ -262,6 +264,7 @@ Texture* Context::create_texture(const TextureDesc& desc, const void* const* lev
 void Context::update_texture(Texture* t, int level, const Rect& rect, const void* rgba, int pitch)
 {
 	if(t->desc.format != KVGPU_FORMAT_RGBA8) return;
+	t->image.reset();
 	// The GPU may still read the old picture.
 	flush();
 	wait_idle();
@@ -279,10 +282,51 @@ void Context::read_texture(const Texture* t, const Rect& rect, void* rgba, int p
 void Context::destroy_texture(Texture* t)
 {
 	if(!t) return;
+	if(t == effect_) effect_ = nullptr;
 	if(t == target_) set_target(nullptr);
 	flush();
 	garbage_.push_back(std::make_pair(last_fence_, t->memory));
 	delete t;
+}
+
+const Image* Context::image(Texture* t)
+{
+	if(t == nullptr) return nullptr;
+	if(t->image && !t->target) return t->image.get();
+	t->image.reset(new Image);
+	Image& m = *t->image;
+	m.width = t->desc.width;
+	m.height = t->desc.height;
+	m.rgba.resize(static_cast<size_t>(m.width) * m.height * 4);
+	if(t->desc.format == KVGPU_FORMAT_RGBA8) { read_texture(t, Rect{ 0, 0, m.width, m.height }, &m.rgba[0], m.width * 4); return &m; }
+	for(int y = 0; y < m.height; y += 4)
+		for(int x = 0; x < m.width; x += 4)
+		{
+			uint8_t texels[16][4];
+			kv::decode_block(t->desc.format, t->memory.cpu + (static_cast<size_t>(y >> 2) * ((m.width + 3) >> 2) + (x >> 2)) * block_bytes(t->desc.format), texels);
+			for(int row = 0; row < std::min(4, m.height - y); ++row)
+				memcpy(&m.rgba[(static_cast<size_t>(y + row) * m.width + x) * 4], texels[row * 4], static_cast<size_t>(std::min(4, m.width - x)) * 4);
+		}
+	return &m;
+}
+
+Texture* Context::apply_effects(const Texture* scene, const EffectParameters& parameters)
+{
+	const int w = scene->desc.width, h = scene->desc.height;
+	std::vector<uint8_t> pixels(static_cast<size_t>(w) * h * 4);
+	read_texture(scene, Rect{ 0, 0, w, h }, &pixels[0], w * 4); // also waits for users of the last result
+	if(effect_ && (effect_->desc.width != w || effect_->desc.height != h)) destroy_texture(effect_);
+	if(!effect_)
+	{
+		TextureDesc desc;
+		desc.format = KVGPU_FORMAT_RGBA8;
+		desc.width = w;
+		desc.height = h;
+		effect_ = create_texture(desc, nullptr);
+		if(!effect_) return nullptr;
+	}
+	EffectPlan(w, h, parameters).run(&pixels[0], w * 4, effect_->memory.cpu, 0, h);
+	return effect_;
 }
 
 Buffer Context::create_buffer(const void* data, size_t bytes)

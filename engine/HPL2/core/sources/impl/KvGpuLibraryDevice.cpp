@@ -381,11 +381,40 @@ namespace hpl {
 			case eKvGpuProgram_SceneComposite:
 			case eKvGpuProgram_SceneEffectsComposite:
 			case eKvGpuProgram_ImageTrailAccum:
+			{
 				d.mode = KVGPU_MODE_COPY;
 				d.vertex_color = false;
 				SetTexture(0, 0);
-				SetGamma(d, uniforms.Get("uInverseGamma", 1), true);
+				if(d.texture[0] == NULL) return;
+				kvgpu::EffectParameters effects;
+				effects.time = uniforms.Get("uDistortionTimeBlend", 0, 0);
+				effects.blend = uniforms.Get("uDistortionTimeBlend", 0, 1);
+				effects.wave = uniforms.Get("uDistortionAlpha", 0, 0);
+				effects.zoom = uniforms.Get("uDistortionAlpha", 0, 1);
+				effects.blur_size = uniforms.Get("uRadialBlur", 0, 0);
+				effects.blur_start = uniforms.Get("uRadialBlur", 0, 1);
+				effects.sepia = uniforms.Get("uSepiaAmount");
+				bool bGammaDone = false;
+				if(aCall.mProgram != eKvGpuProgram_SceneComposite && effects.any())
+				{
+					if(effects.wave > 0.0001f || effects.zoom > 0.0001f)
+					{
+						for(int i = 0; i < 2; ++i) effects.amplitude[i] = mpContext->image(Texture(aCall.mvTextures[1 + i]));
+						effects.zoom_map = mpContext->image(Texture(aCall.mvTextures[3]));
+					}
+					if(effects.sepia > 0.0001f) effects.sepia_map = mpContext->image(Texture(aCall.mvTextures[4]));
+					if(aCall.mProgram == eKvGpuProgram_SceneEffectsComposite)
+					{
+						const double fExponent = uniforms.Get("uInverseGamma", 1);
+						effects.curve = [fExponent](double x) { return FastGamma(x, fExponent); };
+						bGammaDone = true;
+					}
+					d.texture[0] = mpContext->apply_effects(d.texture[0], effects);
+				}
+				if(aCall.mProgram == eKvGpuProgram_ImageTrailAccum) d.color[3] = uniforms.Get("uSourceAlpha", 1);
+				else if(!bGammaDone) SetGamma(d, uniforms.Get("uInverseGamma", 1), true);
 				break;
+			}
 			default:
 				d.mode = KVGPU_MODE_COPY;
 				if(aCall.mProgram == eKvGpuProgram_GuiTexture) SetTexture(0, 0);

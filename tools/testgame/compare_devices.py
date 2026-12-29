@@ -7,7 +7,9 @@ usage: compare_devices.py PROGRAM TESTGAME [--glsl DIR] [--map NAME ...] [--fram
 Devices are the names KVGPU_DEVICE accepts: "gl" runs the engine's own shaders
 on Mesa llvmpipe, "ref" is the double precision model, "model" the bit exact
 one.  A --check fails when the PSNR between A and B is below DECIBEL for any
-picture.  The defaults are the limits of F3.1 and F3.2.
+picture.  The defaults are the limits of F3.1 and F3.2.  Pictures with full
+screen effects may differ more from "gl" (EFFECTS_LIMIT): the image trail feeds
+an 8-bit picture back into itself, so a different rounding stays visible.
 """
 import argparse
 import os
@@ -18,6 +20,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
+
+
+EFFECTS_LIMIT = 40
 
 
 def read_ppm(path):
@@ -68,6 +73,8 @@ def main():
                 files = sorted((out / a / name).glob("*.ppm"))
                 assert files, f"{a} drew no pictures of {name}"
                 values = [psnr(read_ppm(f), read_ppm(out / b / name / f.name)) for f in files]
+                if name.endswith("_effects"):
+                    limit = min(float(limit), EFFECTS_LIMIT)
                 bad = min(values) < float(limit)
                 failed |= bad
                 print(f"{name:16} {a:>6} against {b:6} {len(values)} pictures, PSNR min {min(values):5.1f} mean "

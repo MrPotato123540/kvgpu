@@ -40,6 +40,7 @@ class Map:
         self.name, self.data, self.next_id = name, data, 1
         self.meshes, self.entity_files, self.decal_files = [], [], []
         self.static, self.planes, self.decals, self.entities = [], [], [], []
+        self.on_enter = ""
 
     def _id(self):
         self.next_id += 1
@@ -152,7 +153,7 @@ class Map:
             + "\n<Decals>" + "\n".join(self.decals) + "</Decals>"
             + "\n<Entities>" + "\n".join(self.entities) + "</Entities></MapContents></MapData></Level>\n")
         (root / "maps" / f"{self.name}.hps").write_text(
-            "void OnStart()\n{\n}\n\nvoid OnEnter()\n{\n}\n\nvoid OnLeave()\n{\n}\n")
+            f"void OnStart()\n{{\n}}\n\nvoid OnEnter()\n{{\n{self.on_enter}}}\n\nvoid OnLeave()\n{{\n}}\n")
 
 
 # ---------------------------------------------------------------- materials
@@ -193,6 +194,13 @@ def make_materials(root, rng):
     tx.write_dds(t / "lamp.dds", tx.tint(n(128, 4), (120, 90, 40), (255, 220, 150)))
     tx.write_dds(t / "lamp_illum.dds", tx.tint(tx.radial(128, 0.5), (0, 0, 0), (255, 214, 140)))
     material(root, "lamp", physics="glass", Diffuse="lamp.dds", Illumination="lamp_illum.dds")
+    # Inputs of the full screen effects, under the names the engine asks for.
+    for i in range(3):
+        tx.write_dds(t / f"posteffect_insanity_ampmap{i}.dds", tx.tint(n(128, 4, 2), (0, 40, 0), (255, 230, 255)))
+    center = np.hypot(x - 0.5, y - 0.5)
+    pull = np.stack([1 - x, 1 - y, np.clip(1 - 2 * center, 0, 1), np.ones_like(x)], -1)
+    tx.write_dds(t / "posteffect_insanity_zoom.dds", (pull * 255).astype(np.uint8))
+    tx.write_dds(t / "colorconv_sepia.dds", np.dstack([x[:4] ** e * 255 for e in (0.7, 0.9, 1.2)] + [x[:4] * 0 + 255]).astype(np.uint8))
     # Every translucent blend mode.
     window = np.where((x % 0.5 < 0.04) | (y % 0.5 < 0.04), 0.9, 0.35 + 0.15 * n(256, 4))
     glass = tx.tint(n(256, 4), (70, 110, 120), (170, 220, 230), window)
@@ -503,6 +511,22 @@ def make_maps(root, rng):
     m.path_nodes([(x, 0, z) for z in (3.5, 15.5, 27.5) for x in (6, 14, 22, 30)])
     maps.append(m)
 
+    # Every full screen effect at once.
+    m = Map("t07_effects")
+    room(m, -8, -8, 4, 4)
+    lamp(m, (0, 2.4, 0), WARM, 10)
+    lamp(m, (-5, 2.4, 5), COLD, 9)
+    lamp(m, (5, 2.4, -5), GREEN, 9)
+    for i in range(8):
+        m.mesh("pillar", (5 * math.cos(i * math.tau / 8), 0, 5 * math.sin(i * math.tau / 8)))
+    for i in range(3):
+        m.entity("worm", (-3 + 3 * i, 0, -2), (0, i, 0))
+    m.on_enter = ("\tFadeSepiaColorTo(0.6f, 100.0f);\n\tSetRadialBlurStartDist(0.1f);\n\tFadeRadialBlurTo(0.06f, 100.0f);\n"
+                  "\tFadeImageTrailTo(0.5f, 100.0f);\n\tSetPlayerSanity(10.0f);\n")
+    m.start((0, 0.05, 2.5))
+    m.path_nodes([(-6, 0, 6), (6, 0, 6), (6, 0, -6)])
+    maps.append(m)
+
     for m in maps:
         m.write(root)
     return [m.name for m in maps]
@@ -537,6 +561,7 @@ def make_config(root):
     (c / "pre_menu.cfg").write_text('<PreMenu skin="gui_default.skin"/>\n')
     font = '{}="menu_gui_default.fnt"'.format
     (c / "game.cfg").write_text(
+        '<Player_Sanity SanityEffectsStart="50" SanityWaveAlphaMul="1" SanityWaveSpeedMul="1"/>\n'
         f'<Player_General {font("FocusTextFont")} FOV="70" NearClipPlane="0.05" FarClipPlane="200" AutoKillYPos="-500" '
         'MaxPrevSpeedsSaved="10" FallDamageSpeed_Min="20" FallDamageSpeed_Med="25" FallSpeed_Max="30" HeadSpinDeacc="10"/>\n'
         '<Player_Body Size="0.7 1.7 0.7" CrouchSize="0.7 1 0.7" Mass="75" GravityForce="0 -20 0" MaxStepSize="0.3" '

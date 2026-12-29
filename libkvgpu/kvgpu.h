@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 
+#include "effects.h"
+
 namespace kvgpu {
 
 // Memory visible to the CPU and the GPU, aligned to 4096 bytes.
@@ -54,7 +56,7 @@ struct Texture
 	uint32_t face_stride = 0;       // 64-byte units
 	uint32_t depth_offset = 0;      // render targets: depth plane, 64-byte units
 	bool target = false;
-	uint64_t used_in = 0;
+	std::unique_ptr<Image> image; // level 0 for the CPU, see Context::image()
 };
 size_t level_bytes(const TextureDesc& desc, int level); // of one face, in the caller's layout
 
@@ -118,6 +120,11 @@ public:
 	void update_texture(Texture* texture, int level, const Rect& rect, const void* rgba, int pitch);
 	void read_texture(const Texture* texture, const Rect& rect, void* rgba, int pitch); // level 0 of RGBA8
 	void destroy_texture(Texture* texture);
+	// Level 0 of a texture as pixels, decoded once.
+	const Image* image(Texture* texture);
+	// Applies full screen effects to a finished target. The result has the
+	// same size and stays valid until the next call.
+	Texture* apply_effects(const Texture* scene, const EffectParameters& parameters);
 	Buffer create_buffer(const void* data, size_t bytes);
 	void destroy_buffer(const Buffer& buffer);
 	// Memory for this frame only.
@@ -163,6 +170,7 @@ private:
 	uint64_t known_[2] = {};       // which shadow words the GPU has
 	std::vector<uint32_t> tables_[4];
 	Stream streams_[3];
+	Texture* effect_ = nullptr;
 	int current_stream_ = 0;
 	uint32_t last_fence_ = 0;
 	std::vector<std::pair<uint32_t, Buffer>> garbage_;

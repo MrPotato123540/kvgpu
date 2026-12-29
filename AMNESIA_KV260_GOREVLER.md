@@ -236,18 +236,18 @@ Bu tablo doku önbelleği kaçırmalarını ve boru hattı beklemelerini içerme
 
 - [x] **F2.1 Shader ölçümü.** Varsayılan ayarda kullanılan 7 sahne programının (Solid, LitDecal, Translucent, SkyBox, SceneComposite, SceneEffectsComposite, ImageTrailAccum) doku okuması ve aritmetik işlem sayılarını betikle çıkar.
   - **Kabul:** `docs/shader_olcum.md` tablosu ve onu yeniden üreten betik. Bölüm 2'deki tahmin düzeltildi.
-- [ ] **F2.2 Tek kaynaklı tanım.** Yazmaçlar, komut paketleri ve bit alanları `spec/kvgpu.yaml` içinde. C başlığı, SystemVerilog paketi ve belge tablosu buradan üretilsin.
+- [x] **F2.2 Tek kaynaklı tanım.** Yazmaçlar, komut paketleri ve bit alanları `spec/kvgpu.yaml` içinde. C başlığı, SystemVerilog paketi ve belge tablosu buradan üretilsin.
   - **Kabul:** üretilen dosyalar elle değiştirilirse CI kırılıyor.
-- [ ] **F2.3 `docs/SPEC.md`.** Sayı biçimleri, yuvarlama, kapsama kuralı, ara değerleme, doku adresleme, her fragman kipinin denklemi, karıştırma, karolama, hata davranışı. Denklemleri matematik olarak yaz, shader metnini kopyalama.
+- [x] **F2.3 `docs/SPEC.md`.** Sayı biçimleri, yuvarlama, kapsama kuralı, ara değerleme, doku adresleme, her fragman kipinin denklemi, karıştırma, karolama, hata davranışı. Denklemleri matematik olarak yaz, shader metnini kopyalama.
   - **Kabul:** belgeyi okuyan biri kaynak koda bakmadan `kvmodel`'i yazabilir.
-- [ ] **F2.4 Hassasiyet çalışması.** Float modeline karşı 16, 18 ve 24 bitlik ara değerleri dene.
+- [x] **F2.4 Hassasiyet çalışması.** Float modeline karşı 16, 18 ve 24 bitlik ara değerleri dene.
   - **Kabul:** her sayı biçimi için seçim gerekçesi ve hata tablosu SPEC'te.
 
 ### F3. Modeller, kütüphane ve motor bağlantısı
 
 - [ ] **F3.1 `refgpu`.** Float referans modeli. Doğrulama için forward shader'ların GLSL karşılığını Mesa llvmpipe'ta çalıştır.
   - **Kabul:** test sahnelerinde llvmpipe'a göre PSNR en az 45 dB.
-- [ ] **F3.2 `kvmodel`.** SPEC'teki sayı biçimleriyle, RTL'in vereceği sonucu bit bit üreten model. Aşama aşama ara çıktı verebilsin.
+- [x] **F3.2 `kvmodel`.** SPEC'teki sayı biçimleriyle, RTL'in vereceği sonucu bit bit üreten model. Aşama aşama ara çıktı verebilsin.
   - **Kabul:** `refgpu`'ya göre PSNR en az 40 dB.
 - [ ] **F3.3 `libkvgpu`.** Tampon yönetimi, komut listesi, fence ve üç arka uç: `model`, `verilator`, `drm`.
   - **Kabul:** aynı komut listesi üç arka uca da değişmeden verilebiliyor.

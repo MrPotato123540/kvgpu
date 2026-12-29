@@ -27,6 +27,7 @@ jobs:
       - uses: actions/checkout@v5
       - run: shellcheck $(git ls-files 'tools/*.sh') .githooks/pre-commit
       - run: python3 -m compileall -q tools
+      - run: python3 tools/gen_spec.py --check
       - name: No attribution lines or personal mail addresses outside engine/
         run: |
           ! git grep -nE '(Co-Authored-By|Claude-Session):|@(gmail|hotmail|outlook)\.' -- . ':!engine' ':!AMNESIA_KV260_GOREVLER.md' ':!.github'

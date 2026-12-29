@@ -61,7 +61,7 @@ Bu özellikler hız hedefi tutunca F9'da eklenir.
 **Bilinen belirsizlikler**
 
 - Handyman'in README'sine göre oyun her platform ve ayarda baştan sona oynanarak denenmedi, ARM64 Linux sürümü deneysel ve Vita'da kare hızı ayarı sürüyor.
-- Shader'ların işlem sayısı henüz otomatik ölçülmedi. Kod okunarak yapılan tahmin: tek ışıklı katı yüzey için fragman başına yaklaşık 60 çarpma ve en çok 2 doku okuması. Kesin ölçüm F2.1'de.
+- Shader'ların işlem sayısı ölçüldü (`docs/shader_olcum.md`): tek spot ışıklı ve sisli katı yüzey fragman başına 60 çarpma, 39 toplama, 7 bölme, 3 karekök ve 1 doku okuması yapıyor. Işıma dokusu ve dither açıkken 65 çarpma ve 2 doku okuması. Yalnızca bütün ekran efektleri açıkken 9 doku okuması gerekiyor, o yüzden efektler v1'de ARM'da kalıyor.
 - Oyunun gerçek haritalarında çizim çağrısı, üçgen ve üst üste çizim (overdraw) sayısı bilinmiyor. H2 ve H3 raporları bunları verecek.
 
 ---
@@ -234,7 +234,7 @@ Bu tablo doku önbelleği kaçırmalarını ve boru hattı beklemelerini içerme
 
 ### F2. Belirtim
 
-- [ ] **F2.1 Shader ölçümü.** Varsayılan ayarda kullanılan 7 sahne programının (Solid, LitDecal, Translucent, SkyBox, SceneComposite, SceneEffectsComposite, ImageTrailAccum) doku okuması ve aritmetik işlem sayılarını betikle çıkar.
+- [x] **F2.1 Shader ölçümü.** Varsayılan ayarda kullanılan 7 sahne programının (Solid, LitDecal, Translucent, SkyBox, SceneComposite, SceneEffectsComposite, ImageTrailAccum) doku okuması ve aritmetik işlem sayılarını betikle çıkar.
   - **Kabul:** `docs/shader_olcum.md` tablosu ve onu yeniden üreten betik. Bölüm 2'deki tahmin düzeltildi.
 - [ ] **F2.2 Tek kaynaklı tanım.** Yazmaçlar, komut paketleri ve bit alanları `spec/kvgpu.yaml` içinde. C başlığı, SystemVerilog paketi ve belge tablosu buradan üretilsin.
   - **Kabul:** üretilen dosyalar elle değiştirilirse CI kırılıyor.

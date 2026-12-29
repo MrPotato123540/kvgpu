@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Draw the test scenes through the engine on several GPU devices and compare the pictures.
+
+usage: compare_devices.py PROGRAM TESTGAME [--glsl DIR] [--map NAME ...] [--frames N] [--every N]
+                          [--check A,B,DECIBEL ...] [--out DIR]
+
+Devices are the names KVGPU_DEVICE accepts: "gl" runs the engine's own shaders
+on Mesa llvmpipe, "ref" is the double precision model, "model" the bit exact
+one.  A --check fails when the PSNR between A and B is below DECIBEL for any
+picture.  The defaults are the limits of F3.1 and F3.2.
+"""
+import argparse
+import os
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import numpy as np
+
+
+def read_ppm(path):
+    data = path.read_bytes()
+    head, pixels = data.split(b"\n", 1)
+    magic, w, h, _ = head.split()
+    assert magic == b"P6"
+    return np.frombuffer(pixels, np.uint8).reshape(int(h), int(w), 3).astype(int)
+
+
+def psnr(a, b):
+    mse = ((a - b) ** 2).mean()
+    return 99.0 if mse == 0 else 10 * np.log10(255 ** 2 / mse)
+
+
+def draw(args, name, device, out):
+    out.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ, SDL_VIDEODRIVER="dummy", ALSOFT_DRIVERS="null", HOME=str(out), KVGPU_DEVICE=device,
+               KVGPU_GLSL_DIR=str(args.glsl or ""), KVGPU_DUMP=f"{out} {args.every}", LP_NUM_THREADS="1")
+    with open(out / "log.txt", "w") as log:
+        code = subprocess.run([str(args.program), "-cwd", "--bench", f"{name}.map", "--frames", str(args.frames), "--warmup", "0",
+                               "--csv", str(out / "times.csv")], cwd=args.testgame, env=env, stdout=log, stderr=log).returncode
+    if code:
+        sys.exit(f"{device} {name}: exit code {code}\n" + (out / "log.txt").read_text()[-2000:])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("program", type=lambda p: Path(p).resolve())
+    parser.add_argument("testgame", type=Path)
+    parser.add_argument("--glsl", type=lambda p: Path(p).resolve())
+    parser.add_argument("--map", action="append")
+    parser.add_argument("--frames", type=int, default=40)
+    parser.add_argument("--every", type=int, default=10)
+    parser.add_argument("--check", action="append")
+    parser.add_argument("--out", type=Path)
+    args = parser.parse_args()
+    checks = [c.split(",") for c in args.check or ["ref,gl,45", "model,ref,40"]]
+    maps = args.map or sorted(p.stem for p in (args.testgame / "maps").glob("*.map"))
+    devices = sorted({d for c in checks for d in c[:2]})
+    failed = False
+    with tempfile.TemporaryDirectory() as temporary:
+        out = (args.out or Path(temporary)).resolve()
+        with ThreadPoolExecutor(os.cpu_count()) as pool:
+            list(pool.map(lambda j: draw(args, *j, out / j[1] / j[0]), [(m, d) for m in maps for d in devices]))
+        for name in maps:
+            for a, b, limit in checks:
+                files = sorted((out / a / name).glob("*.ppm"))
+                assert files, f"{a} drew no pictures of {name}"
+                values = [psnr(read_ppm(f), read_ppm(out / b / name / f.name)) for f in files]
+                bad = min(values) < float(limit)
+                failed |= bad
+                print(f"{name:16} {a:>6} against {b:6} {len(values)} pictures, PSNR min {min(values):5.1f} mean "
+                      f"{sum(values) / len(values):5.1f} dB, limit {limit}{'  FAILED' if bad else ''}")
+    return int(failed)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

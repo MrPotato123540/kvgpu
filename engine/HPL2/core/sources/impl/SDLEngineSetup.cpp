@@ -141,7 +141,7 @@ namespace hpl {
 		mpLowLevelGraphics = hplNew( cLowLevelGraphicsVitaGxm,() );
 	#elif defined(HPL2_KVGPU)
 		(void)aApi;
-		mpLowLevelGraphics = hplNew( cLowLevelGraphicsKvGpu,(CreateKvGpuNullDevice()) );
+		mpLowLevelGraphics = hplNew( cLowLevelGraphicsKvGpu,(CreateKvGpuDevice(getenv("KVGPU_DEVICE"))) );
 	#elif defined(HPL2_VULKAN_ONLY)
 		mpLowLevelGraphics = hplNew( cLowLevelGraphicsVulkan,() );
 	#elif defined(HPL2_ENABLE_VULKAN)

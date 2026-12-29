@@ -80,3 +80,14 @@ def _entry_point(text):
         return text[:match.start()] + declarations + "void main()\n{" + text[match.end():]
     return (text[:match.start()] + declarations + "vec4 cgMain()\n{" + text[match.end():] +
             "void main()\n{\noColor=cgMain();\n}\n")
+
+
+# The interface programs do no more than this.
+GUI = {
+    "vertex": "#version 330\nuniform mat4 uModelViewProjectionMatrix;\nin vec4 aPosition;\nin vec4 aColor;\nin vec3 aTexCoord0;\n"
+              "out vec4 vColor;\nout vec2 vUv;\nvoid main()\n{\ngl_Position = uModelViewProjectionMatrix * aPosition;\n"
+              "gl_Position.y = -gl_Position.y;\nvColor = aColor;\nvUv = aTexCoord0.xy;\n}\n",
+    "GuiColor": "#version 330\nin vec4 vColor;\nin vec2 vUv;\nout vec4 oColor;\nvoid main() { oColor = vColor; }\n",
+    "GuiTexture": "#version 330\nuniform sampler2D uTexture;\nin vec4 vColor;\nin vec2 vUv;\nout vec4 oColor;\n"
+                  "void main() { oColor = texture(uTexture, vUv) * vColor; }\n",
+}

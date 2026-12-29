@@ -264,6 +264,7 @@ namespace hpl {
 		bool GetGuiClipRect(cKvGpuRect& aRect);
 		cVector2l GetTargetSize() const;
 		void WriteStats();
+		void DumpFrame();
 
 		iKvGpuDevice* mpDevice;
 		SDL_Window* mpWindow;

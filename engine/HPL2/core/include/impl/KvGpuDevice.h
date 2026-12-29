@@ -181,5 +181,10 @@ namespace hpl {
 	const char* KvGpuFrameStatsCsvHeader();
 	void KvGpuWriteFrameStatsCsv(FILE* apFile, const cKvGpuFrameStats& aStats);
 	iKvGpuDevice* CreateKvGpuNullDevice();
+	// "null", "gl" (reference, only in test builds) or a libkvgpu backend.
+	iKvGpuDevice* CreateKvGpuDevice(const char* apName);
+#if defined(HPL2_KVGPU_GL_REFERENCE)
+	iKvGpuDevice* CreateKvGpuGlReferenceDevice();
+#endif
 }
 #endif // HPL_KVGPU_DEVICE_H

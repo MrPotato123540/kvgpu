@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Generate the C header, the SystemVerilog package and the register tables from spec/kvgpu.yaml.
+"""Generate the C header, the SystemVerilog package and the register tables from spec/kvgpu.yaml,
+and the settings of the Vivado scripts and the device tree overlay from spec/board.yaml.
 
 usage: gen_spec.py [--check]    --check: fail when a generated file is not up to date
 """
@@ -146,10 +147,31 @@ def tables(spec):
     return "\n".join(out) + "\n"
 
 
+BOARD_NOTE = NOTE.replace("kvgpu.yaml", "board.yaml")
+FIRST_PL_INTERRUPT = 89  # GIC number of pl_ps_irq0[0] among the shared interrupts
+
+
+def board_tcl(board):
+    lines = [f"# {BOARD_NOTE}"]
+    for name, value in board.items():
+        lines.append(f"set board({name}) " + (f"0x{value:x}" if name.startswith("registers") else str(value)))
+    return "\n".join(lines) + "\n"
+
+
+def board_dtsi(board):
+    values = {"KVGPU_REGISTERS_BASE": f"0x{board['registers_base']:x}", "KVGPU_REGISTERS_SIZE": f"0x{board['registers_size']:x}",
+              "KVGPU_REGISTERS_NODE": f"gpu@{board['registers_base']:x}", "KVGPU_CLOCK_HZ": board["clock_hz"],
+              "KVGPU_INTERRUPT": FIRST_PL_INTERRUPT + board["interrupt"], "KVGPU_FIRMWARE": f'"{board["firmware"]}"'}
+    return "\n".join(["/* SPDX-License-Identifier: GPL-2.0-only */", f"/* {BOARD_NOTE} */"] +
+                     [f"#define {n} {v}" for n, v in values.items()]) + "\n"
+
+
 def main():
     spec = load()
+    board = yaml.safe_load((REPO / "spec/board.yaml").read_text())
     files = {"spec/gen/kvgpu_regs.h": c_header(spec, None), "kernel/kvgpu_regs.h": c_header(spec, "GPL-2.0-only"),
-             "rtl/kvgpu_pkg.sv": sv_package(spec), "docs/REGISTERS.md": tables(spec)}
+             "rtl/kvgpu_pkg.sv": sv_package(spec), "docs/REGISTERS.md": tables(spec),
+             "vivado/board.tcl": board_tcl(board), "kernel/overlay/kvgpu-board.h": board_dtsi(board)}
     stale = []
     for name, text in files.items():
         path = REPO / name

@@ -28,6 +28,11 @@ jobs:
       - run: shellcheck $(git ls-files 'tools/*.sh' 'tb/*.sh') .githooks/pre-commit
       - run: python3 -m compileall -q tools
       - run: python3 tools/gen_spec.py --check
+      - name: Vivado scripts with stand-ins for Vivado, device tree overlay
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -qq -y tcl device-tree-compiler > /dev/null
+          tclsh vivado/tests/test_scripts.tcl
+          make -C kernel/overlay
       - name: No attribution lines or personal mail addresses outside engine/
         run: |
           ! git grep -nE '(Co-Authored-By|Claude-Session):|@(gmail|hotmail|outlook)\.' -- . ':!engine' ':!AMNESIA_KV260_GOREVLER.md' ':!.github'

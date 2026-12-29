@@ -292,11 +292,11 @@ Yazım kuralları: tek saat, senkron reset, Xilinx'e özel hücre yok, DSP ve UR
 
 Hedef: Vivado 2024.1, `xck26-sfvc784-2LV-c`. Vivado Windows'ta kurulu olabilir, bu yüzden betikler saf Tcl olsun ve bash gerektirmesin.
 
-- [ ] **F5.1 `vivado/ooc.tcl`.** Her modülü tek başına (out-of-context) sentezler, kaynak ve zamanlama raporu yazar. **H4'ü açar.**
+- [x] **F5.1 `vivado/ooc.tcl`.** Her modülü tek başına (out-of-context) sentezler, kaynak ve zamanlama raporu yazar. **H4'ü açar.**
   - **Kabul:** betik sözdizimi ve dosya yolları test edildi, Vivado olmadan denenemeyen kısımlar PR'da açıkça yazıldı.
-- [ ] **F5.2 `vivado/build.tcl`.** Block design'ı baştan kurar: Zynq UltraScale+ PS (`kv260_som` kart dosyası ve `kv260_carrier` bağlantısı), 200 MHz saat, SmartConnect, HP portları, kesme. Sentez, yerleştirme, bitstream ve `.bit.bin` üretir. WNS sıfırın altındaysa hatayla durur. Fan kontrolünü de ekle: AMD'nin K26 başlangıç tasarımında `fan_en_b` A12 pininde. **H5'i açar.**
+- [x] **F5.2 `vivado/build.tcl`.** Block design'ı baştan kurar: Zynq UltraScale+ PS (`kv260_som` kart dosyası ve `kv260_carrier` bağlantısı), 200 MHz saat, SmartConnect, HP portları, kesme. Sentez, yerleştirme, bitstream ve `.bit.bin` üretir. WNS sıfırın altındaysa hatayla durur. Fan kontrolünü de ekle: AMD'nin K26 başlangıç tasarımında `fan_en_b` A12 pininde. **H5'i açar.**
   - **Kabul:** AMD'nin `kria-vitis-platforms` örnekleriyle karşılaştırıldı, farklar belgelendi.
-- [ ] **F5.3 `tools/read_reports.py`.** Raporlardan LUT, FF, DSP, BRAM, URAM, WNS, TNS ve en kötü 10 yolu çıkarır, Bölüm 4.7 sınırlarıyla karşılaştırır.
+- [x] **F5.3 `tools/read_reports.py`.** Raporlardan LUT, FF, DSP, BRAM, URAM, WNS, TNS ve en kötü 10 yolu çıkarır, Bölüm 4.7 sınırlarıyla karşılaştırır.
   - **Kabul:** örnek rapor üzerinde doğru sonuç veriyor.
 - [ ] **F5.4 Zamanlama döngüsü.** H4 ve H5 raporlarına göre RTL'i düzelt, simülasyonu yeniden koş.
   - **Kabul:** 200 MHz'de WNS sıfır veya üstü, kaynaklar sınırların içinde.

@@ -13,3 +13,10 @@ obj_dir/
 *.xpr
 .Xil/
 .ccache/
+# Kernel module builds
+kernel/.*.cmd
+kernel/*.mod
+kernel/*.mod.c
+kernel/Module.symvers
+kernel/modules.order
+*.dtbo

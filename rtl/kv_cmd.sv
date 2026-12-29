@@ -131,8 +131,8 @@ module kv_cmd
   //--------------------------------------------------------------------
   // Packets
   //--------------------------------------------------------------------
-  typedef enum logic [3:0] {
-    IDLE, HEADER, CHECK, DECIDE, SKIP, WAIT_IDLE, WRITE, DRAW, TILE, TILE_WAIT, FLUSH, FENCE, CALL, OPEN_LIST, FINISH, HALT
+  typedef enum logic [4:0] {
+    IDLE, HEADER, CHECK, DECIDE, SKIP, WAIT_IDLE, WRITE, DRAW, TILE, TILE_WAIT, FLUSH, FENCE, CALL, OPEN_LIST, FINISH, BAD, HALT
   } state_e;
   state_e state;
   logic in_list;
@@ -213,11 +213,11 @@ module kv_cmd
   assign tile_flags = op == PKT_CLEAR ? {2'b0, header[1:0]} : header[3:0];
   assign busy = (state != IDLE && state != HALT) || (enable && ring_ok && !halted && available != '0) || !gpu_idle || !writes_idle;
 
-  task automatic fail(input logic [3:0] code, input logic [31:0] info);
-    error <= 1'b1;
+  // An error of this packet counts when nothing before it can fail any more.
+  task automatic fail(input logic [3:0] code);
     error_code <= code;
-    error_info <= info;
-    state <= HALT;
+    error_info <= header;
+    state <= BAD;
   endtask
 
   always_ff @(posedge clk) begin
@@ -264,17 +264,17 @@ module kv_cmd
         if (check == 2'd3) state <= DECIDE;
       end
       DECIDE:
-      if (op > PKT_CALL || (op == PKT_CALL && in_list && fits)) fail(ERR_OPCODE, header);
-      else if (!fits) fail(ERR_PACKET, header);
+      if (op > PKT_CALL || (op == PKT_CALL && in_list && fits)) fail(ERR_OPCODE);
+      else if (!fits) fail(ERR_PACKET);
       else
         case (op)
           PKT_NOP: state <= payload == '0 ? FINISH : SKIP;
-          PKT_SET, PKT_LUT: if (range_ok) state <= WAIT_IDLE; else fail(ERR_PACKET, header);
+          PKT_SET, PKT_LUT: if (range_ok) state <= WAIT_IDLE; else fail(ERR_PACKET);
           PKT_DRAW:
-          if (!count_ok) fail(ERR_PACKET, header);
-          else if (!draw_ok) fail(ERR_STATE, header);
+          if (!count_ok) fail(ERR_PACKET);
+          else if (!draw_ok) fail(ERR_STATE);
           else state <= DRAW;
-          PKT_CLEAR, PKT_LOAD, PKT_STORE: if (target_ok) state <= WAIT_IDLE; else fail(ERR_STATE, header);
+          PKT_CLEAR, PKT_LOAD, PKT_STORE: if (target_ok) state <= WAIT_IDLE; else fail(ERR_STATE);
           PKT_CALL: state <= CALL;
           default: state <= WAIT_IDLE;
         endcase
@@ -334,10 +334,15 @@ module kv_cmd
         head <= next_head;
         state <= IDLE;
       end
+      BAD:
+      if (gpu_idle || error_code == ERR_TIMEOUT) begin
+        error <= 1'b1;
+        state <= HALT;
+      end
       default: ;
     endcase
 
-    if (timeout != '0 && timer >= timeout && state != IDLE && state != HALT) fail(ERR_TIMEOUT, header);
+    if (timeout != '0 && timer >= timeout && state != IDLE && state != HALT && !(state == BAD && error_code == ERR_TIMEOUT)) fail(ERR_TIMEOUT);
     if (halted && state != IDLE) state <= HALT;
     if (rst) begin
       state <= IDLE;

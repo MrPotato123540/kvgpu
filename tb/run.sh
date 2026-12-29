@@ -24,11 +24,18 @@ for name in "${names[@]}"; do
     echo "lint: clean"
     continue
   fi
-  extra=(); [[ $name == pixel || $name == top ]] && extra=("$root/model/refgpu.cpp" "$root"/libkvgpu/{kvgpu,effects,backend_model}.cpp "$root/libkvgpu/tests/scenes.cpp")
   mkdir -p "$build/$name"
-  verilator --cc --exe --build -j 0 -O3 -Wall -y rtl -y tb rtl/lint.vlt tb/lint.vlt "${packages[@]}" "tb/tb_$name.sv" \
-    --top-module "tb_$name" --Mdir "$build/$name" -CFLAGS "-O2 -std=c++17 -I$root -I$root/libkvgpu -I$root/spec/gen" \
-    "$root/tb/tb_$name.cpp" "$root/model/gpu.cpp" "$root/model/kvmodel.cpp" ${extra[@]+"${extra[@]}"} > "$build-$name.log" 2>&1 ||
+  top=tb_$name; source=tb/tb_$name.sv; flags="-O2 -std=c++17 -I$root -I$root/libkvgpu -I$root/spec/gen"
+  files=("$root/tb/tb_$name.cpp" "$root/model/gpu.cpp" "$root/model/kvmodel.cpp")
+  scenes=("$root/model/refgpu.cpp" "$root"/libkvgpu/{kvgpu,effects,backend_model}.cpp "$root/libkvgpu/tests/scenes.cpp")
+  case $name in
+    pixel) files+=("${scenes[@]}") ;;
+    top|random)
+      top=kvgpu_top; source=rtl/kvgpu_top.sv; flags+=" -DKVGPU_WITH_VERILATOR"
+      files+=("${scenes[@]}" "$root/tb/rtl_gpu.cpp") ;;
+  esac
+  verilator --cc --exe --build -j 0 -O3 -Wall -y rtl -y tb rtl/lint.vlt "${packages[@]}" "$source" --top-module "$top" \
+    --Mdir "$build/$name" -CFLAGS "$flags" "${files[@]}" > "$build-$name.log" 2>&1 ||
     { grep -A5 -E '%|error' "$build-$name.log" >&2; exit 1; }
-  "$build/$name/Vtb_$name" ${options[@]+"${options[@]}"}
+  "$build/$name/V$top" ${options[@]+"${options[@]}"}
 done

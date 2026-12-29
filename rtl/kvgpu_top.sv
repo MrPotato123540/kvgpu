@@ -106,7 +106,7 @@ module kvgpu_top
     .bready(s_axil_bready), .araddr(s_axil_araddr), .arvalid(s_axil_arvalid), .arready(s_axil_arready), .rdata(s_axil_rdata),
     .rresp(s_axil_rresp), .rvalid(s_axil_rvalid), .rready(s_axil_rready), .irq,
     .enable, .reset(soft_reset), .ring_base, .ring_size, .tail, .timeout, .head, .busy, .fence_we, .fence_value, .fence_irq,
-    .error_we, .error_code_in(error_code), .error_info_in(error_info), .error, .events
+    .error_we(error_we && !soft_reset && !stopping && rst_count == '0), .error_code_in(error_code), .error_info_in(error_info), .error, .events
   );
 
   localparam int CMD = 0, INDEX = 1, VERTEX = 2, TILE = 3, TEXTURE = 4;

@@ -3,6 +3,9 @@
 
 #include "../model/gpu.h"
 #include "kvgpu.h"
+#ifdef KVGPU_WITH_VERILATOR
+#include "../tb/rtl_gpu.h"
+#endif
 
 namespace kvgpu {
 
@@ -56,8 +59,7 @@ private:
 class ModelBackend : public Backend
 {
 public:
-	ModelBackend(bool reference, size_t bytes) : memory_(kMemoryBase, bytes), pages_(bytes),
-		gpu_(reference ? kv::make_ref_gpu(memory_) : kv::make_kv_gpu(memory_))
+	ModelBackend(std::unique_ptr<kv::Gpu> (*make)(kv::Memory&), size_t bytes) : memory_(kMemoryBase, bytes), pages_(bytes), gpu_(make(memory_))
 	{
 		allocate(kRingWords * 4, ring_);
 		gpu_->write_reg(KVGPU_REG_RING_BASE, static_cast<uint32_t>(ring_.gpu >> 6));
@@ -107,18 +109,16 @@ private:
 
 } // namespace
 
-#ifdef KVGPU_WITH_VERILATOR
-std::unique_ptr<Backend> create_verilator_backend(size_t memory_bytes);
-#endif
 #ifdef KVGPU_WITH_DRM
 std::unique_ptr<Backend> create_drm_backend();
 #endif
 
 std::unique_ptr<Backend> create_backend(const std::string& name, size_t memory_bytes)
 {
-	if(name == "model" || name == "ref") return std::unique_ptr<Backend>(new ModelBackend(name == "ref", memory_bytes));
+	if(name == "model") return std::unique_ptr<Backend>(new ModelBackend(kv::make_kv_gpu, memory_bytes));
+	if(name == "ref") return std::unique_ptr<Backend>(new ModelBackend(kv::make_ref_gpu, memory_bytes));
 #ifdef KVGPU_WITH_VERILATOR
-	if(name == "verilator") return create_verilator_backend(memory_bytes);
+	if(name == "verilator") return std::unique_ptr<Backend>(new ModelBackend(kv::make_rtl_gpu, memory_bytes));
 #endif
 #ifdef KVGPU_WITH_DRM
 	if(name == "drm") return create_drm_backend();

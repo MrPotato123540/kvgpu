@@ -40,6 +40,7 @@ set commands {
   get_files {} {}
   update_compile_order {-fileset} {}
   create_bd_design {} {}
+  get_ipdefs {-filter} {-all}
   create_bd_cell {-type -vlnv -reference} {}
   create_bd_port {-dir -from -to} {}
   apply_bd_automation {-rule -config} {}
@@ -95,6 +96,10 @@ proc stand_in {name valued flags arguments} {
     make_wrapper { set path [file join $work system_wrapper.v]; close [open $path w]; return $path }
     get_board_parts { return "xilinx.com:kv260[expr {[string match *carrier* $plain] ? "_carrier" : "_som"}]:part0:1.4" }
     get_bd_pins - get_bd_intf_pins - get_bd_ports - get_runs - get_bd_addr_spaces - get_bd_addr_segs - get_files { return $plain }
+    get_ipdefs {
+      regexp {(xilinx.com:ip:\w+):} $given(-filter) all name
+      return [list $name:1.9 $name:1.10]
+    }
     create_bd_cell { return [lindex $plain end] }
   }
   return {}

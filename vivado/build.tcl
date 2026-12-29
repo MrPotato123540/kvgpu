@@ -47,7 +47,13 @@ update_compile_order -fileset sources_1
 # Block design
 #----------------------------------------------------------------------
 create_bd_design system
-set ps [create_bd_cell -type ip -vlnv xilinx.com:ip:zynq_ultra_ps_e ps]
+# The newest version of an IP block that this Vivado has.
+proc ip {type name} {
+  set found [get_ipdefs -all -filter "VLNV =~ xilinx.com:ip:$type:* && UPGRADE_VERSIONS == \"\""]
+  if {[llength $found] == 0} { error "this Vivado has no IP block $type for the KV260" }
+  return [create_bd_cell -type ip -vlnv [lindex [lsort -dictionary $found] end] $name]
+}
+set ps [ip zynq_ultra_ps_e ps]
 apply_bd_automation -rule xilinx.com:bd_rule:zynq_ultra_ps_e -config {apply_board_preset "1"} $ps
 set_property -dict [list \
   CONFIG.PSU__FPGA_PL0_ENABLE {1} \
@@ -66,9 +72,9 @@ set_property -dict [list \
 
 set gpu [create_bd_cell -type module -reference kvgpu_bd gpu]
 set_property CONFIG.ILA $options(ila) $gpu
-set reset [create_bd_cell -type ip -vlnv xilinx.com:ip:proc_sys_reset reset]
-set control [create_bd_cell -type ip -vlnv xilinx.com:ip:smartconnect control]
-set memory [create_bd_cell -type ip -vlnv xilinx.com:ip:smartconnect memory]
+set reset [ip proc_sys_reset reset]
+set control [ip smartconnect control]
+set memory [ip smartconnect memory]
 foreach cell [list $control $memory] { set_property -dict [list CONFIG.NUM_SI {1} CONFIG.NUM_MI {1}] $cell }
 
 connect_bd_net [get_bd_pins ps/pl_clk0] [get_bd_pins ps/maxihpm0_fpd_aclk] [get_bd_pins ps/saxihp0_fpd_aclk] \
@@ -85,7 +91,7 @@ connect_bd_net [get_bd_pins gpu/irq] [get_bd_pins ps/pl_ps_irq0]
 # The fan runs at the speed that Linux sets through timer 0, as in AMD's
 # starter design. Without this pin it always runs at full speed.
 create_bd_port -dir O -from 0 -to 0 fan_en_b
-set fan [create_bd_cell -type ip -vlnv xilinx.com:ip:xlslice fan]
+set fan [ip xlslice fan]
 set_property -dict [list CONFIG.DIN_WIDTH {3} CONFIG.DIN_FROM {2} CONFIG.DIN_TO {2} CONFIG.DOUT_WIDTH {1}] $fan
 connect_bd_net [get_bd_pins ps/emio_ttc0_wave_o] [get_bd_pins fan/Din]
 connect_bd_net [get_bd_pins fan/Dout] [get_bd_ports fan_en_b]

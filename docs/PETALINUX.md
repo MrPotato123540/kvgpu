@@ -135,6 +135,8 @@ kvgpu-oyun --game "/home/petalinux/Amnesia The Dark Descent" --bench maps/main/H
 # --frames : ölçülecek kare sayısı
 ```
 
+İlk harita yüklemesi uzun sürer, sonrakiler `~/.local/share/kvgpu-oyun/.cache` altındaki hazır dosyaları kullanır.
+
 Klavye ve fare doğrudan `/dev/input` altından okunur. Kullanıcın `input`, `video` ve `render` gruplarında değilse `sudo` ile çalıştır.
 
 ## Katmanı PetaLinux olmadan deneme

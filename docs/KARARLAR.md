@@ -2,6 +2,10 @@
 
 Görev belgesiyle kod çeliştiğinde ya da belge bir şeyi açık bıraktığında verilen kararlar. En yenisi üstte.
 
+## 2026-12-30
+
+- **Handyman'in Vita harita önbelleği yerine motorun kendi önbelleği kullanıldı.** Vita biçimi 128 MB sınırı ve Sony belleği için yazılmış. Motorun kendi biçimi Linux'ta zaten çalışıyordu, yalnızca yanlış yere yazıyordu. Dosya adı kaynağın yolunu, boyutunu ve değişme zamanını içerir, kaynak değişince eski kayıt kullanılmaz. Doku önbelleği gerekmedi, çünkü dokular zaten sıkıştırılmış hâlde okunuyor.
+
 ## 2026-12-29
 
 - **Model karşılaştırması tek çalıştırmada yapılıyor.** Motor bazı listeleri bellek adresine göre sıralıyor, bu yüzden iki çalıştırma saydam nesneleri farklı sırayla çizebiliyor. `KVGPU_DEVICE=gl+ref+model` aynı çizim çağrılarını üç aygıta birden verir, böylece ölçülen fark yalnızca çizimin farkıdır.

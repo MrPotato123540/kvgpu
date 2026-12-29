@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -102,7 +103,7 @@ namespace hpl {
 		void Update(float afTimeStep);
 		virtual bool Simulate(float afTimeStep)=0;
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		// Runtime A/B control is implemented only by diagnostics builds. Retail
 		// implementations keep this disabled and retain the normal 60 Hz path.
 		virtual void SetVitaNewton30HzDiagnosticsEnabled(bool abEnabled)

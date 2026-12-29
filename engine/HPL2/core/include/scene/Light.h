@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -23,7 +24,7 @@
 #include "scene/Entity3D.h"
 #include "graphics/GraphicsTypes.h"
 #include "graphics/Renderable.h"
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 #include "graphics/VitaForwardFalloffPolicy.h"
 #endif
 
@@ -98,7 +99,7 @@ namespace hpl {
 
 		iTexture *GetFalloffMap();
 		void SetFalloffMap(iTexture* apTexture);
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 		void SetVitaFalloffMapName(const tString& asMapName);
 		eVitaForwardFalloffMode GetVitaFalloffMode() const
 		{
@@ -244,7 +245,7 @@ namespace hpl {
 		cWorld *mpWorld;
 
 		iTexture *mpFalloffMap;
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 		eVitaForwardFalloffMode mVitaFalloffMode;
 #endif
 		

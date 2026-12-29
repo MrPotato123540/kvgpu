@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -33,7 +34,7 @@
 #include "resources/Resources.h"
 #include "resources/LowLevelResources.h"
 #include "resources/XmlDocument.h"
-#ifdef HPL2_VITA
+#ifdef HPL2_FORWARD_RENDERER
 #include "resources/VitaMaterialTexturePolicy.h"
 #endif
 
@@ -374,7 +375,7 @@ namespace hpl {
 			cMaterialUsedTexture* pUsedTexture = pMatType->GetUsedTexture(i);
 			iTexture *pTex = NULL;
 
-#ifdef HPL2_VITA
+#ifdef HPL2_FORWARD_RENDERER
 			// The fixed forward renderer cannot sample these authored material
 			// semantics. Skip them before resolving a path or touching texture data.
 			if(!VitaMaterialTextureShouldLoad(pUsedTexture->mType)) continue;

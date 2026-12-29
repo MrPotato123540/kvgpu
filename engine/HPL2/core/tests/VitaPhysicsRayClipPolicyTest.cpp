@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Focused host regression for the Vita-only closest-hit Newton ray policy.
  */
@@ -137,7 +138,7 @@ namespace
 			"all production integration sources are readable");
 
 		const std::size_t baseGuard = physicsTypes.find(
-			"#if defined(HPL2_VITA)",
+			"#if defined(HPL2_LOW_SPEC)",
 			physicsTypes.find("class iPhysicsRayCallback"));
 		const std::size_t baseMethod = physicsTypes.find(
 			"virtual bool AllowsClosestHitRayClipping() const {return false;}");
@@ -157,7 +158,7 @@ namespace
 		{
 			const std::string filter = physicsNewton.substr(filterBegin,
 				filterEnd - filterBegin);
-			const std::size_t vitaGuard = filter.find("#if defined(HPL2_VITA)");
+			const std::size_t vitaGuard = filter.find("#if defined(HPL2_LOW_SPEC)");
 			const std::size_t resolver = filter.find(
 				"ResolveVitaPhysicsRayFilterResult(bRet,");
 			const std::size_t capability = filter.find(
@@ -198,7 +199,7 @@ namespace
 			retainedFilter != std::string::npos,
 			"the Vita character prefilter rejects only categories already ignored by OnIntersect");
 		const std::size_t prefilterGuard = characterSource.find(
-			"#if defined(HPL2_VITA)",
+			"#if defined(HPL2_LOW_SPEC)",
 			characterSource.find("// RAY CAST"));
 		const std::size_t vitaPrefilter = characterSource.find(
 			"static const bool gbCharacterRayUsePrefilter = true;",

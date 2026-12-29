@@ -32,3 +32,8 @@ Her değişiklik, dosyanın içinde `kvgpu, <tarih>` notuyla da işaretlenir.
 |---|---|---|
 | 2026-12-29 | `.gitignore` | `dependencies/` satırı çıkarıldı, çünkü kaynak parçalar artık repoda. |
 | 2026-12-29 | `amnesia/src/game/CMakeLists.txt` | Oyunun simgesi yerine CMake içinde yazılan düz renkli 16×16 simge kullanılıyor. |
+| 2026-12-29 | `HPL2/core/` ve `amnesia/src/game/` içinde 76 dosya | `HPL2_VITA` anahtarı üçe ayrıldı: `HPL2_FORWARD_RENDERER` (tek geçişli çizici), `HPL2_LOW_SPEC` (küçük doku, bellek ve fizik politikaları), `HPL2_VITA` (yalnızca Sony platformu). |
+| 2026-12-29 | `HPL2/core/.../impl/*KvGpu*`, `ForwardBackend.h`, `PerfProbe`, `InputScript`, `amnesia/src/game/LuxBench` | Yeni dosyalar: kendi GPU'muzun motor tarafı, süre ölçümü, betikle tuş basma, `--bench` kipi. |
+| 2026-12-29 | `HPL2/core/sources/impl/PlatformUnix.cpp` | FLTK (eski pencere kütüphanesi) başlığı yalnızca SDL1 ile isteniyor. Bu başlık repoya almadığımız `dependencies.zip` içindeydi. |
+| 2026-12-29 | `HPL2/core/sources/gui/GuiGfxElement.cpp` | Animasyonu olmayan metin imleci programı çökertiyordu, düzeltildi. |
+| 2026-12-29 | `HPL2/dependencies/OALWrapper/` | Handyman'in `PatchOALWrapper.cmake` betiği bu dosyaları derleme sırasında yamalıyor. Yamanmış hâli kaydedildi, böylece derleme repodaki dosyaları değiştirmiyor. |

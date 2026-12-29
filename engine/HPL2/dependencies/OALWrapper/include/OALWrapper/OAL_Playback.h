@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29 (applied by upstream's own build script). See docs/UPSTREAM.md.
 /*
  * Copyright 2007-2010 (C) - Frictional Games
  *
@@ -38,6 +39,18 @@ void		OAL_Source_SetAttributes ( const int alSource, const float* apPos, const f
 void		OAL_Source_SetMinMaxDistance ( const int alSource, const float afMin, const float afMax );
 void		OAL_Source_SetPositionRelative ( const int alSource, const bool abRelative );
 void		OAL_Source_SetPriority ( const int alSource, const unsigned int alPriority );
+
+#if defined(HPL2_VITA)
+// Eventual source state must never wait behind Ogg I/O/decode. A false return
+// leaves the requested value pending in the HPL channel for a later retry.
+bool OAL_Source_TrySetGain(int alSource, float afVolume);
+bool OAL_Source_TrySetPitch(int alSource, float afPitch);
+bool OAL_Source_TrySetAttributes(int alSource, const float* apPos,
+	const float* apVel);
+bool OAL_Source_TrySetPriority(int alSource, unsigned int alPriority);
+bool OAL_Source_TrySetPaused(int alSource, bool abPaused);
+bool OAL_Source_TrySetLoop(int alSource, bool abLoop);
+#endif
 
 unsigned  int	OAL_Source_GetPriority ( const int alSource );
 float OAL_Source_GetPitch(const int alSource);

@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -86,7 +87,7 @@ namespace hpl {
 		if(mpLowLevelGraphics->GetCaps(eGraphicCaps_ShaderModel_3))		mpPreprocessParser->GetEnvVarContainer()->Add("ShaderModel_3");
 		if(mpLowLevelGraphics->GetCaps(eGraphicCaps_ShaderModel_4))		mpPreprocessParser->GetEnvVarContainer()->Add("ShaderModel_4");
 
-#ifdef HPL2_VITA
+#ifdef HPL2_FORWARD_RENDERER
 		/*
 		 * Native GXM exposes a closed, identity-checked Cg catalog. Keep the
 		 * capability variables above, but never feed the desktop GLSL array

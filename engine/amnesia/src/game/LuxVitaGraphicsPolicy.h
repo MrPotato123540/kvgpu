@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2026 HPL2-handyman contributors
  * GPL-3.0-or-later
@@ -126,6 +127,10 @@ struct cLuxVitaGraphicsSettings
 		mlMaxRenderFPS = rendererSettings.mlTargetRenderFPS;
 		mfDynamicResolutionTargetFPS =
 			static_cast<float>(rendererSettings.mlTargetRenderFPS);
+#if defined(HPL2_KVGPU)
+		mlScreenWidth = 1280;
+		mlScreenHeight = 720;
+#endif
 		mbShadowsActive = rendererSettings.mbSpotShadows;
 	}
 

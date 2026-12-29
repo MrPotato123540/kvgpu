@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2026 HPL2-handyman contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
@@ -14,8 +15,13 @@ namespace hpl
 	 * Keep this contract independent of engine and VitaSDK headers. It is used
 	 * both by the renderer and by strict host tests for the native scene budget.
 	 */
+#if defined(HPL2_KVGPU)
+	static const int kVitaForwardDisplayWidth = 1280;
+	static const int kVitaForwardDisplayHeight = 720;
+#else
 	static const int kVitaForwardDisplayWidth = 960;
 	static const int kVitaForwardDisplayHeight = 544;
+#endif
 	/* Scene uses 0, insanity maps 1-3, and the sepia LUT uses 4. */
 	static const int kVitaForwardPostMaximumTextureUnit = 4;
 	static const int kVitaForwardPostMaximumScenesPerFrame = 8;

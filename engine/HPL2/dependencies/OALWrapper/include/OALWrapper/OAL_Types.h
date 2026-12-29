@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29 (applied by upstream's own build script). See docs/UPSTREAM.md.
 /*
  * Copyright 2007-2010 (C) - Frictional Games
  *
@@ -170,45 +171,45 @@ typedef enum
 
 // Effect slots
 
-extern LPALGENAUXILIARYEFFECTSLOTS alGenAuxiliaryEffectSlots;
-extern LPALDELETEAUXILIARYEFFECTSLOTS alDeleteAuxiliaryEffectSlots;
-extern LPALISAUXILIARYEFFECTSLOT alIsAuxiliaryEffectSlot;
-extern LPALAUXILIARYEFFECTSLOTI alAuxiliaryEffectSloti;
-extern LPALAUXILIARYEFFECTSLOTIV alAuxiliaryEffectSlotiv;
-extern LPALAUXILIARYEFFECTSLOTF alAuxiliaryEffectSlotf;
-extern LPALAUXILIARYEFFECTSLOTFV alAuxiliaryEffectSlotfv;
-extern LPALGETAUXILIARYEFFECTSLOTI alGetAuxiliaryEffectSloti;
-extern LPALGETAUXILIARYEFFECTSLOTIV alGetAuxiliaryEffectSlotiv;
-extern LPALGETAUXILIARYEFFECTSLOTF alGetAuxiliaryEffectSlotf;
-extern LPALGETAUXILIARYEFFECTSLOTFV alGetAuxiliaryEffectSlotfv;
+extern LPALGENAUXILIARYEFFECTSLOTS gpOALGenAuxiliaryEffectSlots;
+extern LPALDELETEAUXILIARYEFFECTSLOTS gpOALDeleteAuxiliaryEffectSlots;
+extern LPALISAUXILIARYEFFECTSLOT gpOALIsAuxiliaryEffectSlot;
+extern LPALAUXILIARYEFFECTSLOTI gpOALAuxiliaryEffectSloti;
+extern LPALAUXILIARYEFFECTSLOTIV gpOALAuxiliaryEffectSlotiv;
+extern LPALAUXILIARYEFFECTSLOTF gpOALAuxiliaryEffectSlotf;
+extern LPALAUXILIARYEFFECTSLOTFV gpOALAuxiliaryEffectSlotfv;
+extern LPALGETAUXILIARYEFFECTSLOTI gpOALGetAuxiliaryEffectSloti;
+extern LPALGETAUXILIARYEFFECTSLOTIV gpOALGetAuxiliaryEffectSlotiv;
+extern LPALGETAUXILIARYEFFECTSLOTF gpOALGetAuxiliaryEffectSlotf;
+extern LPALGETAUXILIARYEFFECTSLOTFV gpOALGetAuxiliaryEffectSlotfv;
 
 // Effects
 
-extern LPALGENEFFECTS alGenEffects;
-extern LPALDELETEEFFECTS alDeleteEffects;
-extern LPALISEFFECT alIsEffect;
-extern LPALEFFECTI alEffecti;
-extern LPALEFFECTIV alEffectiv;
-extern LPALEFFECTF alEffectf;
-extern LPALEFFECTFV alEffectfv;
-extern LPALGETEFFECTI alGetEffecti;
-extern LPALGETEFFECTIV alGetEffectiv;
-extern LPALGETEFFECTF alGetEffectf;
-extern LPALGETEFFECTFV alGetEffectfv;
+extern LPALGENEFFECTS gpOALGenEffects;
+extern LPALDELETEEFFECTS gpOALDeleteEffects;
+extern LPALISEFFECT gpOALIsEffect;
+extern LPALEFFECTI gpOALEffecti;
+extern LPALEFFECTIV gpOALEffectiv;
+extern LPALEFFECTF gpOALEffectf;
+extern LPALEFFECTFV gpOALEffectfv;
+extern LPALGETEFFECTI gpOALGetEffecti;
+extern LPALGETEFFECTIV gpOALGetEffectiv;
+extern LPALGETEFFECTF gpOALGetEffectf;
+extern LPALGETEFFECTFV gpOALGetEffectfv;
 
 // Filters
 
-extern LPALGENFILTERS alGenFilters;
-extern LPALDELETEFILTERS alDeleteFilters;
-extern LPALISFILTER alIsFilter;
-extern LPALFILTERI alFilteri;
-extern LPALFILTERIV alFilteriv;
-extern LPALFILTERF alFilterf;
-extern LPALFILTERFV alFilterfv;
-extern LPALGETFILTERI alGetFilteri;
-extern LPALGETFILTERIV alGetFilteriv;
-extern LPALGETFILTERF alGetFilterf;
-extern LPALGETFILTERFV alGetFilterfv;
+extern LPALGENFILTERS gpOALGenFilters;
+extern LPALDELETEFILTERS gpOALDeleteFilters;
+extern LPALISFILTER gpOALIsFilter;
+extern LPALFILTERI gpOALFilteri;
+extern LPALFILTERIV gpOALFilteriv;
+extern LPALFILTERF gpOALFilterf;
+extern LPALFILTERFV gpOALFilterfv;
+extern LPALGETFILTERI gpOALGetFilteri;
+extern LPALGETFILTERIV gpOALGetFilteriv;
+extern LPALGETFILTERF gpOALGetFilterf;
+extern LPALGETFILTERFV gpOALGetFilterfv;
 
 
 typedef enum _eOALFilterType

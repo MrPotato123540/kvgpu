@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -204,7 +205,7 @@ namespace hpl {
 
 	//-----------------------------------------------------------------------
 
-	#if defined(HPL2_VITA)
+	#if defined(HPL2_LOW_SPEC)
 	static const bool gbCharacterRayUsePrefilter = true;
 	#else
 	static const bool gbCharacterRayUsePrefilter = false;
@@ -227,7 +228,7 @@ namespace hpl {
 
 	//-----------------------------------------------------------------------
 
-	#if defined(HPL2_VITA)
+	#if defined(HPL2_LOW_SPEC)
 	bool cCharacterBodyRay::BeforeIntersect(iPhysicsBody *pBody)
 	{
 		// OnIntersect unconditionally ignores these two body categories.

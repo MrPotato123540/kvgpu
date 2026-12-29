@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -40,7 +41,7 @@
 #include "math/Math.h"
 #include "resources/BinaryBuffer.h"
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 #include "physics/VitaNewtonIdleStepPolicy.h"
 #include "physics/VitaNewtonThreadPolicy.h"
 #include "physics/VitaPhysicsRayClipPolicy.h"
@@ -71,7 +72,7 @@ namespace hpl {
 			Warning("Couldn't create newton world!\n");
 		}
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		if(mpNewtonWorld)
 		{
 			const int lRequestedThreads = ResolveVitaNewtonWorkerThreads(
@@ -96,7 +97,7 @@ namespace hpl {
 
 		mvGravity = cVector3f(0,-9.81f,0);
 		mfMaxTimeStep = 1.0f/60.0f;
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		mlVitaTicksUntilIdleMaintenance = 0;
 #if defined(HPL2_VITA_DEBUG_DIAGNOSTICS)
 		mfVitaNewtonExternalForceScale = 1.0f;
@@ -155,7 +156,7 @@ namespace hpl {
 #endif
 		bool bRunNewton = true;
 		bool bHasAwakeDynamicBody = true;
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		bHasAwakeDynamicBody = false;
 		for(tPhysicsBodyListIt bodyIt = mlstBodies.begin();
 			bodyIt != mlstBodies.end(); ++bodyIt)
@@ -186,7 +187,7 @@ namespace hpl {
 				cVitaNewton30HzCadence::ExternalForceScale(
 					stepDecision.mlForceSampleCount);
 #endif
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 			// Clear requests before the solve. Any request created from a callback
 			// during NewtonUpdate remains set for the following 60 Hz tick.
 			for(tPhysicsBodyListIt bodyIt = mlstBodies.begin();
@@ -233,7 +234,7 @@ namespace hpl {
 			for(;it != mlstBodies.end(); ++it)
 			{
 				cPhysicsBodyNewton* pBody = static_cast<cPhysicsBodyNewton*>(*it);
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 				pBody->FlushVitaDeferredTransform();
 				if(pBody->IsActive() && pBody->GetMass()>0 && pBody->GetEnabled() &&
 					pBody->IsInUpdateList()==false)
@@ -256,7 +257,7 @@ namespace hpl {
 				static_cast<cPhysicsBodyNewton*>(*it)->ClearForces();
 			}
 		}
-#elif defined(HPL2_VITA)
+#elif defined(HPL2_LOW_SPEC)
 		else
 		{
 			for(tPhysicsBodyListIt it = mlstBodies.begin();
@@ -269,7 +270,7 @@ namespace hpl {
 		return bRunNewton;
 	}
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 	//-----------------------------------------------------------------------
 
 	void cPhysicsWorldNewton::SetVitaNewton30HzDiagnosticsEnabled(bool abEnabled)
@@ -703,7 +704,7 @@ namespace hpl {
 		
 		// Return the accepted fraction only for callbacks which prove that they
 		// retain the nearest hit. Newton then excludes farther filter callbacks.
-		#if defined(HPL2_VITA)
+		#if defined(HPL2_LOW_SPEC)
 		return ResolveVitaPhysicsRayFilterResult(bRet,
 			gpRayCallback->AllowsClosestHitRayClipping(), afIntersetParam);
 		#else

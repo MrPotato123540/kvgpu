@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -54,7 +55,7 @@
 #include "graphics/RendererDeferred.h"
 #include "graphics/RendererWireFrame.h"
 #include "graphics/RendererSimple.h"
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 #include "graphics/RendererVitaForward.h"
 #if defined(HPL2_VITA_DEBUG_DIAGNOSTICS)
 #include "impl/LowLevelGraphicsVitaGxm.h"
@@ -188,8 +189,8 @@ namespace hpl {
 
 			mvRenderers.resize(eRenderer_LastEnum, NULL);
 
-#ifdef HPL2_VITA
-			Log(" PS Vita renderer: native GXM forward path.\n");
+#ifdef HPL2_FORWARD_RENDERER
+			Log(" Forward renderer.\n");
 			mvRenderers[eRenderer_Main] = hplNew(cRendererVitaForward, (this, apResources));
 #else
 			mvRenderers[eRenderer_Main] = hplNew(cRendererDeferred, (this, apResources));

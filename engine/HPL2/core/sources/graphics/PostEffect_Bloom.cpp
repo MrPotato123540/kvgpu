@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -60,7 +61,7 @@ namespace hpl {
 		mpLogicalBlurVertexShader = NULL;
 		mpLogicalBlurFragmentShader = NULL;
 
-#ifdef HPL2_VITA
+#ifdef HPL2_FORWARD_RENDERER
 		// VitaForward owns a bounded quarter-resolution bloom chain. Keep the
 		// legacy type object available to game code without compiling its separate
 		// rectangle-texture shader chain.
@@ -215,7 +216,7 @@ namespace hpl {
 		}
 
 		mpBloomType = static_cast<cPostEffectType_Bloom*>(mpType);
-#ifdef HPL2_VITA
+#ifdef HPL2_FORWARD_RENDERER
 		SetDisabled(true);
 		return;
 #endif
@@ -237,7 +238,7 @@ namespace hpl {
 		mpLogicalBlurBuffer[1] = NULL;
 		mpLogicalBlurTexture[0] = NULL;
 		mpLogicalBlurTexture[1] = NULL;
-#ifdef HPL2_VITA
+#ifdef HPL2_FORWARD_RENDERER
 		return;
 #endif
 		const cVector2l vSize = mpLowLevelGraphics->GetScreenSizeInt();

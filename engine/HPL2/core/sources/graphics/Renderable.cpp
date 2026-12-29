@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -25,7 +26,7 @@
 
 namespace hpl {
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 	namespace
 	{
 		volatile unsigned int glVitaRenderableLifetimeId = 0;
@@ -56,7 +57,7 @@ namespace hpl {
 	
 	iRenderable::iRenderable(const tString &asName) : iEntity3D(asName)
 	{
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 		mlVitaRendererLifetimeId = NextVitaRenderableLifetimeId();
 #endif
 

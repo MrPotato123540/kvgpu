@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2026 HPL2-handyman contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
@@ -147,7 +148,7 @@ namespace
 	void TestVitaIntegrationIsScoped()
 	{
 		const std::string source = ReadRenderListSource();
-		Check(source.find("#if defined(HPL2_VITA)\n\t\tif(aType == "
+		Check(source.find("#if defined(HPL2_FORWARD_RENDERER)\n\t\tif(aType == "
 			"eRenderListType_Diffuse)") != std::string::npos,
 			"the fast path is Vita-only and diffuse-only");
 		Check(source.find("mvVitaDiffuseCachedSourceKeys.swap(") !=

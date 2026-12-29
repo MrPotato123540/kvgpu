@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -219,7 +220,7 @@ namespace hpl {
 	
 	iGpuProgram* cMaterialType_Water::GetGpuProgram(cMaterial *apMaterial, eMaterialRenderMode aRenderMode, char alSkeleton)
 	{
-		#if defined(HPL2_VITA)
+		#if defined(HPL2_FORWARD_RENDERER)
 		// VitaForward renders water as a clearly logged translucent fallback; do
 		// not compile the desktop rectangle/reflection shader variants on Vita.
 		(void)apMaterial;

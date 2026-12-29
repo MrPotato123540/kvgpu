@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29 (applied by upstream's own build script). See docs/UPSTREAM.md.
 /*
  * Copyright 2007-2010 (C) - Frictional Games
  *
@@ -24,45 +25,45 @@ extern cOAL_Device* gpDevice;
 
 // Effect Slots
 
-LPALGENAUXILIARYEFFECTSLOTS alGenAuxiliaryEffectSlots = NULL;
-LPALDELETEAUXILIARYEFFECTSLOTS alDeleteAuxiliaryEffectSlots = NULL;
-LPALISAUXILIARYEFFECTSLOT alIsAuxiliaryEffectSlot = NULL;
-LPALAUXILIARYEFFECTSLOTI alAuxiliaryEffectSloti = NULL;
-LPALAUXILIARYEFFECTSLOTIV alAuxiliaryEffectSlotiv = NULL;
-LPALAUXILIARYEFFECTSLOTF alAuxiliaryEffectSlotf = NULL;
-LPALAUXILIARYEFFECTSLOTFV alAuxiliaryEffectSlotfv = NULL;
-LPALGETAUXILIARYEFFECTSLOTI alGetAuxiliaryEffectSloti = NULL;
-LPALGETAUXILIARYEFFECTSLOTIV alGetAuxiliaryEffectSlotiv = NULL;
-LPALGETAUXILIARYEFFECTSLOTF alGetAuxiliaryEffectSlotf = NULL;
-LPALGETAUXILIARYEFFECTSLOTFV alGetAuxiliaryEffectSlotfv = NULL;
+LPALGENAUXILIARYEFFECTSLOTS gpOALGenAuxiliaryEffectSlots = NULL;
+LPALDELETEAUXILIARYEFFECTSLOTS gpOALDeleteAuxiliaryEffectSlots = NULL;
+LPALISAUXILIARYEFFECTSLOT gpOALIsAuxiliaryEffectSlot = NULL;
+LPALAUXILIARYEFFECTSLOTI gpOALAuxiliaryEffectSloti = NULL;
+LPALAUXILIARYEFFECTSLOTIV gpOALAuxiliaryEffectSlotiv = NULL;
+LPALAUXILIARYEFFECTSLOTF gpOALAuxiliaryEffectSlotf = NULL;
+LPALAUXILIARYEFFECTSLOTFV gpOALAuxiliaryEffectSlotfv = NULL;
+LPALGETAUXILIARYEFFECTSLOTI gpOALGetAuxiliaryEffectSloti = NULL;
+LPALGETAUXILIARYEFFECTSLOTIV gpOALGetAuxiliaryEffectSlotiv = NULL;
+LPALGETAUXILIARYEFFECTSLOTF gpOALGetAuxiliaryEffectSlotf = NULL;
+LPALGETAUXILIARYEFFECTSLOTFV gpOALGetAuxiliaryEffectSlotfv = NULL;
 
 // Effects
 
-LPALGENEFFECTS alGenEffects = NULL;
-LPALDELETEEFFECTS alDeleteEffects = NULL;
-LPALISEFFECT alIsEffect = NULL;
-LPALEFFECTI alEffecti = NULL;
-LPALEFFECTIV alEffectiv = NULL;
-LPALEFFECTF alEffectf = NULL;
-LPALEFFECTFV alEffectfv = NULL;
-LPALGETEFFECTI alGetEffecti = NULL;
-LPALGETEFFECTIV alGetEffectiv = NULL;
-LPALGETEFFECTF alGetEffectf = NULL;
-LPALGETEFFECTFV alGetEffectfv = NULL;
+LPALGENEFFECTS gpOALGenEffects = NULL;
+LPALDELETEEFFECTS gpOALDeleteEffects = NULL;
+LPALISEFFECT gpOALIsEffect = NULL;
+LPALEFFECTI gpOALEffecti = NULL;
+LPALEFFECTIV gpOALEffectiv = NULL;
+LPALEFFECTF gpOALEffectf = NULL;
+LPALEFFECTFV gpOALEffectfv = NULL;
+LPALGETEFFECTI gpOALGetEffecti = NULL;
+LPALGETEFFECTIV gpOALGetEffectiv = NULL;
+LPALGETEFFECTF gpOALGetEffectf = NULL;
+LPALGETEFFECTFV gpOALGetEffectfv = NULL;
 
 // Filters
 
-LPALGENFILTERS alGenFilters = NULL;
-LPALDELETEFILTERS alDeleteFilters = NULL;
-LPALISFILTER alIsFilter = NULL;
-LPALFILTERI alFilteri = NULL;
-LPALFILTERIV alFilteriv = NULL;
-LPALFILTERF alFilterf = NULL;
-LPALFILTERFV alFilterfv = NULL;
-LPALGETFILTERI alGetFilteri = NULL;
-LPALGETFILTERIV alGetFilteriv = NULL;
-LPALGETFILTERF alGetFilterf = NULL;
-LPALGETFILTERFV alGetFilterfv = NULL;
+LPALGENFILTERS gpOALGenFilters = NULL;
+LPALDELETEFILTERS gpOALDeleteFilters = NULL;
+LPALISFILTER gpOALIsFilter = NULL;
+LPALFILTERI gpOALFilteri = NULL;
+LPALFILTERIV gpOALFilteriv = NULL;
+LPALFILTERF gpOALFilterf = NULL;
+LPALFILTERFV gpOALFilterfv = NULL;
+LPALGETFILTERI gpOALGetFilteri = NULL;
+LPALGETFILTERIV gpOALGetFilteriv = NULL;
+LPALGETFILTERF gpOALGetFilterf = NULL;
+LPALGETFILTERFV gpOALGetFilterfv = NULL;
 
 cOAL_EFXManager::cOAL_EFXManager() : mlNumSlots(0), mpvSlots(NULL), mplstEffectList(NULL), mplstFilterList(NULL)  
 {
@@ -87,55 +88,55 @@ bool cOAL_EFXManager::Initialize(int alNumSlotsHint, int alNumSends, bool abUseT
 
 
 	// Slot funcs
-	alGenAuxiliaryEffectSlots		=	(LPALGENAUXILIARYEFFECTSLOTS) alGetProcAddress ("alGenAuxiliaryEffectSlots");
-	alDeleteAuxiliaryEffectSlots	=	(LPALDELETEAUXILIARYEFFECTSLOTS) alGetProcAddress ("alDeleteAuxiliaryEffectSlots");
-	alIsAuxiliaryEffectSlot			=	(LPALISAUXILIARYEFFECTSLOT) alGetProcAddress ("alIsAuxiliaryEffectSlot");
-	alAuxiliaryEffectSloti			=	(LPALAUXILIARYEFFECTSLOTI) alGetProcAddress ("alAuxiliaryEffectSloti");
-	alAuxiliaryEffectSlotiv			=	(LPALAUXILIARYEFFECTSLOTIV) alGetProcAddress ("alAuxiliaryEffectSlotiv");
-	alAuxiliaryEffectSlotf			=	(LPALAUXILIARYEFFECTSLOTF) alGetProcAddress ("alAuxiliaryEffectSlotf");
-	alAuxiliaryEffectSlotfv			=	(LPALAUXILIARYEFFECTSLOTFV) alGetProcAddress ("alAuxiliaryEffectSlotfv");
-	alGetAuxiliaryEffectSloti		=	(LPALGETAUXILIARYEFFECTSLOTI) alGetProcAddress ("alGetAuxiliaryEffectSloti");
-	alGetAuxiliaryEffectSlotiv		=	(LPALGETAUXILIARYEFFECTSLOTIV) alGetProcAddress ("alGetAuxiliaryEffectSlotiv");
-	alGetAuxiliaryEffectSlotf		=	(LPALGETAUXILIARYEFFECTSLOTF) alGetProcAddress ("alGetAuxiliaryEffectSlotf");
-	alGetAuxiliaryEffectSlotfv		=	(LPALGETAUXILIARYEFFECTSLOTFV) alGetProcAddress ("alGetAuxiliaryEffectSlotfv");
+	gpOALGenAuxiliaryEffectSlots		=	(LPALGENAUXILIARYEFFECTSLOTS) alGetProcAddress ("alGenAuxiliaryEffectSlots");
+	gpOALDeleteAuxiliaryEffectSlots	=	(LPALDELETEAUXILIARYEFFECTSLOTS) alGetProcAddress ("alDeleteAuxiliaryEffectSlots");
+	gpOALIsAuxiliaryEffectSlot			=	(LPALISAUXILIARYEFFECTSLOT) alGetProcAddress ("alIsAuxiliaryEffectSlot");
+	gpOALAuxiliaryEffectSloti			=	(LPALAUXILIARYEFFECTSLOTI) alGetProcAddress ("alAuxiliaryEffectSloti");
+	gpOALAuxiliaryEffectSlotiv			=	(LPALAUXILIARYEFFECTSLOTIV) alGetProcAddress ("alAuxiliaryEffectSlotiv");
+	gpOALAuxiliaryEffectSlotf			=	(LPALAUXILIARYEFFECTSLOTF) alGetProcAddress ("alAuxiliaryEffectSlotf");
+	gpOALAuxiliaryEffectSlotfv			=	(LPALAUXILIARYEFFECTSLOTFV) alGetProcAddress ("alAuxiliaryEffectSlotfv");
+	gpOALGetAuxiliaryEffectSloti		=	(LPALGETAUXILIARYEFFECTSLOTI) alGetProcAddress ("alGetAuxiliaryEffectSloti");
+	gpOALGetAuxiliaryEffectSlotiv		=	(LPALGETAUXILIARYEFFECTSLOTIV) alGetProcAddress ("alGetAuxiliaryEffectSlotiv");
+	gpOALGetAuxiliaryEffectSlotf		=	(LPALGETAUXILIARYEFFECTSLOTF) alGetProcAddress ("alGetAuxiliaryEffectSlotf");
+	gpOALGetAuxiliaryEffectSlotfv		=	(LPALGETAUXILIARYEFFECTSLOTFV) alGetProcAddress ("alGetAuxiliaryEffectSlotfv");
 
 	// Effect funcs
-	alGenEffects	=	(LPALGENEFFECTS) alGetProcAddress ("alGenEffects");
-	alDeleteEffects =	(LPALDELETEEFFECTS) alGetProcAddress ("alDeleteEffects");
-	alIsEffect		=	(LPALISEFFECT) alGetProcAddress ("alIsEffect");
-	alEffecti		=	(LPALEFFECTI) alGetProcAddress ("alEffecti");
-	alEffectiv		=	(LPALEFFECTIV) alGetProcAddress ("alEffectiv");
-	alEffectf		=	(LPALEFFECTF) alGetProcAddress ("alEffectf");
-	alEffectfv		=	(LPALEFFECTFV) alGetProcAddress ("alEffectfv");
-	alGetEffecti	=	(LPALGETEFFECTI) alGetProcAddress ("alGetEffecti");
-	alGetEffectiv	=	(LPALGETEFFECTIV) alGetProcAddress ("alGetEffectiv");
-	alGetEffectf	=	(LPALGETEFFECTF) alGetProcAddress ("alGetEffectf");
-	alGetEffectfv	=	(LPALGETEFFECTFV) alGetProcAddress ("alGetEffectfv");
+	gpOALGenEffects	=	(LPALGENEFFECTS) alGetProcAddress ("alGenEffects");
+	gpOALDeleteEffects =	(LPALDELETEEFFECTS) alGetProcAddress ("alDeleteEffects");
+	gpOALIsEffect		=	(LPALISEFFECT) alGetProcAddress ("alIsEffect");
+	gpOALEffecti		=	(LPALEFFECTI) alGetProcAddress ("alEffecti");
+	gpOALEffectiv		=	(LPALEFFECTIV) alGetProcAddress ("alEffectiv");
+	gpOALEffectf		=	(LPALEFFECTF) alGetProcAddress ("alEffectf");
+	gpOALEffectfv		=	(LPALEFFECTFV) alGetProcAddress ("alEffectfv");
+	gpOALGetEffecti	=	(LPALGETEFFECTI) alGetProcAddress ("alGetEffecti");
+	gpOALGetEffectiv	=	(LPALGETEFFECTIV) alGetProcAddress ("alGetEffectiv");
+	gpOALGetEffectf	=	(LPALGETEFFECTF) alGetProcAddress ("alGetEffectf");
+	gpOALGetEffectfv	=	(LPALGETEFFECTFV) alGetProcAddress ("alGetEffectfv");
 	
 	// Filter funcs
-	alGenFilters	= (LPALGENFILTERS) alGetProcAddress ("alGenFilters");
-	alDeleteFilters = (LPALDELETEFILTERS) alGetProcAddress ("alDeleteFilters");
-	alIsFilter		= (LPALISFILTER) alGetProcAddress ("alIsFilter");
-	alFilteri		= (LPALFILTERI) alGetProcAddress ("alFilteri");
-	alFilteriv		= (LPALFILTERIV) alGetProcAddress ("alFilteriv");
-	alFilterf		= (LPALFILTERF) alGetProcAddress ("alFilterf");
-	alFilterfv		= (LPALFILTERFV) alGetProcAddress ("alFilterfv");
-	alGetFilteri	= (LPALGETFILTERI) alGetProcAddress ("alGetFilteri");
-	alGetFilteriv	= (LPALGETFILTERIV) alGetProcAddress ("alGetFilteriv");
-	alGetFilterf	= (LPALGETFILTERF) alGetProcAddress ("alGetFilterf");
-	alGetFilterfv	= (LPALGETFILTERFV) alGetProcAddress ("alGetFilterfv");
+	gpOALGenFilters	= (LPALGENFILTERS) alGetProcAddress ("alGenFilters");
+	gpOALDeleteFilters = (LPALDELETEFILTERS) alGetProcAddress ("alDeleteFilters");
+	gpOALIsFilter		= (LPALISFILTER) alGetProcAddress ("alIsFilter");
+	gpOALFilteri		= (LPALFILTERI) alGetProcAddress ("alFilteri");
+	gpOALFilteriv		= (LPALFILTERIV) alGetProcAddress ("alFilteriv");
+	gpOALFilterf		= (LPALFILTERF) alGetProcAddress ("alFilterf");
+	gpOALFilterfv		= (LPALFILTERFV) alGetProcAddress ("alFilterfv");
+	gpOALGetFilteri	= (LPALGETFILTERI) alGetProcAddress ("alGetFilteri");
+	gpOALGetFilteriv	= (LPALGETFILTERIV) alGetProcAddress ("alGetFilteriv");
+	gpOALGetFilterf	= (LPALGETFILTERF) alGetProcAddress ("alGetFilterf");
+	gpOALGetFilterfv	= (LPALGETFILTERFV) alGetProcAddress ("alGetFilterfv");
 
-	if (!(alGenAuxiliaryEffectSlots && alDeleteAuxiliaryEffectSlots && alIsAuxiliaryEffectSlot &&
-		alAuxiliaryEffectSloti && alAuxiliaryEffectSlotiv && alAuxiliaryEffectSlotf && alAuxiliaryEffectSlotfv &&
-		alGetAuxiliaryEffectSloti && alGetAuxiliaryEffectSlotiv && alGetAuxiliaryEffectSlotf && alGetAuxiliaryEffectSlotfv &&
+	if (!(gpOALGenAuxiliaryEffectSlots && gpOALDeleteAuxiliaryEffectSlots && gpOALIsAuxiliaryEffectSlot &&
+		gpOALAuxiliaryEffectSloti && gpOALAuxiliaryEffectSlotiv && gpOALAuxiliaryEffectSlotf && gpOALAuxiliaryEffectSlotfv &&
+		gpOALGetAuxiliaryEffectSloti && gpOALGetAuxiliaryEffectSlotiv && gpOALGetAuxiliaryEffectSlotf && gpOALGetAuxiliaryEffectSlotfv &&
 
-		alGenEffects && alDeleteEffects && alIsEffect &&
-		alEffecti && alEffectiv && alEffectf && alEffectfv && 
-		alGetEffecti && alGetEffectiv && alGetEffectf && alGetEffectfv &&
+		gpOALGenEffects && gpOALDeleteEffects && gpOALIsEffect &&
+		gpOALEffecti && gpOALEffectiv && gpOALEffectf && gpOALEffectfv && 
+		gpOALGetEffecti && gpOALGetEffectiv && gpOALGetEffectf && gpOALGetEffectfv &&
 
-		alGenFilters && alDeleteFilters && alIsFilter &&
-		alFilteri && alFilteriv && alFilterf && alFilterfv &&
-		alGetFilteri && alGetFilteriv && alGetFilterf && alGetFilterfv))
+		gpOALGenFilters && gpOALDeleteFilters && gpOALIsFilter &&
+		gpOALFilteri && gpOALFilteriv && gpOALFilterf && gpOALFilterfv &&
+		gpOALGetFilteri && gpOALGetFilteriv && gpOALGetFilterf && gpOALGetFilterfv))
 	{
 		LogMsg("",eOAL_LogVerbose_Medium, eOAL_LogMsg_Error, "Failed initializing function pointers\n" );
 		return false;
@@ -146,7 +147,7 @@ bool cOAL_EFXManager::Initialize(int alNumSlotsHint, int alNumSends, bool abUseT
 
 	while ( mlNumSlots < alNumSlotsHint )
 	{
-		RUN_AL_FUNC(alGenAuxiliaryEffectSlots(1,&lTempSlot[mlNumSlots]));
+		RUN_AL_FUNC(gpOALGenAuxiliaryEffectSlots(1,&lTempSlot[mlNumSlots]));
 		if (!AL_ERROR_OCCURED)
 		{
 			LogMsg("",eOAL_LogVerbose_High, eOAL_LogMsg_Info, "Effect Slot Object successfully created\n" );
@@ -164,7 +165,7 @@ bool cOAL_EFXManager::Initialize(int alNumSlotsHint, int alNumSends, bool abUseT
 
 	LogMsg("",eOAL_LogVerbose_Medium, eOAL_LogMsg_Info, "Created %d Low Level Effect Slots, %d hinted\n", mlNumSlots, alNumSlotsHint);
 
-	RUN_AL_FUNC(alDeleteAuxiliaryEffectSlots ( mlNumSlots, lTempSlot ));
+	RUN_AL_FUNC(gpOALDeleteAuxiliaryEffectSlots ( mlNumSlots, lTempSlot ));
 	
 	mpvSlots = new tSlotVector;
 	mpvSlots->reserve(mlNumSlots);

@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -357,7 +358,7 @@ private:
 	cGuiGfxElement *mpScreenGfx;
 	iTexture *mpScreenBgTexture;
 	cGuiGfxElement *mpScreenBgGfx;
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 	bool mbBackgroundCapturePending;
 #endif
 

@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29 (applied by upstream's own build script). See docs/UPSTREAM.md.
 /*
  * Copyright 2007-2010 (C) - Frictional Games
  *
@@ -21,6 +22,21 @@ public:
 
 	cOAL_Source* GetSource ( int alSourceHandle, bool abSkipRefCountCheck = false );
 	cOAL_Source* GetAvailableSource ( unsigned int alPriority, int alNumOfVoices );
+#if defined(HPL2_VITA)
+	// Returns an available source with its mutex held, skipping sources that the
+	// streaming worker currently owns. The caller must Unlock() a non-null result.
+	cOAL_Source* TryLockAvailableSource(unsigned int alPriority,
+		int alNumOfVoices);
+
+	// Returns a locked source only when its packed handle is current and the
+	// streaming worker does not own it. The caller must Unlock() a non-null
+	// result. Eventual state updates may be retried on a later engine tick.
+	cOAL_Source* TryLockSourceForUpdate(int alSourceHandle);
+
+	// Returns false when the state cannot be obtained without waiting. Invalid
+	// and stale handles are known states and report not playing.
+	bool TryGetSourcePlayingState(int alSourceHandle, bool& abPlaying);
+#endif
 
 	bool Initialize( bool abManageVoices, int alNumSourcesHint, bool abUseThreading, int alUpdateFreq, int alEFXSends = 0 );
 	void Destroy ( );

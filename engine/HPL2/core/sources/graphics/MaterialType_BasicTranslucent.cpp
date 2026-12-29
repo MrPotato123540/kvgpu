@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -232,7 +233,7 @@ namespace hpl {
 	
 	iGpuProgram* cMaterialType_Translucent::GetGpuProgram(cMaterial *apMaterial, eMaterialRenderMode aRenderMode, char alSkeleton)
 	{
-		#if defined(HPL2_VITA)
+		#if defined(HPL2_FORWARD_RENDERER)
 		// VitaForward owns the translucent draw path and deliberately substitutes
 		// simple blending for the desktop refraction/reflection shader family.
 		(void)apMaterial;

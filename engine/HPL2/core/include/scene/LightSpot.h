@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -61,7 +62,7 @@ namespace hpl {
 
 		iTexture *GetSpotFalloffMap();
 		void SetSpotFalloffMap(iTexture* apTexture);
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 		void SetVitaSpotFalloffMapName(const tString& asMapName);
 		eVitaForwardFalloffMode GetVitaSpotFalloffMode() const
 		{
@@ -84,7 +85,7 @@ namespace hpl {
 		cFrustum *mpFrustum;
 
 		iTexture *mpSpotFalloffMap;
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 		eVitaForwardFalloffMode mVitaSpotFalloffMode;
 #endif
 

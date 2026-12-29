@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -127,7 +128,7 @@ namespace hpl {
 		void SetRenderableUserData(void* apData) { mpRenderableUserData = apData; }
 		void* GetRenderableUserData() { return mpRenderableUserData; }
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 		/*
 		 * Stable for this C++ object's lifetime, including when an allocator later
 		 * reuses its address for another renderable. Renderer caches must not use
@@ -175,7 +176,7 @@ namespace hpl {
 
 		void* mpRenderableUserData;
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 		unsigned int mlVitaRendererLifetimeId;
 #endif
 	};

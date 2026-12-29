@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -182,7 +183,7 @@ cLuxMainMenu::cLuxMainMenu() : iLuxUpdateable("LuxDebugHandler")
 	//Crete programs for blur
 	for(int i=0; i<2;++i)
 	{
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 		// The native Vita path keeps a sharp 2D capture instead of compiling the
 		// desktop rectangle-sampler blur chain.
 		mpBlurProgram[i] = NULL;
@@ -196,7 +197,7 @@ cLuxMainMenu::cLuxMainMenu() : iLuxUpdateable("LuxDebugHandler")
 															&programVars);
 #endif
 	}
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 	Log(" Vita main-menu background: sharp 2D capture (rectangle blur unavailable).\n");
 #endif
 
@@ -204,7 +205,7 @@ cLuxMainMenu::cLuxMainMenu() : iLuxUpdateable("LuxDebugHandler")
 	mpScreenGfx = NULL;
 	mpScreenBlurTexture = NULL;
 	mpScreenBlurGfx = NULL;
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 	mbBackgroundCapturePending = false;
 #endif
 
@@ -297,7 +298,7 @@ void cLuxMainMenu::OnStart()
 
 void cLuxMainMenu::Reset()
 {
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 	mbBackgroundCapturePending = false;
 #endif
 	//TODO: Destroy world and camera too!
@@ -405,7 +406,7 @@ void cLuxMainMenu::OnEnterContainer(const tString& asOldContainer)
 
 void cLuxMainMenu::OnLeaveContainer(const tString& asNewContainer)
 {
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 	mbBackgroundCapturePending = false;
 #endif
 	//Unlock input if not in window
@@ -578,12 +579,12 @@ void cLuxMainMenu::ApplyPendingDisplayModeChange()
 
 void cLuxMainMenu::OnDraw(float afFrameTime)
 {
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 	CapturePendingBackground();
 #endif
 	/////////////////////////////////
 	//Screen background
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 	const bool bPausedMapBackground = gpBase->mpMapHandler->MapIsLoaded();
 #else
 	const bool bPausedMapBackground = false;
@@ -602,13 +603,13 @@ void cLuxMainMenu::OnDraw(float afFrameTime)
 				mvGuiScreenSize, vBackgroundPos, vBackgroundSize);
 		}
 		if(mpScreenGfx
-#if !defined(HPL2_VITA)
+#if !defined(HPL2_FORWARD_RENDERER)
 			&& mfMenuFadeAlpha>0
 #endif
 			)
 			mpGuiSet->DrawGfx(mpScreenGfx,
 				cVector3f(vBackgroundPos.x, vBackgroundPos.y, 0), vBackgroundSize);
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 		else
 			mpGuiSet->DrawGfx(mpBlackFade, cVector3f(0,0,0),
 				mvGuiScreenSize, cColor(1,1));
@@ -1462,7 +1463,7 @@ void cLuxMainMenu::CreateBackground()
 	// A map is loaded, use a screen shot as background.
 	if(gpBase->mpMapHandler->MapIsLoaded())
 	{
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 		mbBackgroundCapturePending = true;
 #else
 		CreateScreenTextures();
@@ -1487,7 +1488,7 @@ void cLuxMainMenu::CreateBackground()
 		
 		if(sBGWorldFile != "")	mpBgWorld = mpScene->LoadWorld(sBGWorldFile, 0);
 		else					mpBgWorld = NULL;
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 		// The shipped animated menu scene uses static collision only. Keep entity,
 		// particle, light, and sound updates active while avoiding a full Newton
 		// step on every 60 Hz logic tick. PTest and custom menu scenes may contain
@@ -1530,14 +1531,14 @@ void cLuxMainMenu::CreateBackground()
 
 void cLuxMainMenu::OnPostBufferSwap()
 {
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 	CapturePendingBackground();
 #endif
 }
 
 void cLuxMainMenu::CapturePendingBackground()
 {
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 	if(!mbBackgroundCapturePending ||
 		!gpBase->mpMapHandler->MapIsLoaded()) return;
 	mbBackgroundCapturePending = false;
@@ -1554,7 +1555,7 @@ void cLuxMainMenu::CreateScreenTextures()
 	cVector3l vTexSize = pLowGfx->GetScreenSizeInt();
 	vTexSize.z = 0;
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 	mpScreenBlurTexture = NULL;
 	mpScreenGfx = NULL;
 	mpScreenBlurGfx = NULL;
@@ -1614,7 +1615,7 @@ void cLuxMainMenu::RenderBlurTexture()
 {
 	iLowLevelGraphics *pLowGfx = mpGraphics->GetLowLevel();
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 	if(mpScreenTexture &&
 		!pLowGfx->CopyPresentedFrameBufferToTexture(mpScreenTexture, 0,
 			pLowGfx->GetScreenSizeInt(), 0))

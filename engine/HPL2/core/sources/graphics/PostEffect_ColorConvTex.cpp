@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -28,7 +29,7 @@
 #include "graphics/Texture.h"
 #include "graphics/GPUProgram.h"
 #include "graphics/GPUShader.h"
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 #include "graphics/RendererVitaForward.h"
 #endif
 
@@ -57,7 +58,7 @@ namespace hpl {
 	{
 		mpProgram[0] = NULL;
 		mpProgram[1] = NULL;
-#ifdef HPL2_VITA
+#ifdef HPL2_FORWARD_RENDERER
 		return;
 #endif
 		///////////////////////////
@@ -110,7 +111,7 @@ namespace hpl {
 		mpSpecificType = static_cast<cPostEffectType_ColorConvTex*>(mpType);
 
 		mpColorConvTex = NULL;
-#ifdef HPL2_VITA
+#ifdef HPL2_FORWARD_RENDERER
 		SetDisabled(true);
 #endif
 	}
@@ -126,7 +127,7 @@ namespace hpl {
 
 	void cPostEffect_ColorConvTex::Reset()
 	{
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 		mParams.mfFadeAlpha = 0.0f;
 		static_cast<cRendererVitaForward *>(
 			mpGraphics->GetRenderer(eRenderer_Main))->SetSepiaPostEffect(
@@ -146,7 +147,7 @@ namespace hpl {
 
 	void cPostEffect_ColorConvTex::OnSetParams()
 	{
-#ifdef HPL2_VITA
+#ifdef HPL2_FORWARD_RENDERER
 		if(mParams.msTextureFile != "")
 		{
 			if(mpColorConvTex)
@@ -176,7 +177,7 @@ namespace hpl {
 
 	void cPostEffect_ColorConvTex::SyncVitaRenderer()
 	{
-#ifdef HPL2_VITA
+#ifdef HPL2_FORWARD_RENDERER
 		static_cast<cRendererVitaForward *>(
 			mpGraphics->GetRenderer(eRenderer_Main))->
 			SetSepiaPostEffect(mpColorConvTex,

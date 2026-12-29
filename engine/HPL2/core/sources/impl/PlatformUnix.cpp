@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -35,7 +36,10 @@
 #endif
 
 #if defined(__linux__) && !defined(__ANDROID__)
+#if !SDL_VERSION_ATLEAST(2,0,0)
+// Only the SDL 1.2 message box needs FLTK.
 #include <FL/fl_ask.H>
+#endif
 #include "binreloc.h"
 
 #include <sys/types.h>

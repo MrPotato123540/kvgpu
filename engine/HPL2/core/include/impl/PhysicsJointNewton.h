@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -31,7 +32,7 @@
 
 namespace hpl {
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 	// Native Newton joint callbacks are allowed to execute concurrently on the
 	// worker pool. Keep all HPL-owned joint/controller/sound state behind the
 	// same per-world critical section used by custom joint callbacks. The scope
@@ -184,14 +185,14 @@ namespace hpl {
 		{
 			iPhysicsJointNewton<T> *pJointData = (iPhysicsJointNewton<T>*)NewtonJointGetUserData(apJoint);
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 			// HPL's custom hinge callback can update controllers and create limit
 			// sounds. Serialize that client-owned state while Newton processes
 			// separate joints on its workers.
 			NewtonWorldCriticalSectionLock(pJointData->mpNewtonWorld);
 #endif
 			pJointData->SubmitConstraints(afTimestep, alThreadIndex);
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 			NewtonWorldCriticalSectionUnlock(pJointData->mpNewtonWorld);
 #endif
 		}

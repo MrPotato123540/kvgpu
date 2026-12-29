@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -19,6 +20,7 @@
 
 #include "gui/GuiSet.h"
 
+#include "impl/InputScript.h"
 #include "math/Math.h"
 #include "system/LowLevelSystem.h"
 #include "system/String.h"
@@ -1289,6 +1291,10 @@ namespace hpl {
 		cGuiMessageData data = cGuiMessageData(mvMousePos,0);
 
 		mpFocusedWidget = apWidget;
+#if defined(HPL2_KVGPU)
+		if(InputScriptIsActive() && apWidget)
+			Log("GUI focus: '%s'\n", cString::To8Char(apWidget->GetText()).c_str());
+#endif
 
 		if(mpFocusedWidget)
 			mpFocusedWidget->GetFocus(data);

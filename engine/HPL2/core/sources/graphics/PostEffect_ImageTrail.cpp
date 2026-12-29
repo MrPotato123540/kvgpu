@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -27,7 +28,7 @@
 #include "graphics/Texture.h"
 #include "graphics/GPUProgram.h"
 #include "graphics/GPUShader.h"
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 #include "graphics/RendererVitaForward.h"
 #endif
 
@@ -50,7 +51,7 @@ namespace hpl {
 	cPostEffectType_ImageTrail::cPostEffectType_ImageTrail(cGraphics *apGraphics, cResources *apResources) : iPostEffectType("ImageTrail",apGraphics,apResources)
 	{
 		mpProgram = NULL;
-#ifdef HPL2_VITA
+#ifdef HPL2_FORWARD_RENDERER
 		return;
 #endif
 		cParserVarContainer vars;
@@ -93,7 +94,7 @@ namespace hpl {
 		mpAccumTexture = NULL;
 		mpAccumBuffer = NULL;
 		mpImageTrailType = static_cast<cPostEffectType_ImageTrail*>(mpType);
-#ifdef HPL2_VITA
+#ifdef HPL2_FORWARD_RENDERER
 		mbClearFrameBuffer = true;
 		SetDisabled(true);
 		static_cast<cRendererVitaForward *>(
@@ -117,7 +118,7 @@ namespace hpl {
 	void cPostEffect_ImageTrail::Reset()
 	{
 		mbClearFrameBuffer = true;
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 		static_cast<cRendererVitaForward *>(
 			mpGraphics->GetRenderer(eRenderer_Main))->
 			ResetImageTrailPostEffect();
@@ -128,7 +129,7 @@ namespace hpl {
 
 	void cPostEffect_ImageTrail::OnScreenSizeChanged()
 	{
-#ifdef HPL2_VITA
+#ifdef HPL2_FORWARD_RENDERER
 		// The renderer owns the bounded native history target; this legacy effect
 		// object must not allocate a duplicate rectangle target.
 		return;
@@ -187,7 +188,7 @@ namespace hpl {
 
 	void cPostEffect_ImageTrail::SyncVitaRenderer()
 	{
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 		static_cast<cRendererVitaForward *>(
 			mpGraphics->GetRenderer(eRenderer_Main))->
 			SetImageTrailPostEffect(VitaForwardPublishedEffectAmount(

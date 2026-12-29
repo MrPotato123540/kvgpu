@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -52,7 +53,7 @@ namespace hpl {
 			mpFinalTempBuffer[i] = NULL;
 		}
 
-#ifdef HPL2_VITA
+#ifdef HPL2_FORWARD_RENDERER
 		// VitaForward owns scene color, bounded temporal history, and its final
 		// display composite. Avoid allocating the separate legacy rectangle-texture
 		// ping-pong chain and its additional GXM scenes.
@@ -94,7 +95,7 @@ namespace hpl {
 		}
 		SetupRenderFunctions(mpGraphics->GetLowLevel());
 
-#ifdef HPL2_VITA
+#ifdef HPL2_FORWARD_RENDERER
 		return;
 #endif
 
@@ -112,7 +113,7 @@ namespace hpl {
 		iTexture *apInputTexture, const cVector2l& avInputTextureSize,
 		cRenderTarget *apRenderTarget)
 	{
-#ifdef HPL2_VITA
+#ifdef HPL2_FORWARD_RENDERER
 		(void)afFrameTime;
 		(void)apFrustum;
 		(void)apInputTexture;
@@ -297,7 +298,7 @@ namespace hpl {
 
 	bool  cPostEffectComposite::HasActiveEffects()
 	{
-#ifdef HPL2_VITA
+#ifdef HPL2_FORWARD_RENDERER
 		// Scene rendering must never request a source texture from the direct-to-
 		// display Vita forward renderer.
 		return false;

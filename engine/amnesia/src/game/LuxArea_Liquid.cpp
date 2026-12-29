@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -23,7 +24,7 @@
 #include "LuxPlayer.h"
 #include "LuxPlayerState.h"
 #include "LuxEnemy.h"
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 #include "LuxVitaPhysicsWakePolicy.h"
 #endif
 
@@ -230,7 +231,7 @@ void cLuxArea_Liquid::DoBuoyancyOnBody(iPhysicsBody *apBody, float afSurfaceY, b
 		apBody->SetBuoyancyActive(true);
 	}
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 	// Entry state, material parameters and splash effects above remain intact.
 	// Newton does not calculate buoyancy at this multiplier, so changing its
 	// wave plane and enabling the body would only create a false wake.
@@ -247,7 +248,7 @@ void cLuxArea_Liquid::DoBuoyancyOnBody(iPhysicsBody *apBody, float afSurfaceY, b
 	float fDistSqr = cMath::Vector3DistSqr(vCamPos, apBody->GetLocalPosition());
 	bool bApplyWavePresentation =
 		fDistSqr < mfMaxWaveDistanceSqr;
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 	// Only the tiny procedural wave presentation is distance-limited. The
 	// original entry, splash and base-buoyancy work above remains untouched,
 	// and any force/interaction can still wake a sleeping body normally.
@@ -268,7 +269,7 @@ void cLuxArea_Liquid::DoBuoyancyOnBody(iPhysicsBody *apBody, float afSurfaceY, b
 		apBody->SetBuoyancySurface(tempPlane);
 		apBody->Enable();
 	}
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 	else if(mbHasWaves)
 	{
 		// A body crossing the presentation boundary must not retain the last

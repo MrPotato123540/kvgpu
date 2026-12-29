@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -56,11 +57,11 @@
 #include "graphics/VertexBuffer.h"
 #include "graphics/MeshCreator.h"
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 #include "graphics/Material.h"
 #include "graphics/MaterialType.h"
 #include "graphics/VitaForwardDecalPolicy.h"
-#include "impl/VertexBufferVitaGxm.h"
+#include "impl/ForwardBackend.h"
 #include "impl/VitaGxmForwardMeshPolicy.h"
 #include "impl/VitaGxmResourcePolicy.h"
 #endif
@@ -970,7 +971,11 @@ namespace hpl {
 				cPlatform::RemoveFile(cString::To16Char(backup));
 			return true;
 		}
+	}
+#endif
 
+#if defined(HPL2_FORWARD_RENDERER)
+	namespace {
 		bool VitaMapStaticSubMeshCanShareBatch(cSubMesh *apSubMesh,
 			cMaterial *apMaterial)
 		{
@@ -1032,7 +1037,7 @@ namespace hpl {
 
 		mpCurrentWorld = NULL;
 		mpCurrentPhysicsWorld = NULL; 
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 		mlVitaLightingBatchOrder = 0;
 #endif
 
@@ -2627,7 +2632,7 @@ namespace hpl {
 
 		mlCombinedMeshNameCount =0;
 		mlCombinedBodyNameCount =0;
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 		mlVitaLightingBatchOrder = 0;
 #endif
 
@@ -2735,7 +2740,7 @@ namespace hpl {
 		//Log(" ==================== COMPILING BEGIN ===========================\n");
 		lStartTime = cPlatform::GetApplicationTime();
 		pTempContainer->Compile();
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		mmapVitaTemporaryMeshReferences.clear();
 		mmapVitaTemporaryMeshEntries.clear();
 		for(tMeshEntityListIt meshIt = lstMeshEntities.begin();
@@ -2768,7 +2773,7 @@ namespace hpl {
 		STLDeleteAll(mlstTempStaticUserData);
 		hplDelete(pTempContainer);
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		mmapVitaTemporaryMeshReferences.clear();
 		mmapVitaTemporaryMeshEntries.clear();
 		// Raw maps can contain thousands of authored primitive-collider bodies.
@@ -2785,7 +2790,7 @@ namespace hpl {
 
 	//-----------------------------------------------------------------------
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 	static cVitaForwardDecalBatchCell VitaStaticLightingBatchCell(
 		const cHplMapStaticUserData* apUserData)
 	{
@@ -2858,7 +2863,7 @@ namespace hpl {
 			return apObjectDataA->GetMaterial() < apObjectDataB->GetMaterial();
 		}
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 		const cHplMapStaticUserData* pUserDataA =
 			static_cast<const cHplMapStaticUserData*>(
 				static_cast<cSubMeshEntity*>(apObjectDataA)->GetUserData());
@@ -2943,7 +2948,7 @@ namespace hpl {
 		}	
 	}
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 	//-----------------------------------------------------------------------
 
 	void cWorldLoaderHplMap::CountVitaTemporaryMeshReferences(
@@ -3074,14 +3079,14 @@ namespace hpl {
 		if(gbLog) Log(" Check for mesh combination sequences!\n");
 
 		int lFirstInSequence = 0; //Index of first object to be combined.
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 		uint32_t lCombinedVertexCount = 0;
 #endif
 		for(size_t i=0; i< vMeshObjects.size(); ++i)
 		{
 			iRenderable *pMeshObject = vMeshObjects[i];
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 			// Native forward meshes use 16-bit indices. Split otherwise-compatible
 			// static-object runs before the combined vertex stream crosses that
 			// bounded ABI; the desktop renderers can continue batching the full run.
@@ -3141,7 +3146,7 @@ namespace hpl {
 				//Check if next object is not part of sequence, if so combine current sequence.
 				if(	pNextObject->GetMaterial() != pMeshObject->GetMaterial() ||
 					pNextObject->GetRenderFlagBit(eRenderableFlag_ShadowCaster) != pMeshObject->GetRenderFlagBit(eRenderableFlag_ShadowCaster) ||
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 					pCurrentObjectUserData->mbCombine == false ||
 					!VitaStaticLightingBatchCellsMatch(
 						pCurrentObjectUserData, pNextObjectUserData) ||
@@ -3152,7 +3157,7 @@ namespace hpl {
 				{
 					CombineObjectsAndCreateMeshEntity(vMeshObjects, lFirstInSequence, (int) i);
 					lFirstInSequence = (int)i+1;
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 					lCombinedVertexCount = 0;
 #endif
 				}
@@ -3213,7 +3218,7 @@ namespace hpl {
 			}
 		}
 		mlCombineBodyTimeTotal += cPlatform::GetApplicationTime() - lStartTime;
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		// Each temporary submesh belongs to exactly one compiled box-tree node.
 		// Once that node has produced both its render and Newton batches, retire
 		// source entities whose final submesh reference was consumed. This avoids
@@ -3262,7 +3267,7 @@ namespace hpl {
 			return;
 		}
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 		if(static_cast<uint32_t>(lTotalVtxAmount) >
 			kVitaGxmMaximumStaticMeshVertices)
 		{
@@ -3476,7 +3481,7 @@ namespace hpl {
 			////////////////////////
 			//Get vertex copy and transform
 			iVertexBuffer *pSubVtxBuffer = pObject->GetVertexBuffer();
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 			// Newton consumes only CPU positions and indices here. Building a
 			// temporary compiled forward vertex stream for every source object
 			// retained another 72 bytes per vertex at the map-loading peak.
@@ -3534,7 +3539,7 @@ namespace hpl {
 #endif
 		}
 
-#if !defined(HPL2_VITA)
+#if !defined(HPL2_FORWARD_RENDERER)
 		pVtxBuffer->Compile(0);
 #endif
 
@@ -3709,7 +3714,7 @@ namespace hpl {
 			pUserData->mbCharCollider = bIsCharCollider;
 
 			//If one sided and world reflector, do not combine!
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 			pUserData->mbCombine =
 				VitaMapStaticSubMeshCanShareBatch(pSubMesh, pMaterial);
 #else
@@ -3948,7 +3953,7 @@ namespace hpl {
 				pUserData->mbCharCollider = false;
 				
 				//If one sided and world reflector, do not combine!
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 				pUserData->mbCombine =
 					VitaMapStaticSubMeshCanShareBatch(pSubMesh, pMaterial);
 #else
@@ -4041,7 +4046,7 @@ namespace hpl {
 				pUserData->mbCollides = false;
 				pUserData->mbVisible = true;
 				pUserData->mbCharCollider = false;
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 				// Multiplicative decals inherit the already-lit destination and retain
 				// unrestricted static batching. Source-contributing decals may batch only
 				// inside a bounded spatial cell; the combination pass additionally caps

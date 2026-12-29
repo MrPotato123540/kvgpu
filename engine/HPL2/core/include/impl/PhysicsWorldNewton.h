@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -40,7 +41,7 @@ namespace hpl {
 
 		bool Simulate(float afTimeStep);
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		void SetVitaNewton30HzDiagnosticsEnabled(bool abEnabled);
 		bool GetVitaNewton30HzDiagnosticsEnabled() const;
 		float GetVitaNewtonExternalForceScale() const;
@@ -128,7 +129,7 @@ namespace hpl {
 		cVector3f mvGravity;
 		float mfMaxTimeStep;
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		int mlVitaTicksUntilIdleMaintenance;
 #if defined(HPL2_VITA_DEBUG_DIAGNOSTICS)
 		cVitaNewton30HzCadence mVitaNewton30HzCadence;

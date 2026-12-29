@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -453,7 +454,7 @@ namespace hpl {
 	
 	iGpuProgram* cMaterialType_SolidDiffuse::GetGpuProgram(cMaterial *apMaterial, eMaterialRenderMode aRenderMode, char alSkeleton)
 	{
-		#if defined(HPL2_VITA)
+		#if defined(HPL2_FORWARD_RENDERER)
 		// Vita's main renderer owns its single-target forward programs.  Do not
 		// lazily compile the desktop solid-material variants here: their diffuse
 		// fragment shader writes three or four G-buffer outputs, while the native

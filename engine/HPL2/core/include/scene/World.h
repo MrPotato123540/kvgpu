@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -166,7 +167,7 @@ namespace hpl {
 
 		void SetActive(bool abX) {mbActive = abX;}
 		inline bool IsActive()  const { return mbActive;}
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		void SetPhysicsUpdateActive(bool abActive)
 		{
 			mbPhysicsUpdateActive = abActive;
@@ -389,7 +390,7 @@ namespace hpl {
 		tString msName;
 		tWString msFilePath;
 		bool mbActive;
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		bool mbPhysicsUpdateActive;
 #endif
 

@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -55,7 +56,7 @@ public:
 
 	bool BeforeIntersect(iPhysicsBody *apBody);
 	bool OnIntersect(iPhysicsBody *apBody,cPhysicsRayParams *apParams);
-	#if defined(HPL2_VITA)
+	#if defined(HPL2_LOW_SPEC)
 	bool AllowsClosestHitRayClipping() const {return true;}
 	#endif
 	
@@ -73,7 +74,7 @@ public:
 
 	bool BeforeIntersect(iPhysicsBody *apBody);
 	bool OnIntersect(iPhysicsBody *apBody,cPhysicsRayParams *apParams);
-	#if defined(HPL2_VITA)
+	#if defined(HPL2_LOW_SPEC)
 	bool AllowsClosestHitRayClipping() const {return true;}
 	#endif
 

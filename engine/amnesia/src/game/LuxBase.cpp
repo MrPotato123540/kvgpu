@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -18,6 +19,7 @@
  */
 
 #include "LuxBase.h"
+#include "LuxBench.h"
 
 #include "graphics/DeferredRenderScalePolicy.h"
 #if defined(__ANDROID__)
@@ -27,7 +29,7 @@
 #include <jni.h>
 #include <SDL_system.h>
 #endif
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 #include "graphics/RendererVitaForward.h"
 #include "system/LogicTimer.h"
 #include "LuxVitaAudioPolicy.h"
@@ -246,7 +248,7 @@ namespace
 }
 #endif
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 namespace
 {
 #if defined(HPL2_VITA_DEBUG_DIAGNOSTICS)
@@ -924,6 +926,8 @@ static unsigned char gv_start_pos_str[18] = {0x78, 0x49, 0xCE, 0xBA, 0x4, 0x55, 
 
 cLuxBase::cLuxBase()
 {
+	mpBenchSettings = NULL;
+	mlExitCode = 0;
 	///////////////////////////////
 	// Init pointers
 	mpEngine = NULL;
@@ -1109,7 +1113,19 @@ bool cLuxBase::Init(const tString &asCommandline)
 
 		//Load map and start game.
 		//By using "" user config values are used.
-		StartGame("","", "");
+		if(mpBenchSettings)
+		{
+			const size_t lSlash = mpBenchSettings->msMap.rfind('/');
+			if(lSlash == tString::npos)
+				StartGame(mpBenchSettings->msMap, "", "");
+			else
+				StartGame(mpBenchSettings->msMap.substr(lSlash + 1),
+					mpBenchSettings->msMap.substr(0, lSlash + 1), "");
+		}
+		else
+		{
+			StartGame("","", "");
+		}
 	}
 #if defined(HPL2_VITA_DEBUG_DIAGNOSTICS)
 	vitaStageStart = LuxLogVitaBootStage("initial container/map",
@@ -1140,6 +1156,12 @@ void cLuxBase::Exit()
 
 void cLuxBase::Run()
 {
+	if(mpBenchSettings)
+	{
+		cLuxBench bench(*mpBenchSettings);
+		if(!bench.Run()) mlExitCode = 1;
+		return;
+	}
 	mpEngine->Run();
 }
 
@@ -1273,6 +1295,19 @@ bool cLuxBase::StartCustomStory()
 bool cLuxBase::ParseCommandLine(const tString &asCommandline)
 {
 	msDefaultInitConfigFile = _W("config/main_init.cfg");
+
+	if(asCommandline.compare(0, 2, "--") == 0)
+	{
+		mpBenchSettings = hplNew(cLuxBenchSettings, ());
+		tString sError;
+		if(!cLuxBench::ParseCommandLine(asCommandline, *mpBenchSettings, sError))
+		{
+			msErrorMessage = cString::To16Char(sError);
+			return false;
+		}
+		msInitConfigFile = msDefaultInitConfigFile;
+		return true;
+	}
 
 #if defined(HPL2_VITA) && defined(HPL2_VITA_DEVLINK)
 	// Older diagnostics builds passed these internal lifecycle markers through
@@ -1537,7 +1572,7 @@ bool cLuxBase::CheckFeatureSupport()
 			return false;
 		}
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 		// The native Vita forward renderer uses one color output. Applying the
 		// desktop deferred-renderer MRT requirement here would reject a valid
 		// device before reaching the menu.
@@ -1738,7 +1773,7 @@ bool cLuxBase::InitMainConfig()
 		lAndroidGraphicsPresetAutoVersion);
 #endif
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 	// Keep every unsafe individual switch fixed. The current hardware candidate
 	// uses an 80%-native, one-light policy; stale profile keys from earlier builds
 	// are ignored so imported or existing configs cannot restore unsafe settings.
@@ -1768,6 +1803,13 @@ bool cLuxBase::InitMainConfig()
 
 	mbShowPreMenu = mpMainConfig->GetBool("Main", "ShowPreMenu", true);
 	mbShowMenu = mpMainConfig->GetBool("Main", "ShowMenu",true);
+	if(mpBenchSettings)
+	{
+		mbSaveConfigAtExit = false;
+		mbShowPreMenu = false;
+		mbShowMenu = false;
+		if(msDefaultProfileName.empty()) msDefaultProfileName = _W("bench");
+	}
 
 #if defined(HPL2_VITA)
 	// The ordinary hpl.log is flushed often enough for hardware bring-up. The
@@ -2047,7 +2089,8 @@ bool cLuxBase::InitEngine()
 	iLowLevelGraphics::SetForceShaderModel3And4Off(mpConfigHandler->mbForceShaderModel3And4Off);
 
 	//Other vars
-	cResources::SetForceCacheLoadingAndSkipSaving(mpConfigHandler->mbForceCacheLoadingAndSkipSaving);
+	// A benchmark never writes cache files into the game directory.
+	cResources::SetForceCacheLoadingAndSkipSaving(mpConfigHandler->mbForceCacheLoadingAndSkipSaving || mpBenchSettings != NULL);
 	cResources::SetCreateAndLoadCompressedMaps(false);
 	//cResources::SetCreateAndLoadCompressedMaps(mbPTestActivated || mpConfigHandler->mbCreateAndLoadCompressedMaps);
     

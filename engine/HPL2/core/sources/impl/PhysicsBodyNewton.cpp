@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -49,7 +50,7 @@ namespace hpl {
 
 		mpCallback = hplNew( cPhysicsBodyNewtonCallback, () );
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		mbVitaDeferredTransform = false;
 		mbVitaNewtonWorkPending = false;
 #endif
@@ -113,7 +114,7 @@ namespace hpl {
 		cPhysicsBodyNewton *pRigidBody = static_cast<cPhysicsBodyNewton*>(apEntity);
 		const cMatrixf mtxTransposed = apEntity->GetLocalMatrix().GetTranspose();
 		NewtonBodySetMatrix(pRigidBody->mpNewtonBody, &mtxTransposed.m[0][0]);
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		pRigidBody->Enable();
 #endif
 	}
@@ -142,7 +143,7 @@ namespace hpl {
 	void cPhysicsBodyNewton::SetLinearVelocity(const cVector3f &avVel)
 	{
 		NewtonBodySetVelocity(mpNewtonBody, avVel.v);
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		Enable();
 #endif
 	}
@@ -158,7 +159,7 @@ namespace hpl {
 	void cPhysicsBodyNewton::SetAngularVelocity(const cVector3f &avVel)
 	{
 		NewtonBodySetOmega(mpNewtonBody, avVel.v);
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		Enable();
 #endif
 	}
@@ -266,7 +267,7 @@ namespace hpl {
 
 		NewtonBodySetMassMatrix(mpNewtonBody, afMass, vInertia.x, vInertia.y, vInertia.z);
 		mfMass = afMass;
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		Enable();
 #endif
 	}
@@ -278,7 +279,7 @@ namespace hpl {
 	void  cPhysicsBodyNewton::SetMassCentre(const cVector3f& avCentre)
 	{
 		NewtonBodySetCentreOfMass(mpNewtonBody,avCentre.v);
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		Enable();
 #endif
 	}
@@ -345,14 +346,14 @@ namespace hpl {
 		{
 			NewtonBodyAddImpulse(mpNewtonBody, avImpulse.v, GetWorldPosition().v);
 		}
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		Enable();
 #endif
 	}
 	void cPhysicsBodyNewton::AddImpulseAtPosition(const cVector3f &avImpulse, const cVector3f &avPos)
 	{
 		NewtonBodyAddImpulse(mpNewtonBody, avImpulse.v, avPos.v);
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		Enable();
 #endif
 	}
@@ -362,7 +363,7 @@ namespace hpl {
 	void cPhysicsBodyNewton::Enable()
 	{
 		NewtonBodySetFreezeState(mpNewtonBody, 0);
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		// NewtonBodySetFreezeState does not synchronously clear Newton's internal
 		// sleeping bit. Preserve the wake request until a real solve consumes it.
 		mbVitaNewtonWorkPending = true;
@@ -441,7 +442,7 @@ namespace hpl {
 	void cPhysicsBodyNewton::SetGravity(bool abEnabled)
 	{
 		mbGravity = abEnabled;
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		Enable();
 #endif
 	}
@@ -468,7 +469,7 @@ namespace hpl {
 		mvTotalTorque = cVector3f(0,0,0);
 	}
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 	//-----------------------------------------------------------------------
 
 	void cPhysicsBodyNewton::FlushVitaDeferredTransform()
@@ -503,7 +504,7 @@ namespace hpl {
 
 		pRigidBody->m_mtxLocalTransform.FromTranspose(apMatrix);
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		// SetTransformUpdated walks HPL scene lists and invokes client callbacks;
 		// those structures are main-thread-owned. Newton has already synchronized
 		// all workers when cPhysicsWorldNewton::Simulate flushes this flag.
@@ -546,7 +547,7 @@ namespace hpl {
 		if(pRigidBody->GetEnabled())
 		{
 			//If not in update list, add body.
-#if !defined(HPL2_VITA)
+#if !defined(HPL2_LOW_SPEC)
 			if(pRigidBody->IsInUpdateList()==false)
 			{
 				pRigidBody->GetWorld()->AddBodyToUpdateList(pRigidBody);	

@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -18,6 +19,7 @@
  */
 
 #include "scene/SubMeshEntity.h"
+#include "system/PerfProbe.h"
 
 #include "scene/MeshEntity.h"
 
@@ -436,6 +438,7 @@ namespace hpl {
 
 	void cSubMeshEntity::UpdateGraphicsForFrame(float afFrameTime)
 	{
+		cPerfScope perfScope(ePerfZone_Skeleton);
 		////////////////////////////////////
 		//Update things in parent first.
 		mpMeshEntity->UpdateGraphicsForFrame(afFrameTime);

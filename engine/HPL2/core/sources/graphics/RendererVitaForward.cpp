@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2026 HPL2-handyman contributors
  *
@@ -10,6 +11,7 @@
  */
 
 #include "graphics/RendererVitaForward.h"
+#include "system/PerfProbe.h"
 
 #include "graphics/GPUProgram.h"
 #include "graphics/GPUShader.h"
@@ -29,9 +31,8 @@
 #include "graphics/VertexBuffer.h"
 #include "impl/VitaGxmForwardProgramPolicy.h"
 
-#if defined(HPL2_VITA)
-#include "impl/LowLevelGraphicsVitaGxm.h"
-#include "impl/TextureVitaGxm.h"
+#if defined(HPL2_FORWARD_RENDERER)
+#include "impl/ForwardBackend.h"
 #include "impl/VitaGxmForwardShaderSources.h"
 #endif
 
@@ -132,7 +133,7 @@ namespace hpl {
 		float LightRadialAttenuation(iLight *apLight, float afRadiusRatio)
 		{
 			const float fSquaredRadiusRatio = afRadiusRatio * afRadiusRatio;
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 			return VitaForwardEvaluateFalloff(apLight->GetVitaFalloffMode(),
 				fSquaredRadiusRatio);
 #else
@@ -311,7 +312,7 @@ namespace hpl {
 			const cMatrixf& worldMatrix = apLight->GetWorldMatrix();
 			for(unsigned int i = 0; i < 16; ++i)
 				state.mvWorldMatrix[i] = worldMatrix.v[i];
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 			state.mlFalloffMode = static_cast<int>(apLight->GetVitaFalloffMode());
 #endif
 			if(apLight->GetLightType() == eLightType_Spot)
@@ -607,9 +608,9 @@ namespace hpl {
 	bool cRendererVitaForward::LoadData()
 	{
 		CreatePrograms();
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 		/* All runtime-Cg consumers are startup catalog programs. */
-		static_cast<cLowLevelGraphicsVitaGxm *>(mpLowLevelGraphics)->
+		static_cast<cForwardLowLevelGraphics *>(mpLowLevelGraphics)->
 			FinalizeShaderCatalogStartup();
 #endif
 		mbForwardProgramReady = mpForwardProgram != NULL;
@@ -1291,7 +1292,7 @@ namespace hpl {
 		*appVertexShader = NULL;
 		*appFragmentShader = NULL;
 
-#if !defined(HPL2_VITA)
+#if !defined(HPL2_FORWARD_RENDERER)
 		(void)asName;
 		return NULL;
 #else
@@ -2222,6 +2223,7 @@ namespace hpl {
 
 	void cRendererVitaForward::SetupRenderList()
 	{
+		cPerfScope perfScope(ePerfZone_Visibility);
 #if defined(HPL2_VITA_DEBUG_DIAGNOSTICS)
 		const SceUInt64 start = sceKernelGetSystemTimeWide();
 #endif
@@ -2371,6 +2373,7 @@ namespace hpl {
 
 	void cRendererVitaForward::BuildFrameLightLists()
 	{
+		cPerfScope perfScope(ePerfZone_Lights);
 		// This token also distinguishes multiple render views within one engine
 		// frame. Zero remains the never-built value after construction.
 		++mlFrameLightUploadGeneration;
@@ -2626,7 +2629,7 @@ namespace hpl {
 		aPacket.mlRenderFrame = GetRenderFrameCount();
 
 		const cMatrixf& mtxView = mpCurrentFrustum->GetViewMatrix();
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 		eVitaForwardFalloffMode spotFalloffMode =
 			eVitaForwardFalloffMode_Core;
 		if(apLight->GetLightType() == eLightType_Spot)
@@ -2731,7 +2734,7 @@ namespace hpl {
 		cLightSlotCacheEntry& aCache)
 	{
 		cVitaForwardRenderableCacheIdentity objectIdentity;
-#if defined(HPL2_VITA)
+#if defined(HPL2_FORWARD_RENDERER)
 		objectIdentity.mlLifetimeId = apObject->GetVitaRendererLifetimeId();
 #endif
 		objectIdentity.mlUniqueId = apObject->GetUniqueID();
@@ -2948,6 +2951,7 @@ namespace hpl {
 		cSelectedLight *apSelectedLights, int& alSelectedCount,
 		cColor& aBoxAmbient)
 	{
+		cPerfScope perfScope(ePerfZone_Lights);
 		alSelectedCount = 0;
 		aBoxAmbient = cColor(0.0f, 0.0f, 0.0f, 1.0f);
 		cBoundingVolume *pObjectBounds = apObject->GetBoundingVolume();
@@ -3658,9 +3662,9 @@ namespace hpl {
 					: (pGobo->GetType() == eTextureType_CubeMap
 						? eVitaForwardGoboTextureKind_Cube
 						: eVitaForwardGoboTextureKind_Invalid);
-#if defined(HPL2_VITA)
-				cTextureVitaGxm *pNativeGobo =
-					dynamic_cast<cTextureVitaGxm *>(pGobo);
+#if defined(HPL2_FORWARD_RENDERER)
+				cForwardTexture *pNativeGobo =
+					dynamic_cast<cForwardTexture *>(pGobo);
 				metadata.mbTextureReady = pNativeGobo != NULL &&
 					pNativeGobo->IsValidForPreview();
 #endif

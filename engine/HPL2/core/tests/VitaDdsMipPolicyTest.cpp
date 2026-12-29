@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2026 HPL2-handyman contributors
  * SPDX-License-Identifier: GPL-3.0-or-later
@@ -404,7 +405,7 @@ namespace
 			manager.find("VitaDdsLoadPreferredSelectedMip");
 		const std::string::size_type fallback =
 			manager.find("mpBitmapLoaderHandler->LoadBitmap(sPath,0)", direct);
-		Check(manager.find("#ifdef HPL2_VITA") != std::string::npos &&
+		Check(manager.find("#ifdef HPL2_LOW_SPEC") != std::string::npos &&
 			manager.find("aType != eTextureType_2D") != std::string::npos &&
 			manager.find("Strict ordinary Custom Story DDS") !=
 				std::string::npos,

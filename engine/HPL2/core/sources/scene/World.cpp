@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -18,6 +19,7 @@
  */
 
 #include "scene/World.h"
+#include "system/PerfProbe.h"
 
 #include "impl/tinyXML/tinyxml.h"
 
@@ -119,7 +121,7 @@ namespace hpl {
 		msName=asName;
 
 		mbActive = true;
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		mbPhysicsUpdateActive = true;
 #endif
 
@@ -239,10 +241,14 @@ namespace hpl {
 #endif
 		START_TIMING(Physics);
 		if(mpPhysicsWorld
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 			&& mbPhysicsUpdateActive
 #endif
-			) mpPhysicsWorld->Update(afTimeStep);
+			)
+		{
+			cPerfScope perfScope(ePerfZone_Physics);
+			mpPhysicsWorld->Update(afTimeStep);
+		}
 		STOP_TIMING(Physics);
 
 #if defined(HPL2_VITA) && defined(HPL2_VITA_DEBUG_DIAGNOSTICS)
@@ -325,7 +331,7 @@ namespace hpl {
 		while(afTotalTime>0)
 		{
 			if(mpPhysicsWorld
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 				&& mbPhysicsUpdateActive
 #endif
 				) mpPhysicsWorld->Update(afTimeStep);
@@ -1402,6 +1408,7 @@ namespace hpl {
 
 	void cWorld::UpdateParticles(float afTimeStep)
 	{
+		cPerfScope perfScope(ePerfZone_Particles);
 		tParticleSystemListIt it = mlstParticleSystems.begin();
 
 		while(it != mlstParticleSystems.end())
@@ -1473,6 +1480,7 @@ namespace hpl {
 
 	void cWorld::UpdateSoundEntities(float afTimeStep)
 	{
+		cPerfScope perfScope(ePerfZone_Sound);
 		tSoundEntityListIt it = mlstSoundEntities.begin();
 
 		while(it != mlstSoundEntities.end())

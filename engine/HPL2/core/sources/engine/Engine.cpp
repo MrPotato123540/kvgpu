@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -18,6 +19,7 @@
  */
 
 #include "engine/Engine.h"
+#include "system/PerfProbe.h"
 
 #include "system/System.h"
 #include "sound/Sound.h"
@@ -962,6 +964,35 @@ namespace hpl {
 
 		mpMutex->Unlock();
 	}
+
+	void cEngine::RunFixed(iEngineFixedRunCallback& aCallback,
+		int alUpdatesPerFrame, float afFrameTime)
+	{
+		mpUpdater->BroadcastMessageToAll(eUpdateableMessage_OnStart);
+		mfFrameTime = afFrameTime;
+		for(int lFrame = 0; !GetGameIsDone(); ++lFrame)
+		{
+			for(int i = 0; i < alUpdatesPerFrame; ++i)
+			{
+				cPerfScope perfScope(ePerfZone_Logic);
+				mpUpdater->RunMessage(eUpdateableMessage_PreUpdate, GetStepSize());
+				mpUpdater->RunMessage(eUpdateableMessage_Update, GetStepSize());
+				mpUpdater->RunMessage(eUpdateableMessage_PostUpdate, GetStepSize());
+				mfGameTime += GetStepSize();
+			}
+			aCallback.BeforeDraw(lFrame);
+			mpUpdater->RunMessage(eUpdateableMessage_OnDraw, mfFrameTime);
+			mpScene->Render(mfFrameTime, tSceneRenderFlag_All);
+			mpUpdater->RunMessage(eUpdateableMessage_OnPostRender, mfFrameTime);
+			mpGraphics->GetLowLevel()->FlushRendering();
+			mpGraphics->GetLowLevel()->SwapBuffers();
+			mpUpdater->RunMessage(eUpdateableMessage_OnPostBufferSwap);
+			mpFPSCounter->AddFrame();
+			if(!aCallback.AfterFrame(lFrame)) break;
+		}
+	}
+
+	//-----------------------------------------------------------------------
 
 	bool cEngine::GetGameIsDone()
 	{

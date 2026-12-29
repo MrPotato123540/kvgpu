@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -342,7 +343,7 @@ namespace hpl {
 
 	void cGuiGfxElement::SetAnimationTime(float afTime)
 	{
-        if(mlCurrentAnimation>=0)
+        if(mlCurrentAnimation>=0 && mlCurrentAnimation < (int)mvAnimations.size())
 			mfCurrentFrame = afTime / mvAnimations[mlCurrentAnimation]->mfFrameLength;
 		else
 			mfCurrentFrame = afTime;

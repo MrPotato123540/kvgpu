@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29. See docs/UPSTREAM.md.
 /*
  * Copyright © 2009-2020 Frictional Games
  * 
@@ -92,7 +93,7 @@ namespace hpl {
 
 		void ClearForces();
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		// Newton invokes transform callbacks on its workers. Propagate those
 		// transforms through HPL's scene graph only after Newton has joined them.
 		void FlushVitaDeferredTransform();
@@ -119,7 +120,7 @@ namespace hpl {
 
 		cPhysicsBodyNewtonCallback *mpCallback;
 
-#if defined(HPL2_VITA)
+#if defined(HPL2_LOW_SPEC)
 		bool mbVitaDeferredTransform;
 		bool mbVitaNewtonWorkPending;
 #endif

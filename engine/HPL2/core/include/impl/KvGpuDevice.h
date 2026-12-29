@@ -1,0 +1,185 @@
+/*
+ * Copyright © 2026 kvgpu contributors
+ *
+ * This file is part of Amnesia: The Dark Descent.
+ *
+ * Amnesia: The Dark Descent is free software: you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or (at your
+ * option) any later version.
+ */
+
+#ifndef HPL_KVGPU_DEVICE_H
+#define HPL_KVGPU_DEVICE_H
+
+#include "graphics/GraphicsTypes.h"
+#include "impl/VitaGxmForwardMeshPolicy.h"
+
+#include <stdint.h>
+#include <stdio.h>
+#include <string>
+#include <vector>
+
+namespace hpl {
+
+	// The packed 72-byte vertex shared by the forward renderer and the GPU:
+	// position4, normal3, color4, texcoord3, tangent4.
+	typedef cVitaGxmForwardVertex cKvGpuVertex;
+
+	// Scene programs of the forward renderer plus the two interface programs.
+	enum eKvGpuProgram
+	{
+		eKvGpuProgram_Unsupported,
+		eKvGpuProgram_Solid,
+		eKvGpuProgram_LitDecal,
+		eKvGpuProgram_Translucent,
+		eKvGpuProgram_SkyBox,
+		eKvGpuProgram_SceneComposite,
+		eKvGpuProgram_SceneEffectsComposite,
+		eKvGpuProgram_ImageTrailAccum,
+		eKvGpuProgram_GuiColor,
+		eKvGpuProgram_GuiTexture,
+		eKvGpuProgram_Count
+	};
+
+	enum eKvGpuTextureFormat
+	{
+		eKvGpuTextureFormat_RGBA8,
+		eKvGpuTextureFormat_BC1,
+		eKvGpuTextureFormat_BC2,
+		eKvGpuTextureFormat_BC3
+	};
+
+	struct cKvGpuTextureLevel
+	{
+		const void* mpData;	// NULL: undefined content
+		uint32_t mlBytes;
+	};
+
+	struct cKvGpuTextureDesc
+	{
+		cKvGpuTextureDesc() : mFormat(eKvGpuTextureFormat_RGBA8), mlWidth(0),
+			mlHeight(0), mlLevels(1), mbCube(false), mbRenderTarget(false) {}
+		eKvGpuTextureFormat mFormat;
+		uint32_t mlWidth, mlHeight;
+		uint32_t mlLevels;	// per face
+		bool mbCube;		// six faces, face-major level order
+		bool mbRenderTarget;
+	};
+
+	struct cKvGpuSampler
+	{
+		cKvGpuSampler() : mbClampS(false), mbClampT(false), mbNearest(false),
+			mbMipMaps(false) {}
+		bool operator==(const cKvGpuSampler& a) const
+		{
+			return mbClampS == a.mbClampS && mbClampT == a.mbClampT &&
+				mbNearest == a.mbNearest && mbMipMaps == a.mbMipMaps;
+		}
+		bool mbClampS, mbClampT, mbNearest, mbMipMaps;
+	};
+
+	struct cKvGpuRect
+	{
+		cKvGpuRect() : x(0), y(0), w(0), h(0) {}
+		cKvGpuRect(int ax, int ay, int aw, int ah) : x(ax), y(ay), w(aw), h(ah) {}
+		bool operator==(const cKvGpuRect& a) const
+		{ return x == a.x && y == a.y && w == a.w && h == a.h; }
+		int x, y, w, h;
+	};
+
+	struct cKvGpuPipelineState
+	{
+		cKvGpuPipelineState();
+		bool operator==(const cKvGpuPipelineState& a) const;
+		bool mbDepthTest, mbDepthWrite, mbCull, mbBlend, mbPolygonOffset;
+		bool mvColorWrite[4];
+		eDepthTestFunc mDepthFunc;
+		eCullMode mCullMode;
+		eBlendFunc mBlendSrcColor, mBlendDstColor, mBlendSrcAlpha, mBlendDstAlpha;
+		float mfPolygonOffsetBias, mfPolygonOffsetSlope;
+		cKvGpuRect mViewport;
+		cKvGpuRect mScissor;	// always valid, already inside the viewport
+	};
+
+	struct cKvGpuUniform
+	{
+		std::string msName;
+		uint32_t mlCount;	// floats: 1..4, or 16 for a row-major matrix
+		float mvValue[16];
+	};
+	typedef std::vector<cKvGpuUniform> tKvGpuUniformVec;
+
+	struct cKvGpuDrawCall
+	{
+		static const int kMaxTextures = 8;
+		eKvGpuProgram mProgram;
+		cKvGpuPipelineState mState;
+		uint32_t mlMesh;	// 0: vertices and indices below are transient
+		const cKvGpuVertex* mpVertices;
+		uint32_t mlVertexCount;
+		const uint16_t* mpIndices;
+		uint32_t mlIndexCount;
+		uint32_t mvTextures[kMaxTextures];	// 0: none
+		cKvGpuSampler mvSamplers[kMaxTextures];
+		float mvProjection[16];	// row major, column vectors
+		float mvModelView[16];
+		const tKvGpuUniformVec* mpUniforms;
+	};
+
+	// Everything below the engine's abstract graphics classes. Implementations:
+	// the null device (counts only) and the kvgpu device (libkvgpu).
+	class iKvGpuDevice
+	{
+	public:
+		virtual ~iKvGpuDevice() {}
+		virtual const char* GetName() const = 0;
+		virtual bool Init(uint32_t alDisplayWidth, uint32_t alDisplayHeight) = 0;
+
+		virtual uint32_t CreateTexture(const cKvGpuTextureDesc& aDesc,
+			const cKvGpuTextureLevel* apLevels) = 0;
+		// RGBA8 textures only, tightly packed source rows of alPitch bytes.
+		virtual void UpdateTexture(uint32_t alTexture, uint32_t alLevel,
+			const cKvGpuRect& aRect, const void* apPixels, uint32_t alPitch) = 0;
+		virtual void DestroyTexture(uint32_t alTexture) = 0;
+
+		virtual uint32_t CreateMesh(const cKvGpuVertex* apVertices,
+			uint32_t alVertexCount, const uint16_t* apIndices,
+			uint32_t alIndexCount) = 0;
+		virtual void DestroyMesh(uint32_t alMesh) = 0;
+
+		// Texture 0 is the display. Color and depth of a target survive
+		// switching away from it and back.
+		virtual void SetTarget(uint32_t alTexture) = 0;
+		virtual void Clear(const cKvGpuRect& aRect, bool abColor,
+			const float* apColor, bool abDepth, float afDepth) = 0;
+		virtual void Draw(const cKvGpuDrawCall& aCall) = 0;
+		virtual void CopyTarget(uint32_t alTexture, const cKvGpuRect& aSource,
+			int alDestX, int alDestY, bool abPresented) = 0;
+		virtual bool ReadPresented(unsigned char* apRgba,
+			const cKvGpuRect& aSource) = 0;
+		virtual void Present() = 0;
+		virtual void WaitIdle() = 0;
+	};
+
+	// Counts what reaches the device. Written as one CSV row per frame when
+	// KVGPU_STATS_CSV names a file.
+	struct cKvGpuFrameStats
+	{
+		cKvGpuFrameStats() { Reset(); }
+		void Reset();
+		uint32_t mlDraws, mlGuiDraws, mlTriangles, mlGuiTriangles;
+		uint32_t mlStateChanges, mlProgramChanges, mlTextureChanges;
+		uint32_t mlTargetChanges, mlClears, mlCopies;
+		uint32_t mlTextureUploads, mlMeshUploads, mlTransientVertices;
+		uint64_t mlTextureUploadBytes, mlMeshUploadBytes;
+		uint32_t mvProgramDraws[eKvGpuProgram_Count];
+	};
+
+	const char* KvGpuProgramName(eKvGpuProgram aProgram);
+	// Column names and one row of values, comma separated, no line end.
+	const char* KvGpuFrameStatsCsvHeader();
+	void KvGpuWriteFrameStatsCsv(FILE* apFile, const cKvGpuFrameStats& aStats);
+	iKvGpuDevice* CreateKvGpuNullDevice();
+}
+#endif // HPL_KVGPU_DEVICE_H

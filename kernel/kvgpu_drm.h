@@ -3,7 +3,13 @@
 #ifndef KVGPU_DRM_H
 #define KVGPU_DRM_H
 
+#if defined(__KERNEL__) || !defined(__has_include)
 #include <drm/drm.h>
+#elif __has_include(<drm/drm.h>)
+#include <drm/drm.h>
+#else
+#include <libdrm/drm.h>		/* Debian: package libdrm-dev */
+#endif
 
 /*
  * GPU addresses are bus addresses: the board has no MMU between the GPU and

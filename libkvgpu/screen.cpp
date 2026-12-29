@@ -9,8 +9,13 @@
 #include <unistd.h>
 #include <vector>
 
+#if __has_include(<drm/drm.h>)
 #include <drm/drm.h>
 #include <drm/drm_mode.h>
+#else // Debian: package libdrm-dev
+#include <libdrm/drm.h>
+#include <libdrm/drm_mode.h>
+#endif
 
 namespace kvgpu {
 

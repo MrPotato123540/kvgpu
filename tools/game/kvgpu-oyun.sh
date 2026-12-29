@@ -24,7 +24,8 @@ while [ $# -gt 0 ]; do
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
-[ -n "$game" ] && [ -f "$game/config/main_init.cfg" ] || { echo "No game found: ${game:-(use --game)}/config/main_init.cfg is missing." >&2; exit 1; }
+[ -n "$game" ] || { echo "Which game? Use --game DIR." >&2; exit 1; }
+[ -f "$game/config/main_init.cfg" ] || { echo "No game found: $game/config/main_init.cfg is missing." >&2; exit 1; }
 : "${KVGPU_DEVICE:=drm}"
 if [ "$KVGPU_DEVICE" = drm ] && ! ls /dev/dri/renderD* > /dev/null 2>&1; then
   echo "No GPU. Load it first: sudo xmutil unloadapp; sudo xmutil loadapp kvgpu" >&2; exit 1

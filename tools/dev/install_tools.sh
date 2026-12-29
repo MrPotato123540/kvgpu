@@ -57,7 +57,7 @@ for tool in "${tools[@]}"; do
     yosys)
       fetch "https://github.com/YosysHQ/yosys/releases/download/$YOSYS_VERSION/yosys.tar.gz" "$YOSYS_SHA256" "$work/y.tgz"
       mkdir "$work/y"; tar -xzf "$work/y.tgz" -C "$work/y"
-      dir=$(dirname "$(find "$work/y" -maxdepth 2 -name Makefile | head -1)")
+      dir=$work/y; [[ -f $dir/Makefile ]] || dir=$(echo "$work"/y/*/)
       (cd "$dir" && make config-gcc >/dev/null && make -j"$jobs" PREFIX="$prefix" >/dev/null && make install PREFIX="$prefix" >/dev/null) ;;
     shaderc-x64) build_shaderc /opt/shaderc-x64 ;;
     shaderc-arm64)

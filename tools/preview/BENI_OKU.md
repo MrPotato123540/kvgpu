@@ -28,5 +28,5 @@ JSON dosyalarında yalnızca sayılar vardır: çizim, üçgen, üst üste çizi
 (overdraw) ve doku istatistikleri. Dosya adı ve görüntü yoktur. Motorun günlüğü
 `rapor/gunluk/` altına ayrılır, çünkü onda harita ve dosya adları geçer.
 
-Kayıtlı oyunlarına ve ayarlarına dokunulmaz: paket kendi ayar klasörünü
-`rapor/home` altında tutar.
+Kayıtlı oyunlarına, ayarlarına ve oyun klasörüne dokunulmaz: paket kendi ayar
+klasörünü ve hazırladığı ara dosyaları `rapor/home` altında tutar.

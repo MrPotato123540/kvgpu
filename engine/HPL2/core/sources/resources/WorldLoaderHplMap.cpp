@@ -32,6 +32,7 @@
 #include "resources/XmlDocument.h"
 #include "resources/EngineFileLoading.h"
 #include "resources/BinaryBuffer.h"
+#include "resources/DerivedCache.h"
 #include "resources/MapCacheCompression.h"
 #if defined(HPL2_VITA)
 #include "resources/FileSearcher.h"
@@ -2079,7 +2080,9 @@ namespace hpl {
 			cString::To8Char(asFile).c_str());
 #endif
 #endif
-		tWString sCacheFile = cString::SetFileExtW(asFile, msCacheFileExt);
+		// 2026-12-30 kvgpu: never next to the map, the folder is the player's.
+		tWString sCacheFile = GetDerivedCacheFile(asFile, cString::To8Char(msCacheFileExt));
+		if(sCacheFile == _W("")) sCacheFile = cString::SetFileExtW(asFile, msCacheFileExt);
 		
 		////////////////////////////////////////
 		// Check if there is a cache file
@@ -2093,6 +2096,8 @@ namespace hpl {
 				return;
 			}
 		}
+
+		if(cPlatform::FileExists(sCacheFile)==false) return;
 
 		////////////////////////////////////////
 		// Load file
@@ -2355,7 +2360,9 @@ namespace hpl {
 		Log("Saving cache file for '%s'\n", cString::To8Char(asFile).c_str());
 
         size_t iNewtonTotal = 0;
-		tWString sCacheFile = cString::SetFileExtW(asFile, msCacheFileExt);
+		// 2026-12-30 kvgpu: never next to the map, the folder is the player's.
+		tWString sCacheFile = GetDerivedCacheFile(asFile, cString::To8Char(msCacheFileExt));
+		if(sCacheFile == _W("")) sCacheFile = cString::SetFileExtW(asFile, msCacheFileExt);
 		cBinaryBuffer binBuff(sCacheFile);
 
 		////////////////////////////////////////

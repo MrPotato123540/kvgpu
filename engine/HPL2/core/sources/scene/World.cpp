@@ -45,6 +45,9 @@
 #include "resources/ScriptManager.h"
 #include "resources/MaterialManager.h"
 #include "resources/TextureManager.h"
+#include "resources/DerivedCache.h"
+
+#include <cstdio>
 #include "resources/EntFileManager.h"
 #include "resources/FileSearcher.h"
 #include "resources/Resources.h"
@@ -1248,7 +1251,15 @@ namespace hpl {
 			}
 			
 			bool bLoadedFromFile=false;
-			if(cPlatform::FileExists(sAiFileName))
+			// 2026-12-30 kvgpu: without a file next to the map, the one that this
+			// engine made earlier; new ones go only there.
+			const tWString sDerivedName = GetDerivedCacheFile(sMapPath, asName + ".nodes");
+			if(sDerivedName != _W("") && cPlatform::FileExists(sAiFileName)==false && cPlatform::FileExists(sDerivedName))
+			{
+				bLoadedFromFile = true;
+				pContainer->LoadFromFile(sDerivedName);
+			}
+			else if(cPlatform::FileExists(sAiFileName))
 			{
 				cDate dateMapFile = cPlatform::FileModifiedDate(sMapPath);
 				cDate dateAIFile = cPlatform::FileModifiedDate(sAiFileName);
@@ -1268,7 +1279,12 @@ namespace hpl {
 				pContainer->Compile();
 
 				//Save to disk
-				if(cResources::GetForceCacheLoadingAndSkipSaving()==false)
+				if(sDerivedName != _W(""))
+				{
+					pContainer->SaveToFile(sDerivedName + _W(".new"));
+					rename(cString::To8Char(sDerivedName + _W(".new")).c_str(), cString::To8Char(sDerivedName).c_str());
+				}
+				else if(cResources::GetForceCacheLoadingAndSkipSaving()==false)
 				{
 					pContainer->SaveToFile(sAiFileName);
 				}

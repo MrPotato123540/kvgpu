@@ -25,12 +25,34 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
-      - run: shellcheck $(git ls-files 'tools/*.sh') .githooks/pre-commit
+      - run: shellcheck $(git ls-files 'tools/*.sh' 'tb/*.sh') .githooks/pre-commit
       - run: python3 -m compileall -q tools
       - run: python3 tools/gen_spec.py --check
       - name: No attribution lines or personal mail addresses outside engine/
         run: |
           ! git grep -nE '(Co-Authored-By|Claude-Session):|@(gmail|hotmail|outlook)\.' -- . ':!engine' ':!AMNESIA_KV260_GOREVLER.md' ':!.github'
+  rtl:
+    name: RTL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        id: tools
+        with:
+          path: ~/verilator
+          key: verilator-${{ hashFiles('tools/dev/versions.env') }}
+      - if: steps.tools.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -qq -y flex bison libfl-dev help2man autoconf > /dev/null
+          tools/dev/install_tools.sh ~/verilator verilator
+      - run: python3 tools/gen_geom.py --check
+      # The long runs are done before a pull request, see rtl/README.md.
+      - name: Lint and test benches, short
+        run: |
+          export PATH=~/verilator/bin:$PATH
+          tb/run.sh lint math raster interp rop texmath tex frag setup geom +count=20000
+          tb/run.sh random +count=50
   models:
     name: GPU models and libkvgpu
     runs-on: ubuntu-24.04

@@ -105,7 +105,7 @@ def sv_package(spec):
             if top > msb:
                 out.append(f"    logic [{top - msb - 1}:0] unused{msb + 1};")
             if n:
-                out.append(f"    logic [{msb - lsb}:0] {n.lower()};")
+                out.append(f"    logic [{msb - lsb}:0] {n.lower()}{'_' if n == 'TABLE' else ''};")  # a keyword
             top = lsb - 1
         kind = "pkt_" if item in spec["packets"] else ""
         out.append(f"  }} {kind}{item['name'].lower()}_t;")

@@ -211,11 +211,11 @@ namespace hpl {
 						static_cast<size_t>(a.y + y) * mpContext->display_stride() + a.x * 4, static_cast<size_t>(a.w) * 4);
 				return true;
 			}
-			bool ReadTarget(unsigned char* apRgba, int x, int y) override
+			bool ReadTarget(unsigned char* apRgba, const cKvGpuRect& a) override
 			{
 				kvgpu::Texture* pTexture = Texture(mlTarget);
-				if(pTexture == NULL || x >= pTexture->desc.width || y >= pTexture->desc.height) return false;
-				mpContext->read_texture(pTexture, ToRect(cKvGpuRect(x, y, 1, 1)), apRgba, 4);
+				if(pTexture == NULL || a.x + a.w > pTexture->desc.width || a.y + a.h > pTexture->desc.height) return false;
+				mpContext->read_texture(pTexture, ToRect(a), apRgba, a.w * 4);
 				return true;
 			}
 			void Present() override

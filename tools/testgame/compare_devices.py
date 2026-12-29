@@ -86,12 +86,6 @@ def main():
                     rows, columns = np.nonzero(apart)
                     means = [read_ppm(p)[apart].mean(0).round().astype(int).tolist() for p in (worst, out / name / b / worst.name)]
                     print(f"  {worst.name}: {len(rows)} pixels differ by more than 8, x {columns.min()}..{columns.max()}, y {rows.min()}..{rows.max()}, mean {means[0]} and {means[1]}")
-                    import base64, io
-                    from PIL import Image
-                    for d in (a, b):
-                        data = io.BytesIO()
-                        Image.open(out / name / d / worst.name).resize((640, 360)).save(data, "PNG")
-                        print(f"PNG {d} {base64.b64encode(data.getvalue()).decode()}")
                     grid = apart.reshape(18, 40, 64, 20).mean((1, 3))  # where: one character for 20x40 pixels
                     print("\n".join("    " + "".join(" .:+*#"[int(np.ceil(5 * c))] for c in line) for line in grid))
     return int(failed)

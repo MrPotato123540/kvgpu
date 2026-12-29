@@ -87,7 +87,7 @@ class Map:
         flat = lambda a: " ".join(f"{x:.5g}" for x in np.asarray(a, float).ravel())  # noqa: E731
         self.decals.append("<Decal " + attrs(ID=n, Name=f"decal_{n}", MaterialIndex=i, Color=color)
                            + '><DecalMesh NumVerts="4" NumInds="6">'
-                           f'<Positions Array="{flat(p)}"/><Normals Array="{flat([nv] * 4)}"/>'
+                           f'<Positions Array="{flat([[*v, 1] for v in p])}"/><Normals Array="{flat([nv] * 4)}"/>'
                            '<TexCoords Array="0 1 0 1 1 0 1 0 0 0 0 0"/>'
                            f'<Tangents Array="{flat([list(r) + [1]] * 4)}"/>'
                            '<Indices Array="0 1 2 0 2 3"/></DecalMesh></Decal>')

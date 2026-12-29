@@ -13,6 +13,7 @@
 
 #include "system/LowLevelSystem.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
@@ -27,10 +28,10 @@ namespace hpl {
 		{
 		public:
 			explicit cCompareDevice(const std::vector<iKvGpuDevice*>& avDevices)
-				: mvDevices(avDevices), mvLast(avDevices.size()), mlFrame(1), mlDraw(0), mlTraceFrame(0), mlTraceX(0), mlTraceY(0)
+				: mvDevices(avDevices), mlFrame(1), mlDraw(0), mlTraceFirst(1), mlTraceLast(0), mbFound(false)
 			{
 				const char* pTrace = getenv("KVGPU_TRACE");
-				if(pTrace) sscanf(pTrace, "%u %d %d", &mlTraceFrame, &mlTraceX, &mlTraceY);
+				if(pTrace) sscanf(pTrace, "%u %u", &mlTraceFirst, &mlTraceLast);
 			}
 			~cCompareDevice() { for(size_t i = 0; i < mvDevices.size(); ++i) delete mvDevices[i]; }
 			const char* GetName() const override { return "compare"; }
@@ -73,7 +74,7 @@ namespace hpl {
 					for(int t = 0; t < cKvGpuDrawCall::kMaxTextures; ++t) call.mvTextures[t] = Texture(a.mvTextures[t], i);
 					mvDevices[i]->Draw(call);
 				}
-				if(mlFrame == mlTraceFrame) Trace(a);
+				if(mlFrame >= mlTraceFirst && mlFrame <= mlTraceLast) Trace(a);
 				++mlDraw;
 			}
 			void CopyTarget(uint32_t alTexture, const cKvGpuRect& a, int x, int y, bool abPresented) override
@@ -83,6 +84,7 @@ namespace hpl {
 			{
 				++mlFrame;
 				mlDraw = 0;
+				mbFound = false;
 				for(size_t i = 0; i < mvDevices.size(); ++i) mvDevices[i]->Present();
 			}
 			void WaitIdle() override { for(size_t i = 0; i < mvDevices.size(); ++i) mvDevices[i]->WaitIdle(); }
@@ -97,22 +99,33 @@ namespace hpl {
 
 			void Trace(const cKvGpuDrawCall& a)
 			{
-				bool bChanged = false;
+				const cKvGpuRect all(0, 0, 640, 360);
+				if(mbFound) return;
+				std::vector<std::vector<unsigned char> > vPixels(mvDevices.size(), std::vector<unsigned char>(all.w * all.h * 4));
+				for(size_t i = 0; i < mvDevices.size(); ++i) if(!mvDevices[i]->ReadTarget(&vPixels[i][0], all)) return;
+				size_t lDifferent = 0, lWhere = 0;
+				for(size_t p = 0; p < vPixels[0].size(); p += 4)
+				{
+					int lDistance = 0;
+					for(size_t i = 1; i < mvDevices.size(); ++i)
+						for(size_t k = p; k < p + 3; ++k) lDistance = std::max(lDistance, abs(vPixels[i][k] - vPixels[0][k]));
+					if(lDistance <= 8) continue;
+					++lDifferent;
+					if(lDifferent % 100 == 0) lWhere = p; // somewhere in the middle
+				}
+				if(lDifferent <= 200) return;
+				mbFound = true;
 				std::string sText;
 				char vLine[256];
 				for(size_t i = 0; i < mvDevices.size(); ++i)
 				{
-					uint32_t lPixel = 0;
-					if(!mvDevices[i]->ReadTarget(reinterpret_cast<unsigned char*>(&lPixel), mlTraceX, mlTraceY)) return;
-					bChanged |= lPixel != mvLast[i];
-					mvLast[i] = lPixel;
-					const unsigned char* p = reinterpret_cast<unsigned char*>(&lPixel);
+					const unsigned char* p = &vPixels[i][lWhere];
 					snprintf(vLine, sizeof(vLine), " %s %u %u %u", mvDevices[i]->GetName(), p[0], p[1], p[2]);
 					sText += vLine;
 				}
-				if(!bChanged) return;
 				const cKvGpuPipelineState& s = a.mState;
-				Log("[kvgpu] Trace draw %u %s:%s\n", mlDraw, KvGpuProgramName(a.mProgram), sText.c_str());
+				Log("[kvgpu] Frame %u, draw %u, %s: %zu pixels differ, one at %zu %zu:%s\n", mlFrame, mlDraw, KvGpuProgramName(a.mProgram), lDifferent,
+					lWhere / 4 % all.w, lWhere / 4 / all.w, sText.c_str());
 				Log("[kvgpu]   %u indices, test %d func %d write %d cull %d %d offset %d %g %g blend %d: %d %d\n", a.mlIndexCount, s.mbDepthTest, s.mDepthFunc,
 					s.mbDepthWrite, s.mbCull, s.mCullMode, s.mbPolygonOffset, s.mfPolygonOffsetBias, s.mfPolygonOffsetSlope, s.mbBlend, s.mBlendSrcColor, s.mBlendDstColor);
 				for(size_t i = 0; a.mpUniforms && i < a.mpUniforms->size(); ++i)
@@ -122,12 +135,18 @@ namespace hpl {
 					for(uint32_t k = 0; k < u.mlCount; ++k) { snprintf(vLine, sizeof(vLine), " %.9g", u.mvValue[k]); sText += vLine; }
 					Log("[kvgpu]   %s\n", sText.c_str());
 				}
+				for(uint32_t i = 0; a.mpVertices && i < a.mlVertexCount && i < 8; ++i)
+				{
+					const cKvGpuVertex& v = a.mpVertices[i];
+					sText = "vertex:";
+					for(size_t k = 0; k < sizeof(v) / 4; ++k) { snprintf(vLine, sizeof(vLine), " %g", reinterpret_cast<const float*>(&v)[k]); sText += vLine; }
+					Log("[kvgpu]   %s\n", sText.c_str());
+				}
 			}
 
 			std::vector<iKvGpuDevice*> mvDevices;
-			std::vector<uint32_t> mvLast;
-			unsigned mlFrame, mlDraw, mlTraceFrame;
-			int mlTraceX, mlTraceY;
+			unsigned mlFrame, mlDraw, mlTraceFirst, mlTraceLast;
+			bool mbFound;
 			tIds mvTextures, mvMeshes;
 		};
 	}

@@ -3,6 +3,9 @@ name: Engine
 on:
   pull_request:
     paths: ['engine/**', 'model/**', 'libkvgpu/**', 'spec/**', 'tools/**', '!tools/dev/**', CMakeLists.txt, .github/workflows/engine.yml]
+  push:
+    branches: [main]
+    paths: ['engine/**', 'model/**', 'libkvgpu/**', 'spec/**', 'tools/**', '!tools/dev/**', CMakeLists.txt, .github/workflows/engine.yml]
   # Also builds the unmodified desktop renderer with its unit tests, which takes long.
   workflow_dispatch:
 concurrency:
@@ -24,6 +27,8 @@ jobs:
       matrix:
         include:
           - { name: x64 tests, arch: x64, base: '', cache: packages, reference: 'ON' }
+          - { name: board package, arch: arm64, base: '', cache: packages, reference: 'OFF' }
+          - { name: PC package, arch: x64, base: 'ubuntu:22.04', cache: packages-jammy, reference: 'OFF' }
     env:
       KVGPU_GL_REFERENCE: ${{ matrix.reference }}
     steps:
@@ -51,11 +56,15 @@ jobs:
         name: Generate the test scenes
         run: $RUN python3 tools/testgame/make_testgame.py /build/testgame
       - if: matrix.name == 'x64 tests'
+        name: Benchmark the scenes, 1000 frames each
+        run: |
+          $RUN sh -c 'export HOME=/tmp ALSOFT_DRIVERS=null SDL_VIDEODRIVER=dummy; cd /build/testgame
+            for m in maps/*.map; do ../Amnesia.bin.* -cwd --bench "$m" --frames 1000 --csv "/build/$(basename "$m").csv" || exit 1; done'
+      - if: matrix.name == 'x64 tests'
         name: Models against the engine's own shaders
         run: |
-          lscpu | grep -E 'Model name|Flags'
-          $RUN sh -c 'export KVGPU_TRACE="10 300 300"; python3 tools/shaders/write_glsl.py /build/glsl &&
-            tools/testgame/compare_devices.py /build/Amnesia.bin.* /build/testgame --map t06_stress --glsl /build/glsl --out /work/pictures; c=$?; grep -h -A32 "Trace draw" $(find /work/pictures -name hpl.log); exit $c'
+          $RUN sh -c 'python3 tools/shaders/write_glsl.py /build/glsl &&
+            tools/testgame/compare_devices.py /build/Amnesia.bin.* /build/testgame --glsl /build/glsl --out /work/pictures'
       - if: failure() && matrix.name == 'x64 tests'
         uses: actions/upload-artifact@v4
         with: { name: pictures, path: pictures, if-no-files-found: ignore, retention-days: 3 }
@@ -89,3 +98,39 @@ jobs:
           name: ${{ matrix.name }}
           path: '*.tar.xz'
           compression-level: 0
+  desktop:
+    name: ${{ matrix.arch }} desktop
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, arm64]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: kvgpu-dev
+          cache-from: |
+            type=gha,scope=packages
+            type=gha,scope=tools
+      - uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-${{ matrix.arch }}-desktop-${{ github.sha }}
+          restore-keys: ccache-${{ matrix.arch }}-desktop-
+      - name: Build
+        run: $RUN tools/build_engine.sh ${{ matrix.arch }} desktop /build Amnesia VulkanShaderTranslatorTest AngelScriptNativeCallTest
+      - name: Unit tests
+        if: matrix.arch == 'x64'
+        run: $RUN tools/run_engine_tests.sh /build
+      - name: Upstream tests on ARM64
+        if: matrix.arch == 'arm64'
+        run: |
+          for t in VulkanShaderTranslatorTest AngelScriptNativeCallTest; do
+            $RUN sh -c "cd /build && qemu-aarch64-static -L /opt/sysroot-arm64 \$(find . -name '$t.bin*' -type f)"
+          done

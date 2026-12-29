@@ -168,8 +168,9 @@ namespace hpl {
 		virtual void WaitIdle() = 0;
 		// Finishes all work first. False: this device does not count.
 		virtual bool TakeCounters(cKvGpuCounters&) { return false; }
-		// One pixel of the current target, for looking into differences.
-		virtual bool ReadTarget(unsigned char*, int, int) { return false; }
+		// Part of the current target, for looking into differences. False: the
+		// target is the display or smaller.
+		virtual bool ReadTarget(unsigned char*, const cKvGpuRect&) { return false; }
 		// The parts of a compare device, NULL after the last one.
 		virtual iKvGpuDevice* GetPart(size_t) { return NULL; }
 	};
@@ -203,8 +204,9 @@ namespace hpl {
 	// Draws everything on all the given devices, which it owns, and shows the
 	// first. One run of the game then gives pictures that can be compared: two
 	// runs are not drawn in exactly the same order, because the engine sorts by
-	// addresses in places. KVGPU_TRACE="FRAME X Y" logs every draw of a frame that
-	// changes this pixel of the scene, with its values on all devices.
+	// addresses in places. KVGPU_TRACE="FIRST LAST" compares the scene after
+	// every draw of these frames and logs the first draw of a frame after which
+	// more than 200 pixels differ by more than 8.
 	iKvGpuDevice* CreateKvGpuCompareDevice(const std::vector<iKvGpuDevice*>& avDevices);
 #if defined(HPL2_KVGPU_GL_REFERENCE)
 	iKvGpuDevice* CreateKvGpuGlReferenceDevice();

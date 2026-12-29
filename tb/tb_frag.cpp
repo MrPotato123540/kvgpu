@@ -85,10 +85,8 @@ int main(int argc, char** argv)
 		if(!tb::random_triangle(state, t)) continue;
 		slot = (slot + 1) & 15;
 		if(slot % 8 == 0) { top.in_valid = 0; for(int i = 0; i < 10; ++i) tick(); }
-		tb::Packer a(&top.tri_a[0], (13 * tb::kAttributeBits + 31) / 32);
-		tb::put_attributes(a, t);
-		top.tri_slot = static_cast<uint8_t>(slot);
-		top.tri_we = 1; top.in_valid = 0; tick(); top.tri_we = 0;
+		top.in_valid = 0;
+		tb::send_values(top, tick, t, slot);
 		std::vector<kv::Pixel> pixels;
 		kv::rasterize(t, pixels);
 		const size_t step = 1 + pixels.size() / 60;

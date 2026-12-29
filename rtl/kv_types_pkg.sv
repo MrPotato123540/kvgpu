@@ -3,6 +3,9 @@ package kv_types_pkg;
   localparam int FB_LAT = 5;      // tile memory: clocks from read address to data
   localparam int SLOT_LOG2 = 4;   // triangles between setup and tile memory
   localparam int ATTRIBUTES = 13;
+  // Vertices between transform and setup: 32 of the vertex cache, then 16 that
+  // the clipper made.
+  typedef logic [5:0] vertex_t;
   // Attribute numbers.
   localparam int AT_U = 0, AT_V = 1, AT_QX = 2, AT_NX = 5, AT_R = 8, AT_FOG = 12;
 
@@ -47,21 +50,40 @@ package kv_types_pkg;
   } edges_t;
 
   typedef struct packed {
-    logic [2:0][23:0] q;  // 1/w
+    logic [2:0][23:0] q;  // 1/w of the corners, common scale 2^s_exp
     logic signed [8:0] s_exp;
-    mini_t gux;
-    mini_t guy;
-    mini_t gvx;
-    mini_t gvy;
-    mini_t gsx;
-    mini_t gsy;
   } weights_t;
 
+  // Values of a triangle on their way into the slot memories, one of each
+  // kind per clock. Slopes: 0 d(u/w)/dx, 1 d(u/w)/dy, 2 d(v/w)/dx,
+  // 3 d(v/w)/dy, 4 d(1/w)/dx, 5 d(1/w)/dy.
   typedef struct packed {
-    edges_t edges;
-    weights_t weights;
-    attribute_t [ATTRIBUTES-1:0] a;
-  } triangle_t;
+    logic a_we;
+    slot_t a_slot;
+    logic [3:0] a_index;
+    attribute_t a;
+    logic q_we;
+    slot_t q_slot;
+    weights_t q;
+    logic m_we;
+    slot_t m_slot;
+    logic [2:0] m_index;
+    mini_t m;
+  } values_bus_t;
+
+  // A triangle with its corners in the order of a positive area.
+  typedef struct packed {
+    logic keep;               // otherwise only the corners are given back
+    logic borrowed;           // the clipper gives the corners back
+    vertex_t [2:0] corner;
+    logic [2:0][19:0] x;
+    logic [2:0][19:0] y;
+    logic [41:0] area;
+    logic [9:0] x0;           // box inside the tile
+    logic [9:0] x1;
+    logic [8:0] y0;
+    logic [8:0] y1;
+  } screen_triangle_t;
 
   // A covered pixel, or with `last` the mark behind a triangle's pixels.
   typedef struct packed {

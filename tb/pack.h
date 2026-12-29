@@ -31,7 +31,7 @@ inline uint64_t take(const uint32_t* words, int at, int bits)
 	return v;
 }
 
-const int kEdgeBits = 38 + 3 + 3 * 44 + 6 * 21 + 3 * 56, kMiniBits = 25, kWeightBits = 72 + 9 + 6 * kMiniBits, kAttributeBits = 84;
+const int kEdgeBits = 38 + 3 + 3 * 44 + 6 * 21 + 3 * 56, kMiniBits = 25, kAttributeBits = 84;
 
 inline void put_edges(Packer& p, const kv::Triangle& t)
 {
@@ -49,21 +49,37 @@ inline void put_edges(Packer& p, const kv::Triangle& t)
 	p.put(static_cast<uint64_t>(t.box.x0), 10);
 }
 inline void put_mini(Packer& p, const kv::Mini& m) { p.put(m.m, 12); p.put(static_cast<uint64_t>(m.e), 12); p.put(m.neg, 1); }
-inline void put_weights(Packer& p, const kv::Triangle& t)
+// The triangle's values as `count` transfers of the values bus.
+const int kBusBits = 1 + 4 + 4 + kAttributeBits + 1 + 4 + 81 + 1 + 4 + 3 + kMiniBits, kBusTransfers = kv::kAttributes;
+inline void put_values(Packer& p, const kv::Triangle& t, int slot, int transfer)
 {
-	for(const kv::Mini* m : { &t.gsy, &t.gsx, &t.gvy, &t.gvx, &t.guy, &t.gux }) put_mini(p, *m);
+	const kv::Mini* const slopes[6] = { &t.gux, &t.guy, &t.gvx, &t.gvy, &t.gsx, &t.gsy };
+	const int m = transfer % 6;
+	put_mini(p, *slopes[m]);
+	p.put(static_cast<uint64_t>(m), 3);
+	p.put(static_cast<uint64_t>(slot), 4);
+	p.put(transfer < 6, 1);
 	p.put(static_cast<uint64_t>(t.s_exp), 9);
 	for(int i = 0; i < 3; ++i) p.put(t.q[i], 24);
+	p.put(static_cast<uint64_t>(slot), 4);
+	p.put(transfer == 0, 1);
+	p.put(static_cast<uint64_t>(t.a[transfer].e), 9);
+	p.put(static_cast<uint64_t>(t.a[transfer].m2), 25);
+	p.put(static_cast<uint64_t>(t.a[transfer].m1), 25);
+	p.put(static_cast<uint64_t>(t.a[transfer].m0), 25);
+	p.put(static_cast<uint64_t>(transfer), 4);
+	p.put(static_cast<uint64_t>(slot), 4);
+	p.put(1, 1);
 }
-inline void put_attributes(Packer& p, const kv::Triangle& t)
+template<class Top, class Tick> void send_values(Top& top, Tick&& tick, const kv::Triangle& t, int slot)
 {
-	for(int i = 0; i < kv::kAttributes; ++i)
+	for(int i = 0; i < kBusTransfers; ++i)
 	{
-		p.put(static_cast<uint64_t>(t.a[i].e), 9);
-		p.put(static_cast<uint64_t>(t.a[i].m2), 25);
-		p.put(static_cast<uint64_t>(t.a[i].m1), 25);
-		p.put(static_cast<uint64_t>(t.a[i].m0), 25);
+		Packer p(&top.values[0], (kBusBits + 31) / 32);
+		put_values(p, t, slot, i);
+		tick();
 	}
+	Packer(&top.values[0], (kBusBits + 31) / 32);
 }
 
 } // namespace tb

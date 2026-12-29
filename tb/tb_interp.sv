@@ -3,10 +3,7 @@ module tb_interp
 (
   input  logic                            clk,
   input  logic                            rst,
-  input  logic                            tri_we,
-  input  slot_t                           tri_slot,
-  input  weights_t                        tri_weights,
-  input  attribute_t     [ATTRIBUTES-1:0] tri_a,
+  input  values_bus_t                     values,
   input  logic           [11:0]           tex0_w,
   input  logic           [11:0]           tex0_h,
   input  logic                            in_valid,

@@ -12,9 +12,7 @@ module kv_frag
   input  lut_e                             lut_table,
   input  logic       [9:0]                 lut_addr,
   input  logic       [31:0]                lut_data,
-  input  logic                             tri_we,
-  input  slot_t                            tri_slot,
-  input  attribute_t [ATTRIBUTES-1:0]      tri_a,
+  input  values_bus_t                      values,
   input  logic                             in_valid,
   input  pixel_t                           in,
   input  values_t                          in_v,
@@ -45,7 +43,9 @@ module kv_frag
   logic signed [26:0] v1[ATTRIBUTES];
   for (genvar i = 0; i < ATTRIBUTES; i++) begin : g_scale
     if ((i >= AT_QX && i < AT_NX) || i >= AT_R) begin : g_used
-      kv_slots #(.W(9)) ram (.clk, .we(tri_we), .waddr(tri_slot), .d(tri_a[i].e), .raddr(in.slot), .q(scale_read[i]));
+      kv_slots #(.W(9)) ram (
+        .clk, .we(values.a_we && values.a_index == 4'(i)), .waddr(values.a_slot), .d(values.a.e), .raddr(in.slot), .q(scale_read[i])
+      );
     end else begin : g_unused
       assign scale_read[i] = '0;
     end

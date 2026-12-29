@@ -34,8 +34,12 @@ public:
 	}
 	void triangle(const kv::Triangle& t) override
 	{
-		tb::Packer e(&top.edges[0], (tb::kEdgeBits + 31) / 32), w(&top.weights[0], (tb::kWeightBits + 31) / 32), a(&top.a[0], (13 * tb::kAttributeBits + 31) / 32);
-		tb::put_edges(e, t); tb::put_weights(w, t); tb::put_attributes(a, t);
+		while(used >= 16) tick();
+		tb::send_values(top, [this]() { tick(); }, t, slot);
+		tb::Packer e(&top.edges[0], (tb::kEdgeBits + 31) / 32);
+		tb::put_edges(e, t);
+		top.tri_slot = static_cast<uint8_t>(slot);
+		slot = (slot + 1) & 15; ++used;
 		top.tri_valid = 1; top.clk = 0; top.eval();
 		while(!top.tri_ready) { tick(); top.clk = 0; top.eval(); }
 		tick(); top.tri_valid = 0;
@@ -44,7 +48,7 @@ public:
 	void end(kv::Gpu& gpu) override
 	{
 		long waited = 0;
-		do { tick(); if(++waited > 20000000) { fprintf(stderr, "the pipeline does not come to rest\n"); exit(1); } } while(!top.idle);
+		do { tick(); if(++waited > 20000000) { fprintf(stderr, "the pipeline does not come to rest\n"); exit(1); } } while(used);
 		tick(); tick();
 		++draws;
 		for(size_t i = 0; i < color.size(); ++i)
@@ -59,7 +63,7 @@ public:
 	kv::Memory* memory = nullptr;
 	uint32_t lut[4][1024];
 	long draws = 0, triangles = 0, wrong = 0, now = 0, fragments = 0, shaded = 0, texels = 0, misses = 0, stalls = 0, walking = 0;
-	int stall = 0;
+	int stall = 0, slot = 0, used = 0;
 	bool fresh = true;
 
 private:
@@ -90,6 +94,7 @@ private:
 				reinterpret_cast<uint8_t*>(&color[top.color_waddr * 4u])[i] = reinterpret_cast<uint8_t*>(&top.color_wdata[0])[i];
 		for(int i = 0; i < 4; ++i)
 			if((top.depth_we >> i) & 1) depth[top.depth_waddr * 4u + static_cast<uint32_t>(i)] = static_cast<uint32_t>(tb::take(&top.depth_wdata[0], 24 * i, 24));
+		used -= top.free;
 		fragments += top.count_fragment; shaded += top.count_shaded; texels += top.count_texel; misses += top.count_miss;
 		stalls += top.count_stall_tex; walking += top.count_raster;
 		top.clk = 1; top.eval();

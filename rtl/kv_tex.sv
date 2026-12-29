@@ -23,10 +23,7 @@ module kv_tex
   input  logic [127:0][31:0]      st,         // state words, constant while busy
   input  logic                    flush,      // forget all blocks
   output logic                    flushing,
-  input  logic                    tri_we,
-  input  slot_t                   tri_slot,
-  input  logic signed [8:0]       tri_eu,
-  input  logic signed [8:0]       tri_ev,
+  input  values_bus_t             values,
   input  logic                    in_valid,   // the caller counts the room: PIXELS
   input  slot_t                   in_slot,
   input  logic [4:0][26:0]        in_v,       // u, v, q
@@ -70,18 +67,19 @@ module kv_tex
     coordinate_t [1:0] uv;
   } place2_t;
 
-  logic signed [8:0] eu_read, ev_read, e1[2];
+  logic signed [8:0] e_read[2], e1[2];
   logic signed [26:0] v1[2];
   coordinate_t uv5[2];
-  kv_slots #(.W(18)) ram_e (.clk, .we(tri_we), .waddr(tri_slot), .d({tri_eu, tri_ev}), .raddr(in_slot), .q({eu_read, ev_read}));
   always_ff @(posedge clk) begin
-    e1[0] <= eu_read;
-    e1[1] <= ev_read;
+    e1 <= e_read;
     v1[0] <= in_v[0];
     v1[1] <= in_v[1];
   end
   for (genvar i = 0; i < 2; i++) begin : g_uv
     logic signed [50:0] q;
+    kv_slots #(.W(9)) ram (
+      .clk, .we(values.a_we && values.a_index == 4'(i)), .waddr(values.a_slot), .d(values.a.e), .raddr(in_slot), .q(e_read[i])
+    );
     kv_scale #(.FRAC(24), .OUTW(24)) scale (.clk, .v(v1[i]), .e(e1[i]), .q);
     always_ff @(posedge clk) begin
       uv5[i].wrap <= q[23:0];

@@ -40,7 +40,7 @@ module kv_rop
   assign depth_re = take && test;
   assign depth_raddr = at[17:2];
   kv_hazard #(.N(FB_LAT + 4)) hazard (
-    .clk, .rst, .active(reads || test), .at, .set(take && !in.p.last && !in.drop), .conflict
+    .clk, .rst, .active(reads || test), .at, .enter(take && !in.p.last && !in.drop), .conflict
   );
 
   // Clock L = FB_LAT: the stored values are here.

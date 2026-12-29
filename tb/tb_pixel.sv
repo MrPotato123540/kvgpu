@@ -13,9 +13,9 @@ module tb_pixel
   input  logic               tri_valid,
   output logic               tri_ready,
   input  edges_t             edges,
-  input  weights_t           weights,
-  input  attribute_t [ATTRIBUTES-1:0] a,
-  output logic               idle,
+  input  slot_t              tri_slot,
+  input  values_bus_t        values,
+  output logic               free,
   output logic               color_re,
   output logic [15:0]        color_raddr,
   input  logic [127:0]       color_rdata,
@@ -42,5 +42,5 @@ module tb_pixel
   output logic               count_miss,
   output logic               count_stall_tex
 );
-  kv_pixel dut (.lut_table(lut_e'(lut_table)), .triangle({edges, weights, a}), .*);
+  kv_pixel dut (.lut_table(lut_e'(lut_table)), .*);
 endmodule

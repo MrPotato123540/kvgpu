@@ -36,7 +36,7 @@ module kv_ztest
   assign take = in_valid && in_ready;
   assign depth_re = take && test;
   assign depth_raddr = at[17:2];
-  kv_hazard #(.N(FB_LAT + 1)) hazard (.clk, .rst, .active(test), .at, .set(take && !in.last), .conflict);
+  kv_hazard #(.N(FB_LAT + 1)) hazard (.clk, .rst, .active(test), .at, .enter(take && !in.last), .conflict);
 
   // Clock FB_LAT: the stored depth is here.
   pixel_t p;

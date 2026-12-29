@@ -8,7 +8,7 @@ module kv_hazard
   input  logic   rst,
   input  logic   active,
   input  place_t at,
-  input  logic   set,
+  input  logic   enter,
   output logic   conflict
 );
   logic [N-1:0] valid;
@@ -17,7 +17,7 @@ module kv_hazard
     line[0] <= at;
     for (int i = 1; i < N; i++) line[i] <= line[i-1];
     if (rst) valid <= '0;
-    else valid <= N'({valid, set && active});
+    else valid <= N'({valid, enter && active});
   end
   always_comb begin
     conflict = 1'b0;

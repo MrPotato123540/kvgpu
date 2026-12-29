@@ -131,8 +131,10 @@ int main(int argc, char** argv)
 					step[i] = tb::range(-1, 1) * (tb::range(0, 1 << tb::range(1, 21)));
 				}
 				lod = tb::range(-300, 800); lod_step = tb::range(-3, 3);
-				top.tri_slot = static_cast<uint8_t>(slot); top.tri_eu = static_cast<uint16_t>(e[0] & 511); top.tri_ev = static_cast<uint16_t>(e[1] & 511);
-				top.tri_we = 1; top.in_valid = 0; tick(); top.tri_we = 0;
+				kv::Triangle scale = {};
+				for(int i = 0; i < 2; ++i) scale.a[i].e = e[i];
+				top.in_valid = 0;
+				tb::send_values(top, tick, scale, slot);
 			}
 			while(room == 0) { top.in_valid = 0; tick(); }
 			tb::Packer values(&top.in_v[0], 5);

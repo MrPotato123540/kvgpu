@@ -19,7 +19,8 @@ inline void random_target(kv::State& s, int max_w = 640, int max_h = 360)
 	s.w[KVGPU_ST_SCISSOR_MIN] = static_cast<uint32_t>(x0 | (y0 << 16));
 	s.w[KVGPU_ST_SCISSOR_MAX] = all ? 0x0fff0fffu : static_cast<uint32_t>(range(x0, 4095) | (range(y0, 4095) << 16));
 }
-inline kv::f32 real(float lo, float hi) { return kv::fp(lo + (hi - lo) * static_cast<float>(bits(24)) / 16777216.0f); }
+inline float real_(float lo, float hi) { return lo + (hi - lo) * static_cast<float>(bits(24)) / 16777216.0f; }
+inline kv::f32 real(float lo, float hi) { return kv::fp(real_(lo, hi)); }
 
 // A triangle near the tile; size is about the reach of its corners in pixels.
 inline bool random_triangle(const kv::State& s, kv::Triangle& t)

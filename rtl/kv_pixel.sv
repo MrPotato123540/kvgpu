@@ -17,10 +17,12 @@ module kv_pixel
   input  logic [31:0]        lut_data,
   input  logic               flush,     // forget textures
   output logic               flushing,
+  input  values_bus_t        values,    // of a triangle, before its edges
   input  logic               tri_valid,
   output logic               tri_ready,
-  input  triangle_t          triangle,
-  output logic               idle,
+  input  edges_t             edges,
+  input  slot_t              tri_slot,
+  output logic               free,      // the oldest slot is empty again
   // tile memory
   output logic               color_re,
   output logic [15:0]        color_raddr,
@@ -62,27 +64,11 @@ module kv_pixel
   assign late = shade.kill_tex0 || shade.kill_tex1 || shade.kill_alpha;
   assign textured = shade.tex0 || shade.tex1;
 
-  // Triangles between setup and the last write.
-  slot_t slot;
-  logic [SLOT_LOG2:0] used;
-  logic raster_ready, tri_we, free;
-  assign tri_ready = raster_ready && !used[SLOT_LOG2];
-  assign tri_we = tri_valid && tri_ready;
-  assign idle = used == '0;
-  always_ff @(posedge clk)
-    if (rst) begin
-      slot <= '0;
-      used <= '0;
-    end else begin
-      slot <= slot + SLOT_LOG2'(tri_we);
-      used <= used + (SLOT_LOG2 + 1)'(tri_we) - (SLOT_LOG2 + 1)'(free);
-    end
-
   pixel_t p0, p1, p2;
   logic [2:0][42:0] e0, e1;
   logic v0, r0, take0, v1, v2, dropped, test_ready;
   kv_raster rasteriser (
-    .clk, .rst, .tri_valid(tri_valid && !used[SLOT_LOG2]), .tri_ready(raster_ready), .edges(triangle.edges), .tri_slot(slot),
+    .clk, .rst, .tri_valid, .tri_ready, .edges, .tri_slot,
     .out_valid(v0), .out_ready(r0), .out(p0), .out_e(e0), .walking(count_raster)
   );
 
@@ -122,7 +108,7 @@ module kv_pixel
   values_t x2;
   logic signed [11:0] lod2;
   kv_interp interp (
-    .clk, .rst, .tri_we, .tri_slot(slot), .tri_weights(triangle.weights), .tri_a(triangle.a),
+    .clk, .rst, .values,
     .tex0_w(tex0_size.w), .tex0_h(tex0_size.h), .in_valid(v1), .in(p1), .in_e(e1),
     .out_valid(v2), .out(p2), .out_v(x2), .out_lod(lod2)
   );
@@ -136,7 +122,7 @@ module kv_pixel
   logic texel_valid, go;
   logic [3:0][12:0] t0, t1;
   kv_tex textures (
-    .clk, .rst, .st, .flush, .flushing, .tri_we, .tri_slot(slot), .tri_eu(triangle.a[AT_U].e), .tri_ev(triangle.a[AT_V].e),
+    .clk, .rst, .st, .flush, .flushing, .values,
     .in_valid(v2 && !p2.last && textured), .in_slot(p2.slot), .in_v(x2[4:0]), .in_lod(lod2), .taken(tex_taken),
     .out_valid(texel_valid), .out_ready(go && textured && !p3.last), .out_t0(t0), .out_t1(t1), .count_texel, .count_miss,
     .req_valid, .req_ready, .req_addr, .req_len, .rsp_valid, .rsp_data
@@ -153,7 +139,7 @@ module kv_pixel
     if (rst) in_shade <= '0;
     else in_shade <= in_shade + 8'(go) - 8'(queue_valid && queue_ready);
   kv_frag fragment (
-    .clk, .rst, .st, .lut_we, .lut_table, .lut_addr, .lut_data, .tri_we, .tri_slot(slot), .tri_a(triangle.a),
+    .clk, .rst, .st, .lut_we, .lut_table, .lut_addr, .lut_data, .values,
     .in_valid(go), .in(p3), .in_v(x3), .in_t0(textured ? t0 : WHITE), .in_t1(textured ? t1 : WHITE),
     .out_valid(shaded_valid), .out(shaded)
   );

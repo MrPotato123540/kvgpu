@@ -6,10 +6,7 @@ module kv_interp
 (
   input  logic                             clk,
   input  logic                             rst,
-  input  logic                             tri_we,
-  input  slot_t                            tri_slot,
-  input  weights_t                         tri_weights,
-  input  attribute_t     [ATTRIBUTES-1:0]  tri_a,
+  input  values_bus_t                      values,
   input  logic           [11:0]            tex0_w,     // size - 1
   input  logic           [11:0]            tex0_h,
   input  logic                             in_valid,
@@ -30,7 +27,7 @@ module kv_interp
   //--------------------------------------------------------------------
   logic [2:0][23:0] q_read, q1;
   logic [2:0][42:0] e1;
-  kv_slots #(.W(72)) q_ram (.clk, .we(tri_we), .waddr(tri_slot), .d(tri_weights.q), .raddr(slot[0]), .q(q_read));
+  kv_slots #(.W(72)) q_ram (.clk, .we(values.q_we), .waddr(values.q_slot), .d(values.q.q), .raddr(slot[0]), .q(q_read));
   always_ff @(posedge clk) begin
     q1 <= q_read;
     e1 <= in_e;
@@ -76,10 +73,12 @@ module kv_interp
     logic signed [24:0] m0_read, m1_read, m2_read, m0, m1_r, m2_r;
     logic signed [CW-1:0] w1, w2;
     logic signed [CW+24:0] p1, p2;
+    logic we;
+    assign we = values.a_we && values.a_index == 4'(i);
     kv_slots #(.W(50)) ram_m (
-      .clk, .we(tri_we), .waddr(tri_slot), .d({tri_a[i].m1, tri_a[i].m2}), .raddr(slot[AT-1]), .q({m1_read, m2_read})
+      .clk, .we(we), .waddr(values.a_slot), .d({values.a.m1, values.a.m2}), .raddr(slot[AT-1]), .q({m1_read, m2_read})
     );
-    kv_slots #(.W(25)) ram_0 (.clk, .we(tri_we), .waddr(tri_slot), .d(tri_a[i].m0), .raddr(slot[29]), .q(m0_read));
+    kv_slots #(.W(25)) ram_0 (.clk, .we(we), .waddr(values.a_slot), .d(values.a.m0), .raddr(slot[29]), .q(m0_read));
     if (FINE) begin : g_fine
       assign w1 = {1'b0, b25[0]};
       assign w2 = {1'b0, b25[1]};
@@ -102,20 +101,18 @@ module kv_interp
   //--------------------------------------------------------------------
   // Mip level
   //--------------------------------------------------------------------
-  typedef struct packed {
-    logic signed [8:0] eu;
-    logic signed [8:0] ev;
-  } scale_t;
-  scale_t e_read, e32;
+  logic signed [8:0] e_read[2], e32[2];
   mini_t size[2];
   always_ff @(posedge clk) begin
     size[0] <= mini(1'b0, 12'sd0, 32'(tex0_w) + 32'd1, top_bit(32'(tex0_w) + 32'd1));
     size[1] <= mini(1'b0, 12'sd0, 32'(tex0_h) + 32'd1, top_bit(32'(tex0_h) + 32'd1));
     e32 <= e_read;
   end
-  kv_slots #(.W(18)) ram_e (
-    .clk, .we(tri_we), .waddr(tri_slot), .d({tri_a[AT_U].e, tri_a[AT_V].e}), .raddr(slot[31]), .q(e_read)
-  );
+  for (genvar i = 0; i < 2; i++) begin : g_e
+    kv_slots #(.W(9)) ram (
+      .clk, .we(values.a_we && values.a_index == 4'(i)), .waddr(values.a_slot), .d(values.a.e), .raddr(slot[31]), .q(e_read[i])
+    );
+  end
   mini_t step33[2], scaled35[2];
   for (genvar i = 0; i < 2; i++) begin : g_step
     logic neg31, neg32;
@@ -126,23 +123,22 @@ module kv_interp
       m31 <= slope30[i][26] ? -slope30[i] : slope30[i];
       {neg32, m32} <= {neg31, m31};
       top32 <= top_bit(32'(m31));
-      step33[i] <= mini(neg32, 12'(i == 0 ? e32.eu : e32.ev) - 12'sd23, 32'(m32), top32);
+      step33[i] <= mini(neg32, 12'(e32[i]) - 12'sd23, 32'(m32), top32);
     end
     kv_mini_mul to_texels (.clk, .a(step33[i]), .b(size[i]), .q(scaled35[i]));
   end
 
-  mini_t [1:0] gs_read, gs35;       // d(1/w): x, y
-  mini_t [1:0][1:0] gt_read, gt37;  // d(uv/w): [x, y][u, v]
-  kv_slots #(.W(50)) ram_s (
-    .clk, .we(tri_we), .waddr(tri_slot), .d({tri_weights.gsy, tri_weights.gsx}), .raddr(slot[34]), .q(gs_read)
-  );
-  kv_slots #(.W(100)) ram_t (
-    .clk, .we(tri_we), .waddr(tri_slot), .d({tri_weights.gvy, tri_weights.guy, tri_weights.gvx, tri_weights.gux}),
-    .raddr(slot[36]), .q(gt_read)
-  );
+  mini_t [5:0] slope_read;
+  mini_t [1:0] gs35;       // d(1/w): x, y
+  mini_t [1:0][1:0] gt37;  // d(uv/w): [x, y][u, v]
+  for (genvar i = 0; i < 6; i++) begin : g_slopes
+    kv_slots #(.W(25)) ram (
+      .clk, .we(values.m_we && values.m_index == 3'(i)), .waddr(values.m_slot), .d(values.m), .raddr(slot[i<4?36 : 34]), .q(slope_read[i])
+    );
+  end
   always_ff @(posedge clk) begin
-    gs35 <= gs_read;
-    gt37 <= gt_read;
+    gs35 <= {slope_read[5], slope_read[4]};
+    gt37 <= {slope_read[3], slope_read[1], slope_read[2], slope_read[0]};
   end
   mini_t length45[2];
   for (genvar i = 0; i < 2; i++) begin : g_direction
@@ -183,7 +179,7 @@ module kv_interp
   logic signed [8:0] s_exp_read, s_exp10;
   logic signed [16:0] log_s11, log_s47;
   kv_slots #(.W(9)) ram_x (
-    .clk, .we(tri_we), .waddr(tri_slot), .d(tri_weights.s_exp), .raddr(slot[9]), .q(s_exp_read)
+    .clk, .we(values.q_we), .waddr(values.q_slot), .d(values.q.s_exp), .raddr(slot[9]), .q(s_exp_read)
   );
   kv_delay #(.W(17), .N(36)) dl (.clk, .d(log_s11), .q(log_s47));
   assign lod48 = (log47 >>> 1) - 19'(log_s47);

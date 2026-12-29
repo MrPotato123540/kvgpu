@@ -5,7 +5,7 @@
 # usage: install_tools.sh PREFIX [verilator|yosys|sv2v|shaderc-x64|shaderc-arm64 ...]
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-# shellcheck source=versions.env
+# shellcheck source=versions.env disable=SC1091
 source "$here/versions.env"
 prefix=$1; shift
 tools=("$@"); [[ ${#tools[@]} -gt 0 ]] || tools=(sv2v verilator yosys)
@@ -36,6 +36,7 @@ build_shaderc() { # destination, extra cmake arguments
   mkdir -p "$dest/include" "$dest/lib/pkgconfig"
   cp -a "$work/shaderc/libshaderc/include/shaderc" "$dest/include/"
   cp "$work/shaderc-build/libshaderc/libshaderc_combined.a" "$dest/lib/"
+  # shellcheck disable=SC2016 # pkg-config expands these, not the shell
   printf 'prefix=%s\nName: shaderc\nDescription: shaderc\nVersion: %s\nLibs: -L${prefix}/lib -lshaderc_combined -lpthread\nCflags: -I${prefix}/include\n' \
     "$dest" "${SHADERC_VERSION#v}" > "$dest/lib/pkgconfig/shaderc.pc"
   rm -rf "$work/shaderc-build"

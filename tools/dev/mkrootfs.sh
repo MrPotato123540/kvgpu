@@ -63,5 +63,5 @@ while IFS= read -r link; do
 done < <(find "$dest/usr/lib" -type l -lname '/*')
 # What the skipped maintainer scripts would have set up.
 [[ -e $dest/usr/bin/sh ]] || ln -s dash "$dest/usr/bin/sh"
-for t in awk:gawk; do [[ -e $dest/usr/bin/${t%%:*} ]] || ln -s "${t##*:}" "$dest/usr/bin/${t%%:*}"; done
+[[ -e $dest/usr/bin/awk ]] || ln -s gawk "$dest/usr/bin/awk"
 echo "$distro $suite $arch: $(wc -l < "$dest/.packages") packages in $dest"

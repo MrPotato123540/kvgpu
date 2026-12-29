@@ -22,5 +22,6 @@ printf 'module m(input logic [1:0] a, output logic y); always_comb y = ^a; endmo
 verilator --lint-only -Wall "$t/m.sv"
 sv2v "$t/m.sv" > "$t/m.v"
 yosys -q -p "read_verilog $t/m.v; synth -top m"
+python3 -c 'import numpy, yaml; print("numpy", numpy.__version__)'
 ls /usr/lib/x86_64-linux-gnu/dri/swrast_dri.so >/dev/null && echo "llvmpipe driver present"
 echo "environment OK"

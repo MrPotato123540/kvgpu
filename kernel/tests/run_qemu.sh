@@ -11,7 +11,7 @@ kernel=$(cd "$1" && pwd); work=${2:-$(mktemp -d)}
 cross=${CROSS_COMPILE:-aarch64-linux-gnu-}
 mkdir -p "$work/root"
 make -s -C "$kernel" M="$here/.." ARCH=arm64 CROSS_COMPILE="$cross" W=1 modules 2>&1 | tee "$work/module.log"
-! grep -qiE 'warning|error' "$work/module.log"
+if grep -iE 'warning|error' "$work/module.log"; then exit 1; fi
 make -s -C "$kernel" ARCH=arm64 CROSS_COMPILE="$cross" INSTALL_HDR_PATH="$work/usr" headers_install > /dev/null
 for program in init kvgpu_test; do
   "${cross}gcc" -static -O2 -Wall -Wextra -pthread -isystem "$work/usr/include" "$here/$program.c" -o "$work/root/$program"

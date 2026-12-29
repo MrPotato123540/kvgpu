@@ -58,7 +58,7 @@ source poky/oe-init-build-env "$work/board" > /dev/null
 set -eu
 
 made=$(bitbake -e packagegroup-kvgpu | sed -n 's/^RDEPENDS:packagegroup-kvgpu="\(.*\)"/\1/p')
-echo "The package group installs:" $made
+echo "The package group installs: $made"
 for package in kvgpu-mod kvgpu-selftest kvgpu kvgpu-game; do
   [[ " $made " == *" $package "* ]] || { echo "$package is missing" >&2; exit 1; }
 done

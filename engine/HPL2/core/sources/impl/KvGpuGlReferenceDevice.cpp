@@ -225,6 +225,16 @@ namespace hpl {
 					{ "uSceneMap", 0 }, { "uAmpMap0", 1 }, { "uAmpMap1", 2 }, { "uZoomMap", 3 }, { "uSepiaMap", 4 }, { "uTexture", 0 } };
 				for(size_t i = 0; i < sizeof(vSamplers) / sizeof(vSamplers[0]); ++i)
 					glUniform1i(glGetUniformLocation(lProgram, vSamplers[i].mpName), vSamplers[i].mlUnit);
+				GLint lUniforms = 0;
+				glGetProgramiv(lProgram, GL_ACTIVE_UNIFORMS, &lUniforms);
+				for(GLint i = 0; i < lUniforms; ++i)
+				{
+					char sName[128];
+					GLint lSize;
+					GLenum lType;
+					glGetActiveUniform(lProgram, static_cast<GLuint>(i), sizeof(sName), NULL, &lSize, &lType, sName);
+					mvUniforms[aProgram].push_back(std::make_pair(glGetUniformLocation(lProgram, sName), lType));
+				}
 				mvPrograms[aProgram] = lProgram;
 				return true;
 			}
@@ -233,6 +243,7 @@ namespace hpl {
 			uint32_t mlNextId, mlTarget;
 			int mlShown;
 			cImage mvDisplay[2];
+			std::vector<std::pair<GLint, GLenum> > mvUniforms[eKvGpuProgram_Count]; // place and type
 			GLuint mvPrograms[eKvGpuProgram_Count], mlVertexBuffer, mlIndexBuffer;
 			std::map<uint32_t, cImage> m_mapImages;
 			std::map<uint32_t, cMesh> m_mapMeshes;
@@ -280,6 +291,22 @@ namespace hpl {
 					vClip[i * 4 + j] = static_cast<float>(v);
 				}
 			for(int i = 0; i < 3; ++i) for(int j = 0; j < 3; ++j) vNormal[i * 3 + j] = normal.m[i][j];
+			// Several programs of the engine share one here. What a draw does not
+			// set must be zero and not the value of the program before.
+			static const float vZero[16] = {};
+			for(size_t i = 0; i < mvUniforms[aCall.mProgram].size(); ++i)
+			{
+				const GLint lPlace = mvUniforms[aCall.mProgram][i].first;
+				switch(mvUniforms[aCall.mProgram][i].second)
+				{
+				case GL_FLOAT: glUniform1fv(lPlace, 1, vZero); break;
+				case GL_FLOAT_VEC2: glUniform2fv(lPlace, 1, vZero); break;
+				case GL_FLOAT_VEC3: glUniform3fv(lPlace, 1, vZero); break;
+				case GL_FLOAT_VEC4: glUniform4fv(lPlace, 1, vZero); break;
+				case GL_FLOAT_MAT4: glUniformMatrix4fv(lPlace, 1, GL_TRUE, vZero); break;
+				default: break; // textures
+				}
+			}
 			glUniformMatrix4fv(glGetUniformLocation(lProgram, "uModelViewProjectionMatrix"), 1, GL_TRUE, vClip);
 			glUniformMatrix4fv(glGetUniformLocation(lProgram, "uModelViewMatrix"), 1, GL_TRUE, aCall.mvModelView);
 			glUniformMatrix3fv(glGetUniformLocation(lProgram, "uNormalMatrix"), 1, GL_TRUE, vNormal);

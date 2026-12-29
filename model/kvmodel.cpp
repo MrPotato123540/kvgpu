@@ -237,7 +237,7 @@ bool setup_triangle(const State& state, const ScreenVertex& a, const ScreenVerte
 	// Perspective: 1/w on a common scale with 23 fraction bits.
 	const int top = std::max({ fp_exp(v[0]->iw), fp_exp(v[1]->iw), fp_exp(v[2]->iw) });
 	int64_t q[3];
-	for(int i = 0; i < 3; ++i) q[i] = KV_CUT(kCutWeight, shift(static_cast<int64_t>(v[i]->iw ? fp_man(v[i]->iw) : 0), top - fp_exp(v[i]->iw)));
+	for(int i = 0; i < 3; ++i) t.q[i] = static_cast<uint32_t>(q[i] = KV_CUT(kCutWeight, shift(static_cast<int64_t>(v[i]->iw ? fp_man(v[i]->iw) : 0), top - fp_exp(v[i]->iw))));
 	t.n1 = static_cast<int128>(t.e[1]) * q[1]; t.n1x = static_cast<int128>(t.ex[1]) * q[1]; t.n1y = static_cast<int128>(t.ey[1]) * q[1];
 	t.n2 = static_cast<int128>(t.e[2]) * q[2]; t.n2x = static_cast<int128>(t.ex[2]) * q[2]; t.n2y = static_cast<int128>(t.ey[2]) * q[2];
 	t.s = static_cast<int128>(t.e[0]) * q[0] + t.n1 + t.n2;

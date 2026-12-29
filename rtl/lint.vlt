@@ -1,0 +1,6 @@
+`verilator_config
+// Packages are shared, not every module uses every name of them.
+lint_off -rule UNUSEDPARAM -file "*_pkg.sv"
+lint_off -rule UNUSEDSIGNAL -file "*_pkg.sv"
+// Fixed point arithmetic drops low bits on purpose.
+lint_off -rule UNUSEDSIGNAL -file "*" -match "Bits of signal are not used*"

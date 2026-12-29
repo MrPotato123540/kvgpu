@@ -35,6 +35,7 @@ struct Triangle
 	Rect box;
 	int64_t e[3], ex[3], ey[3]; // edge functions; covered when e + bias >= 0
 	int bias[3];                // 0 or -1
+	uint32_t q[3];              // 1/w of the corners, common scale 2^s_exp
 	int128 n1, n1x, n1y, n2, n2x, n2y, s, sx, sy;
 	int s_exp;                  // 1/w sum = s * 2^s_exp
 	int64_t z, zx, zy;          // depth, 40 fraction bits, 56 bits

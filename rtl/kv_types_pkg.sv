@@ -8,6 +8,9 @@ package kv_types_pkg;
 
   // Fixed latency pipelines: clocks from input to output.
   localparam int INTERP_LAT = 48;
+  localparam int CUBE_LAT = 16;
+  localparam int TEXFILTER_LAT = 6;
+  localparam int FRAG_LAT = 69;
 
   typedef logic [SLOT_LOG2-1:0] slot_t;
   typedef logic [17:0] place_t;  // pixel in the tile memory, y * 640 + x

@@ -366,7 +366,7 @@ Fragment interpolate(const State& state, const Triangle& t, const Pixel& p)
 
 uint32_t texture_coordinate(int32_t value, int e, bool clamp_edge)
 {
-	const int64_t v = shift(static_cast<int64_t>(value), clamp(-e - 1, -40, 40)); // 24 fraction bits
+	const int64_t v = shift(static_cast<int64_t>(value), clamp(-e - 1, -36, 40)); // 24 fraction bits
 	if(!clamp_edge) return static_cast<uint32_t>(v) & 0xffffffu;
 	return static_cast<uint32_t>(clamp<int64_t>(v, 0, 1 << 24));
 }

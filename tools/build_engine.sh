@@ -22,7 +22,7 @@ case $arch in
   *) echo "unknown architecture: $arch" >&2; exit 2 ;;
 esac
 case $backend in
-  kvgpu) flags+=(-DHPL2_ENABLE_KVGPU=ON) ;;
+  kvgpu) flags+=(-DHPL2_ENABLE_KVGPU=ON "-DHPL2_KVGPU_GL_REFERENCE=${KVGPU_GL_REFERENCE:-OFF}") ;;
   desktop) ;;
   *) echo "unknown backend: $backend" >&2; exit 2 ;;
 esac

@@ -1,0 +1,219 @@
+# The one definition of registers, command packets, state and enumerations.
+# After a change run tools/gen_spec.py; CI refuses edited generated files.
+#
+# fields: name: [msb, lsb, description]
+version: 1
+
+registers: # AXI4-Lite, byte offsets, 32 bits each
+  - {name: ID,          offset: 0x000, access: ro, reset: 0x4B564750, doc: "ASCII KVGP."}
+  - {name: VERSION,     offset: 0x004, access: ro, reset: 1, doc: "Version of this interface."}
+  - name: CAPS
+    offset: 0x008
+    access: ro
+    reset: 0x01680280
+    doc: "Largest tile held on chip, in pixels."
+    fields: {WIDTH: [11, 0, "Width"], HEIGHT: [27, 16, "Height"]}
+  - name: CTRL
+    offset: 0x010
+    access: rw
+    reset: 0
+    doc: "Global control."
+    fields:
+      ENABLE: [0, 0, "Fetch commands from the ring"]
+      RESET: [1, 1, "Write 1: stop everything, drop the ring, clear errors. Reads 0 when done"]
+  - name: STATUS
+    offset: 0x014
+    access: ro
+    reset: 0
+    doc: "Current activity."
+    fields: {BUSY: [0, 0, "A command is executing or queued"], ERROR: [1, 1, "Halted by an error until CTRL.RESET"]}
+  - name: IRQ_STATUS
+    offset: 0x018
+    access: w1c
+    reset: 0
+    doc: "Interrupt causes. Write 1 to clear."
+    fields: {FENCE: [0, 0, "A FENCE packet with IRQ passed"], ERROR: [1, 1, "The GPU halted with an error"]}
+  - name: IRQ_ENABLE
+    offset: 0x01C
+    access: rw
+    reset: 0
+    doc: "Interrupt line = any (IRQ_STATUS & IRQ_ENABLE)."
+    fields: {FENCE: [0, 0, "Fence"], ERROR: [1, 1, "Error"]}
+  - {name: RING_BASE,   offset: 0x020, access: rw, reset: 0, doc: "Ring address, 64-byte units."}
+  - {name: RING_SIZE,   offset: 0x024, access: rw, reset: 0, doc: "Ring size in 32-bit words, a power of two from 64 to 2^20."}
+  - {name: RING_HEAD,   offset: 0x028, access: ro, reset: 0, doc: "Word index of the next packet to execute."}
+  - {name: RING_TAIL,   offset: 0x02C, access: rw, reset: 0, doc: "Word index after the last valid packet. Writing it starts execution."}
+  - {name: FENCE,       offset: 0x030, access: ro, reset: 0, doc: "Value of the last FENCE passed."}
+  - {name: ERROR_CODE,  offset: 0x034, access: ro, reset: 0, doc: "First error since reset, see the error enumeration."}
+  - {name: ERROR_INFO,  offset: 0x038, access: ro, reset: 0, doc: "The packet header or address that caused it."}
+  - {name: TIMEOUT,     offset: 0x03C, access: rw, reset: 0x0BEBC200, doc: "Clocks one packet may take before error TIMEOUT. 0: no limit."}
+  - {name: PERF_CTRL,   offset: 0x040, access: rw, reset: 0, doc: "Write 1 to clear all counters."}
+  - {name: PERF_CYCLES,     offset: 0x080, access: ro, reset: 0, doc: "Clocks since the counters were cleared."}
+  - {name: PERF_BUSY,       offset: 0x084, access: ro, reset: 0, doc: "Clocks with STATUS.BUSY."}
+  - {name: PERF_VERTICES,   offset: 0x088, access: ro, reset: 0, doc: "Vertices transformed (cache misses)."}
+  - {name: PERF_TRI_IN,     offset: 0x08C, access: ro, reset: 0, doc: "Triangles read."}
+  - {name: PERF_TRI_SETUP,  offset: 0x090, access: ro, reset: 0, doc: "Triangles sent to the rasteriser."}
+  - {name: PERF_RASTER,     offset: 0x094, access: ro, reset: 0, doc: "Clocks the rasteriser examined a block of pixels."}
+  - {name: PERF_FRAGMENTS,  offset: 0x098, access: ro, reset: 0, doc: "Covered pixels."}
+  - {name: PERF_SHADED,     offset: 0x09C, access: ro, reset: 0, doc: "Fragments left after the early depth test."}
+  - {name: PERF_WRITTEN,    offset: 0x0A0, access: ro, reset: 0, doc: "Pixels written to the color buffer."}
+  - {name: PERF_TEXELS,     offset: 0x0A4, access: ro, reset: 0, doc: "Texture samples."}
+  - {name: PERF_TEX_MISS,   offset: 0x0A8, access: ro, reset: 0, doc: "4x4 blocks fetched by the texture cache."}
+  - {name: PERF_STALL_TEX,  offset: 0x0AC, access: ro, reset: 0, doc: "Clocks the pipeline waited for a texture block."}
+  - {name: PERF_STALL_GEOM, offset: 0x0B0, access: ro, reset: 0, doc: "Clocks the rasteriser had no triangle during a draw."}
+  - {name: PERF_AXI_READ,   offset: 0x0B4, access: ro, reset: 0, doc: "16-byte beats read."}
+  - {name: PERF_AXI_WRITE,  offset: 0x0B8, access: ro, reset: 0, doc: "16-byte beats written."}
+
+# Header: bits 31..24 opcode, bits 23..0 as below. Payload words follow.
+packets:
+  - {name: NOP,        opcode: 0x00, payload: COUNT, doc: "Skip COUNT words.", fields: {COUNT: [11, 0, "Payload words"]}}
+  - name: SET
+    opcode: 0x01
+    payload: COUNT
+    doc: "Write consecutive state words."
+    fields: {COUNT: [11, 0, "Payload words, at least 1"], START: [23, 12, "First state word"]}
+  - name: LUT
+    opcode: 0x02
+    payload: COUNT
+    doc: "Write consecutive entries of a table. Entry: bits 15..0 value u0.16, bits 31..16 difference to the next value, s0.15 in the same unit."
+    fields: {COUNT: [11, 0, "Entries, at least 1"], START: [21, 12, "Bank * 256 + first entry"], TABLE: [23, 22, "See lut"]}
+  - {name: DRAW,       opcode: 0x03, payload: 0, doc: "Draw a triangle list with the current state.", fields: {COUNT: [23, 0, "Indices, a multiple of 3"]}}
+  - name: CLEAR
+    opcode: 0x04
+    payload: 0
+    doc: "Fill the scissor rectangle inside the tile."
+    fields: {COLOR: [0, 0, "Color with CLEAR_COLOR"], DEPTH: [1, 1, "Depth with CLEAR_DEPTH"]}
+  - name: LOAD
+    opcode: 0x05
+    payload: 0
+    doc: "Read the tile from memory."
+    fields: {COLOR: [0, 0, "Color"], DEPTH: [1, 1, "Depth"], LINEAR: [2, 2, "Rows of pixels instead of 4x4 blocks"], SWAP_RB: [3, 3, "Exchange red and blue"]}
+  - name: STORE
+    opcode: 0x06
+    payload: 0
+    doc: "Write the tile to memory."
+    fields: {COLOR: [0, 0, "Color"], DEPTH: [1, 1, "Depth"], LINEAR: [2, 2, "Rows of pixels instead of 4x4 blocks"], SWAP_RB: [3, 3, "Exchange red and blue"]}
+  - {name: INVALIDATE, opcode: 0x07, payload: 0, doc: "Forget cached texture blocks.", fields: {}}
+  - {name: FENCE,      opcode: 0x08, payload: 1, doc: "When all earlier packets are complete and their writes visible, set FENCE to the payload word.", fields: {IRQ: [0, 0, "Raise IRQ_STATUS.FENCE"]}}
+  - {name: CALL,       opcode: 0x09, payload: 1, doc: "Execute a list of packets at the payload word (address in 64-byte units), then continue. Lists cannot call.", fields: {COUNT: [19, 0, "Words in the list"]}}
+
+errors:
+  - {name: NONE, value: 0, doc: "No error."}
+  - {name: OPCODE, value: 1, doc: "Unknown opcode, or CALL inside a list."}
+  - {name: PACKET, value: 2, doc: "Bad count, state word or table range, or a packet that runs past the end of its list."}
+  - {name: STATE, value: 3, doc: "DRAW, CLEAR, LOAD or STORE with an impossible tile, scissor, texture or mode."}
+  - {name: INDEX, value: 4, doc: "An index is not below VERTEX_COUNT."}
+  - {name: BUS, value: 5, doc: "The memory answered with an error."}
+  - {name: TIMEOUT, value: 6, doc: "A packet took longer than TIMEOUT clocks."}
+
+enums:
+  mode:
+    doc: "Fragment equation."
+    values: {LIT: 0, BLEND: 1, SKY: 2, COPY: 3}
+  mix:
+    doc: "How BLEND applies its opacity."
+    values: {SCALE: 0, TO_ONE: 1, TO_HALF: 2, ALPHA_ONLY: 3, SCALE_ALL: 4}
+  blend:
+    doc: "Source and destination factors."
+    values: {NONE: 0, ADD: 1, MUL: 2, MULX2: 3, ALPHA: 4, PREMUL: 5}
+  compare:
+    doc: "Depth test: new OP stored."
+    values: {NEVER: 0, LESS: 1, EQUAL: 2, LEQUAL: 3, GREATER: 4, NOTEQUAL: 5, GEQUAL: 6, ALWAYS: 7}
+  cull:
+    doc: "Dropped winding as seen on the screen (y down)."
+    values: {NONE: 0, CW: 1, CCW: 2}
+  format:
+    doc: "Texture block format."
+    values: {RGBA8: 0, BC1: 1, BC2: 2, BC3: 3}
+  lut:
+    doc: "Loadable tables, 4 banks of 256 entries each; GAMMA has 1 bank."
+    values: {RADIAL: 0, SPOT: 1, FOG: 2, GAMMA: 3}
+
+# 32-bit state words written by SET. count > 1 makes NAME, NAME+1, ...
+state:
+  - {name: VERTEX_BASE,  index: 0,  doc: "Vertex array address, 64-byte units."}
+  - {name: INDEX_BASE,   index: 1,  doc: "Index array address, 64-byte units."}
+  - {name: VERTEX_COUNT, index: 2,  doc: "Vertices in the array, 1 to 65536."}
+  - {name: TILE_POS,     index: 3,  doc: "Screen position of the tile.", fields: {X: [11, 0, "Pixels, multiple of 8"], Y: [27, 16, "Pixels"]}}
+  - {name: TILE_SIZE,    index: 4,  doc: "Size of the tile.", fields: {W: [11, 0, "Pixels, multiple of 8, at most CAPS.WIDTH"], H: [27, 16, "Pixels, multiple of 4, at most CAPS.HEIGHT"]}}
+  - {name: SCISSOR_MIN,  index: 5,  doc: "First pixel drawn, screen position.", fields: {X: [11, 0, ""], Y: [27, 16, ""]}}
+  - {name: SCISSOR_MAX,  index: 6,  doc: "First pixel no longer drawn.", fields: {X: [11, 0, ""], Y: [27, 16, ""]}}
+  - {name: VIEWPORT,     index: 8,  count: 4, type: float, doc: "Scale x, offset x, scale y, offset y: pixel = offset + scale * ndc."}
+  - {name: OFFSET_UNITS, index: 12, type: float, doc: "Depth added to every fragment, in depth units (1.0 is the far plane)."}
+  - {name: OFFSET_SLOPE, index: 13, type: float, doc: "Depth added per unit of the larger depth slope."}
+  - {name: CLEAR_COLOR,  index: 14, doc: "RGBA8, red in bits 7..0."}
+  - {name: CLEAR_DEPTH,  index: 15, doc: "24-bit depth."}
+  - {name: MATRIX_CLIP,  index: 16, count: 16, type: float, doc: "Object to clip space, rows."}
+  - {name: MATRIX_LIGHT, index: 32, count: 12, type: float, doc: "Object space to light space (light at 0, radius 1), 3 rows. SKY: texture coordinate to cube direction."}
+  - {name: MATRIX_NORMAL, index: 44, count: 9, type: float, doc: "Object to light space for normals, 3 rows of 3."}
+  - {name: FOG_ROW,      index: 56, count: 4, type: float, doc: "Object position to fog coordinate: 0 at the start, 1 at the end of the fog."}
+  - {name: MATRIX_UV,    index: 60, count: 8, type: float, doc: "Texture coordinate (u, v, w, 1) to (u, v), 2 rows."}
+  - name: RASTER
+    index: 68
+    doc: "Per-pixel tests and writes."
+    fields:
+      CULL: [1, 0, "See cull"]
+      DEPTH_TEST: [2, 2, "Compare with the depth buffer"]
+      DEPTH_WRITE: [3, 3, "Store the depth of drawn pixels. Needs DEPTH_TEST"]
+      COMPARE: [6, 4, "See compare"]
+      BLEND: [10, 8, "See blend"]
+      COLOR_MASK: [15, 12, "Write red, green, blue, alpha (bit 12 is red)"]
+      OFFSET: [16, 16, "Apply OFFSET_UNITS and OFFSET_SLOPE"]
+  - name: SHADE
+    index: 69
+    doc: "Fragment equation and its options."
+    fields:
+      MODE: [1, 0, "See mode"]
+      MIX: [4, 2, "See mix"]
+      TEX0: [5, 5, "Sample texture 0"]
+      TEX1: [6, 6, "Sample texture 1"]
+      VERTEX_COLOR: [7, 7, "Multiply with the vertex color"]
+      LIGHT: [8, 8, "Add the light"]
+      SPOT: [9, 9, "The light has a cone"]
+      FOG: [10, 10, "Apply fog"]
+      GAMMA: [11, 11, "Send the result through the GAMMA table"]
+      DITHER: [12, 12, "Drop pixels by COVERAGE"]
+      KILL_TEX0: [13, 13, "Drop when alpha of texture 0 is below 1/2"]
+      KILL_TEX1: [14, 14, "Drop when alpha of texture 1 is below 1/2"]
+      KILL_ALPHA: [15, 15, "Drop when the final alpha is below 1/100"]
+      EMISSION: [16, 16, "Add texture 1 times EMISSION"]
+      OPAQUE: [17, 17, "Output alpha 1"]
+      RADIAL_BANK: [21, 20, "Bank of the RADIAL table"]
+      SPOT_BANK: [23, 22, "Bank of the SPOT table"]
+      FOG_BANK: [25, 24, "Bank of the FOG table"]
+  - {name: COLOR,     index: 70, count: 2, doc: "Constant color factor, u3.12.", fields: {LOW: [14, 0, "Red, then blue"], HIGH: [30, 16, "Green, then alpha"]}}
+  - {name: AMBIENT,   index: 72, count: 2, doc: "Ambient light, u4.12.", fields: {LOW: [15, 0, "Red, then blue"], HIGH: [31, 16, "Green, then 0"]}}
+  - {name: LIGHT,     index: 74, count: 2, doc: "Light color, u4.12.", fields: {LOW: [15, 0, "Red, then blue"], HIGH: [31, 16, "Green, then 0"]}}
+  - {name: SPOT_AXIS, index: 76, count: 3, doc: "Unit vector from the lit surface towards the light along the cone axis, s1.16."}
+  - {name: SPOT_COS,  index: 79, doc: "Cosine of half the cone angle, s1.16."}
+  - {name: SPOT_SCALE, index: 80, doc: "1 / (1 - SPOT_COS), u14.10."}
+  - {name: FOG_COLOR, index: 81, count: 2, doc: "Fog color, u1.12.", fields: {LOW: [12, 0, "Red, then blue"], HIGH: [28, 16, "Green, then 0"]}}
+  - {name: EMISSION,  index: 83, doc: "Factor of texture 1, u4.12."}
+  - {name: OPACITY,   index: 84, doc: "Opacity of BLEND, u1.12."}
+  - {name: COVERAGE,  index: 85, doc: "Part of the pixels kept by DITHER, u0.24."}
+  - {name: TEX0_BASE, index: 88, doc: "Address of texture 0, 64-byte units."}
+  - name: TEX0_SIZE
+    index: 89
+    doc: "Dimensions of texture 0."
+    fields: {W: [11, 0, "Width - 1"], H: [23, 12, "Height - 1"], LEVELS: [27, 24, "Mip levels - 1"]}
+  - name: TEX0_MODE
+    index: 90
+    doc: "Format and addressing of texture 0."
+    fields:
+      FORMAT: [1, 0, "See format"]
+      CLAMP_U: [2, 2, "Clamp to edge instead of repeat"]
+      CLAMP_V: [3, 3, "Clamp to edge instead of repeat"]
+      NEAREST: [4, 4, "No bilinear filter"]
+      CUBE: [5, 5, "Six faces, SKY only"]
+      LOD_BIAS: [13, 8, "Added to the mip level, s2.3"]
+  - {name: TEX0_FACE, index: 91, doc: "Distance between cube faces, 64-byte units."}
+  - {name: TEX0_LEVEL, index: 92, count: 12, doc: "Offset of each mip level from the base, 64-byte units, 24 bits."}
+  - {name: TEX1_BASE, index: 104, doc: "As TEX0_BASE."}
+  - {name: TEX1_SIZE, index: 105, doc: "As TEX0_SIZE."}
+  - {name: TEX1_MODE, index: 106, doc: "As TEX0_MODE, without CUBE."}
+  - {name: TEX1_LEVEL, index: 108, count: 12, doc: "As TEX0_LEVEL."}
+  - {name: COLOR_BASE,   index: 120, doc: "Color address of LOAD and STORE, 64-byte units."}
+  - {name: COLOR_STRIDE, index: 121, doc: "Bytes from one row (LINEAR) or row of blocks to the next, multiple of 64."}
+  - {name: DEPTH_BASE,   index: 122, doc: "Depth address of LOAD and STORE, 64-byte units."}
+  - {name: DEPTH_STRIDE, index: 123, doc: "As COLOR_STRIDE."}
+state_words: 128

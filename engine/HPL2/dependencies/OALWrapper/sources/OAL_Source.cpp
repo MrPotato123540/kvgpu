@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29 (applied by upstream's own build script). See docs/UPSTREAM.md.
 /*
  * Copyright 2007-2010 (C) - Frictional Games
  *
@@ -148,15 +149,33 @@ bool cOAL_Source::IsValidObject()
 
 void cOAL_Source::Lock()
 {
+#if defined(HPL2_VITA)
+	if(mpSourceMutex)
+#else
 	if(mpSourceManager->IsThreadAlive())
+#endif
 		SDL_LockMutex(mpSourceMutex);
 }
 
 void cOAL_Source::Unlock()
 {
-	if ( mpSourceManager->IsThreadAlive() )
+#if defined(HPL2_VITA)
+	if(mpSourceMutex)
+#else
+	if(mpSourceManager->IsThreadAlive())
+#endif
 		SDL_UnlockMutex(mpSourceMutex);
 }
+
+#if defined(HPL2_VITA)
+bool cOAL_Source::TryLock()
+{
+	if(mpSourceMutex == NULL)
+		return true;
+
+	return SDL_TryLockMutex(mpSourceMutex) == 0;
+}
+#endif
 
 //--------------------------------------------------------------------------------
 

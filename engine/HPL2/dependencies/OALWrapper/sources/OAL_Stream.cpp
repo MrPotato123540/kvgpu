@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29 (applied by upstream's own build script). See docs/UPSTREAM.md.
 /*
  * Copyright 2007-2010 (C) - Frictional Games
  *
@@ -21,14 +22,25 @@ unsigned int cOAL_Stream::mlBufferCount = 4;
 
 //-----------------------------------------------------------------------------------
 
-cOAL_Stream::cOAL_Stream() : iOAL_AudioData(eOAL_AudioDataType_Stream, mlBufferCount), mpBoundSource(NULL)
+cOAL_Stream::cOAL_Stream()
+	: iOAL_AudioData(eOAL_AudioDataType_Stream, mlBufferCount),
+	  mpBoundSource(NULL), mfProcessedBuffersTime(0), mpPCMBuffer(NULL),
+	  mvOALBufferIDs(NULL)
 {
 	mpPCMBuffer = (char*)malloc(mlBufferSize*sizeof(char));
 	mvOALBufferIDs = (ALuint*)malloc(mlBufferCount*sizeof(ALuint));
+	if(mpPCMBuffer == NULL || mvOALBufferIDs == NULL)
+	{
+		free(mpPCMBuffer);
+		free(mvOALBufferIDs);
+		mpPCMBuffer = NULL;
+		mvOALBufferIDs = NULL;
+		mbStatus = false;
+		return;
+	}
+
 	for(int i=0;i<(int)mlBufferCount;++i)
 		mvOALBufferIDs[i] = mvBuffers[i]->GetObjectID();
-
-	mfProcessedBuffersTime = 0;
 }
 
 cOAL_Stream::~cOAL_Stream()

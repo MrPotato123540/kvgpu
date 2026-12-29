@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29 (applied by upstream's own build script). See docs/UPSTREAM.md.
 /*
  * Copyright 2007-2010 (C) - Frictional Games
  *
@@ -170,6 +171,120 @@ cOAL_Source* cOAL_SourceManager::GetSource(int alSourceHandle, bool abSkipRefCou
 
 	return pSource;
 }
+
+#if defined(HPL2_VITA)
+cOAL_Source* cOAL_SourceManager::TryLockAvailableSource(
+	unsigned int alPriority, int alNumOfVoices)
+{
+	if(!mbManageVoices)
+		alNumOfVoices = 1;
+
+	// Voice reclamation is still priority based, but never wait behind a source
+	// which the streaming worker owns while reading or decoding its next block.
+	while(mlAvailableVoices < alNumOfVoices)
+	{
+		int lLowestPrioSource = -1;
+		unsigned int lLowestPrio = alPriority;
+		for(int i = 0; i < (int)mvSources.size(); ++i)
+		{
+			cOAL_Source* pCandidate = mvSources[i];
+			if(pCandidate->TryLock() == false)
+				continue;
+
+			const unsigned int lPriority = pCandidate->GetPriority();
+			if(lPriority < lLowestPrio)
+			{
+				lLowestPrio = lPriority;
+				lLowestPrioSource = i;
+			}
+			pCandidate->Unlock();
+		}
+
+		if(lLowestPrioSource == -1)
+			return NULL;
+
+		cOAL_Source* pVictim = mvSources[lLowestPrioSource];
+		if(pVictim->TryLock() == false)
+			return NULL;
+
+		// Revalidate after reacquiring the candidate. A natural stop or another
+		// allocator may have changed the shared voice count and source priority.
+		if(mlAvailableVoices >= alNumOfVoices)
+		{
+			pVictim->Unlock();
+			break;
+		}
+		if(pVictim->GetPriority() >= alPriority)
+		{
+			pVictim->Unlock();
+			return NULL;
+		}
+
+		pVictim->Stop();
+		pVictim->IncRefCount();
+		pVictim->Unlock();
+	}
+
+	if(mlAvailableVoices < alNumOfVoices)
+		return NULL;
+
+	// Keep the winning source locked so the streaming worker cannot claim it
+	// between the availability check and BindData in cOAL_Device.
+	for(int i = 0; i < (int)mvSources.size(); ++i)
+	{
+		cOAL_Source* pCandidate = mvSources[i];
+		if(pCandidate->TryLock() == false)
+			continue;
+		if(pCandidate->GetSourceStatus() == eOAL_SourceStatus_Free)
+			return pCandidate;
+		pCandidate->Unlock();
+	}
+
+	return NULL;
+}
+
+cOAL_Source* cOAL_SourceManager::TryLockSourceForUpdate(int alSourceHandle)
+{
+	const int lHandleId = GetUnpackedSourceId(alSourceHandle);
+	const int lHandleRefCount = GetUnpackedRefCount(alSourceHandle);
+	if(lHandleId < 0 || lHandleId >= (int)mvSources.size())
+		return NULL;
+
+	cOAL_Source* pSource = mvSources[lHandleId];
+	if(pSource->TryLock() == false)
+		return NULL;
+
+	if(lHandleRefCount != (int)pSource->GetRefCount())
+	{
+		pSource->Unlock();
+		return NULL;
+	}
+	return pSource;
+}
+
+bool cOAL_SourceManager::TryGetSourcePlayingState(int alSourceHandle,
+	bool& abPlaying)
+{
+	abPlaying = false;
+
+	const int lHandleId = GetUnpackedSourceId(alSourceHandle);
+	const int lHandleRefCount = GetUnpackedRefCount(alSourceHandle);
+	if(lHandleId < 0 || lHandleId >= (int)mvSources.size())
+		return true;
+
+	cOAL_Source* pSource = mvSources[lHandleId];
+	if(pSource->TryLock() == false)
+		return false;
+
+	if(lHandleRefCount == (int)pSource->GetRefCount())
+	{
+		const eOAL_SourceStatus eStatus = pSource->GetSourceStatus();
+		abPlaying = eStatus != eOAL_SourceStatus_Free;
+	}
+	pSource->Unlock();
+	return true;
+}
+#endif
 
 //-----------------------------------------------------------------------------------
 

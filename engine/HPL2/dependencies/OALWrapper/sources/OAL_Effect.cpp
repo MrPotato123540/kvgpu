@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29 (applied by upstream's own build script). See docs/UPSTREAM.md.
 /*
  * Copyright 2007-2010 (C) - Frictional Games
  *
@@ -28,7 +29,7 @@ bool cOAL_Effect::CreateLowLevelID()
 	FUNC_USES_AL;
 
 	
-	RUN_AL_FUNC(alGenEffects ( 1, &mlEffectId );)
+	RUN_AL_FUNC(gpOALGenEffects ( 1, &mlEffectId );)
 	
 	return (!AL_ERROR_OCCURED && (IsValidObject()));
 }
@@ -42,7 +43,7 @@ bool cOAL_Effect::DestroyLowLevelID()
 	bool bSuccess = true;
 	if ( IsValidObject() )
 	{
-		RUN_AL_FUNC(alDeleteEffects( 1, &mlEffectId ));
+		RUN_AL_FUNC(gpOALDeleteEffects( 1, &mlEffectId ));
 		
 		bSuccess = bSuccess && !AL_ERROR_OCCURED;
 	}
@@ -54,7 +55,7 @@ bool cOAL_Effect::IsValidObject()
 	DEF_FUNC_NAME("cOAL_Effect::IsValidObject()");
 	FUNC_USES_AL;
 
-	return (alIsEffect(mlEffectId) == AL_TRUE);
+	return (gpOALIsEffect(mlEffectId) == AL_TRUE);
 }
 
 

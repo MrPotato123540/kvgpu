@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29 (applied by upstream's own build script). See docs/UPSTREAM.md.
 /*
  * Copyright 2007-2010 (C) - Frictional Games
  *
@@ -51,14 +52,14 @@ public:
 
 		if ( !abForceEFXReverb )
 		{
-			RUN_AL_FUNC( alEffecti(mlEffectId, AL_EFFECT_TYPE, AL_EFFECT_EAXREVERB) );
+			RUN_AL_FUNC( gpOALEffecti(mlEffectId, AL_EFFECT_TYPE, AL_EFFECT_EAXREVERB) );
 			mbEAXReverb = !AL_ERROR_OCCURED;
 			mbStatus = !AL_ERROR_OCCURED;
 		}
 
 		if ( abForceEFXReverb || !mbEAXReverb )
 		{
-			RUN_AL_FUNC ( alEffecti ( mlEffectId, AL_EFFECT_TYPE, AL_EFFECT_REVERB) );
+			RUN_AL_FUNC ( gpOALEffecti ( mlEffectId, AL_EFFECT_TYPE, AL_EFFECT_REVERB) );
 			mbStatus = !AL_ERROR_OCCURED;		
 		}
 	}

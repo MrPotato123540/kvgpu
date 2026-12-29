@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2026-12-29 (applied by upstream's own build script). See docs/UPSTREAM.md.
 /*
  * Copyright 2007-2010 (C) - Frictional Games
  *
@@ -54,20 +55,134 @@ wstring GetExtensionW(const wstring& asFilename)
 
 string WString2String(const wstring& asWString)
 {
-		string sTemp;
-		size_t needed = wcstombs(NULL,&asWString[0],asWString.length());
-		sTemp.resize(needed);
-		wcstombs(&sTemp[0],&asWString[0],asWString.length());
-		return sTemp;
+#if defined(HPL2_VITA) || defined(__vita__)
+	string sTemp;
+	sTemp.reserve(asWString.size());
+	for(size_t i = 0; i < asWString.size(); ++i)
+	{
+		unsigned int lCodePoint = static_cast<unsigned int>(asWString[i]);
+		if(lCodePoint > 0x10ffff ||
+		   (lCodePoint >= 0xd800 && lCodePoint <= 0xdfff))
+			lCodePoint = 0xfffd;
+
+		if(lCodePoint <= 0x7f)
+		{
+			sTemp.push_back(static_cast<char>(lCodePoint));
+		}
+		else if(lCodePoint <= 0x7ff)
+		{
+			sTemp.push_back(static_cast<char>(0xc0 | (lCodePoint >> 6)));
+			sTemp.push_back(static_cast<char>(0x80 | (lCodePoint & 0x3f)));
+		}
+		else if(lCodePoint <= 0xffff)
+		{
+			sTemp.push_back(static_cast<char>(0xe0 | (lCodePoint >> 12)));
+			sTemp.push_back(static_cast<char>(0x80 | ((lCodePoint >> 6) & 0x3f)));
+			sTemp.push_back(static_cast<char>(0x80 | (lCodePoint & 0x3f)));
+		}
+		else
+		{
+			sTemp.push_back(static_cast<char>(0xf0 | (lCodePoint >> 18)));
+			sTemp.push_back(static_cast<char>(0x80 | ((lCodePoint >> 12) & 0x3f)));
+			sTemp.push_back(static_cast<char>(0x80 | ((lCodePoint >> 6) & 0x3f)));
+			sTemp.push_back(static_cast<char>(0x80 | (lCodePoint & 0x3f)));
+		}
+	}
+	return sTemp;
+#else
+	string sTemp;
+	size_t needed = wcstombs(NULL,&asWString[0],asWString.length());
+	sTemp.resize(needed);
+	wcstombs(&sTemp[0],&asWString[0],asWString.length());
+	return sTemp;
+#endif
 }
 
 wstring String2WString(const string& asString)
 {
-		wstring wsTemp;
-		size_t needed = mbstowcs(NULL,&asString[0],asString.length());
-		wsTemp.resize(needed);
-		mbstowcs(&wsTemp[0],&asString[0],asString.length());
-		return wsTemp;
+#if defined(HPL2_VITA) || defined(__vita__)
+	wstring wsTemp;
+	wsTemp.reserve(asString.size());
+	const unsigned char* pBytes =
+		reinterpret_cast<const unsigned char*>(asString.data());
+	const size_t lSize = asString.size();
+	size_t lPos = 0;
+	while(lPos < lSize)
+	{
+		const unsigned char lLead = pBytes[lPos];
+		unsigned int lCodePoint = 0;
+		size_t lLength = 0;
+		unsigned int lMinimum = 0;
+
+		if(lLead <= 0x7f)
+		{
+			lCodePoint = lLead;
+			lLength = 1;
+		}
+		else if(lLead >= 0xc0 && lLead <= 0xdf)
+		{
+			lCodePoint = lLead & 0x1f;
+			lLength = 2;
+			lMinimum = 0x80;
+		}
+		else if(lLead >= 0xe0 && lLead <= 0xef)
+		{
+			lCodePoint = lLead & 0x0f;
+			lLength = 3;
+			lMinimum = 0x800;
+		}
+		else if(lLead >= 0xf0 && lLead <= 0xf7)
+		{
+			lCodePoint = lLead & 0x07;
+			lLength = 4;
+			lMinimum = 0x10000;
+		}
+		else
+		{
+			wsTemp.push_back(static_cast<wchar_t>(0xfffd));
+			++lPos;
+			continue;
+		}
+
+		if(lPos + lLength > lSize)
+		{
+			wsTemp.push_back(static_cast<wchar_t>(0xfffd));
+			++lPos;
+			continue;
+		}
+
+		bool bValid = true;
+		for(size_t i = 1; i < lLength; ++i)
+		{
+			if((pBytes[lPos + i] & 0xc0) != 0x80)
+			{
+				bValid = false;
+				break;
+			}
+			lCodePoint = (lCodePoint << 6) | (pBytes[lPos + i] & 0x3f);
+		}
+
+		if(!bValid)
+		{
+			wsTemp.push_back(static_cast<wchar_t>(0xfffd));
+			++lPos;
+			continue;
+		}
+
+		if(lCodePoint < lMinimum || lCodePoint > 0x10ffff ||
+		   (lCodePoint >= 0xd800 && lCodePoint <= 0xdfff))
+			lCodePoint = 0xfffd;
+		wsTemp.push_back(static_cast<wchar_t>(lCodePoint));
+		lPos += lLength;
+	}
+	return wsTemp;
+#else
+	wstring wsTemp;
+	size_t needed = mbstowcs(NULL,&asString[0],asString.length());
+	wsTemp.resize(needed);
+	mbstowcs(&wsTemp[0],&asString[0],asString.length());
+	return wsTemp;
+#endif
 }
 
 ///////////////////////////////////////////////////////////

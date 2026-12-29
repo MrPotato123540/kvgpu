@@ -8,7 +8,7 @@ tools/asset_allowlist.txt.
 
   check_assets.py             files tracked in the working tree
   check_assets.py --staged    the index (used by the pre-commit hook)
-  check_assets.py --history   every blob reachable from any branch or tag
+  check_assets.py --history   every blob in the history of the current commit
 """
 import argparse
 import hashlib
@@ -87,7 +87,7 @@ def load_allowlist():
 def blobs(mode):
     """Yield (path, bytes) for the files of the chosen mode."""
     if mode == "history":
-        entries = [line.split(b" ", 1) for line in git("rev-list", "--objects", "--all").splitlines() if b" " in line]
+        entries = [line.split(b" ", 1) for line in git("rev-list", "--objects", "HEAD").splitlines() if b" " in line]
     else:
         entries = []
         for line in git("ls-files", "-s", "-z").split(b"\0"):

@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
       - run: python3 tools/check_assets.py
       - run: python3 tools/check_assets.py --history
@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: shellcheck $(git ls-files 'tools/*.sh') .githooks/pre-commit
       - run: python3 -m compileall -q tools
       - name: No attribution lines or personal mail addresses outside engine/

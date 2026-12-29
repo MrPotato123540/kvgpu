@@ -13,4 +13,3 @@ obj_dir/
 *.xpr
 .Xil/
 .ccache/
-__pycache__/

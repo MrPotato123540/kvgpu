@@ -60,7 +60,7 @@ namespace hpl {
 	//-----------------------------------------------------------------------
 
 	cLowLevelGraphicsKvGpu::cLowLevelGraphicsKvGpu(iKvGpuDevice* apDevice)
-		: mpDevice(apDevice), mpWindow(NULL), mbInitialized(false),
+		: mpDevice(apDevice), mpWindow(NULL), mbHasDesktop(false), mbInitialized(false),
 		  mbFullscreen(false), mfGammaCorrection(1.0f), mvScreenSize(1280, 720),
 		  mvScreenSizeFloat(1280, 720), mfClearDepth(1.0f),
 		  mpCurrentFrameBuffer(NULL), mvFrameBufferPos(0),
@@ -104,6 +104,7 @@ namespace hpl {
 	{
 		(void)alDisplay; (void)alBpp; (void)alMultisampling;
 		(void)aGpuProgramFormat; (void)avWindowPos;
+		if(mpDevice == NULL) return false;
 		if(alWidth > 0 && alHeight > 0) mvScreenSize = cVector2l(alWidth, alHeight);
 		mvScreenSizeFloat = cVector2f((float)mvScreenSize.x, (float)mvScreenSize.y);
 		mvFrameBufferSize = mvScreenSize;
@@ -115,6 +116,9 @@ namespace hpl {
 		if(mpWindow == NULL)
 			Log("[kvgpu] No SDL window (%s); running without one.\n", SDL_GetError());
 
+		const char* pDriver = SDL_GetCurrentVideoDriver();
+		mbHasDesktop = mpWindow && pDriver && (strcmp(pDriver, "x11") == 0 || strcmp(pDriver, "wayland") == 0) &&
+			strcmp(mpDevice->GetName(), "null") != 0;
 		mbInitialized = mpDevice->Init(static_cast<uint32_t>(mvScreenSize.x),
 			static_cast<uint32_t>(mvScreenSize.y));
 		Log("[kvgpu] Device '%s', display %dx%d: %s\n", mpDevice->GetName(),
@@ -168,8 +172,10 @@ namespace hpl {
 	void cLowLevelGraphicsKvGpu::SetWindowCaption(const tString& asName)
 	{ if(mpWindow) SDL_SetWindowTitle(mpWindow, asName.c_str()); }
 	// Without a window system there is nothing to lose focus to.
-	bool cLowLevelGraphicsKvGpu::GetWindowMouseFocus() { return true; }
-	bool cLowLevelGraphicsKvGpu::GetWindowInputFocus() { return true; }
+	bool cLowLevelGraphicsKvGpu::GetWindowMouseFocus()
+	{ return !mbHasDesktop || (SDL_GetWindowFlags(mpWindow) & SDL_WINDOW_MOUSE_FOCUS); }
+	bool cLowLevelGraphicsKvGpu::GetWindowInputFocus()
+	{ return !mbHasDesktop || (SDL_GetWindowFlags(mpWindow) & SDL_WINDOW_INPUT_FOCUS); }
 	bool cLowLevelGraphicsKvGpu::GetWindowIsVisible() { return true; }
 	int cLowLevelGraphicsKvGpu::GetMultisampling() { return 0; }
 	cVector2f cLowLevelGraphicsKvGpu::GetScreenSizeFloat() { return mvScreenSizeFloat; }
@@ -288,10 +294,56 @@ namespace hpl {
 		cPerfScope perfScope(ePerfZone_Backend);
 		if(mpCurrentFrameBuffer) SetCurrentFrameBuffer(NULL);
 		mpDevice->Present();
+		ShowInWindow();
+		DumpFrame();
 		WriteStats();
 		mLastStats = mStats;
 		mStats.Reset();
 		++mlFrame;
+	}
+
+	// The board shows pictures through its display controller. On a PC with a
+	// desktop, where a software model draws, they are copied to the window.
+	void cLowLevelGraphicsKvGpu::ShowInWindow()
+	{
+		if(!mbHasDesktop) return;
+		SDL_Surface* pWindow = SDL_GetWindowSurface(mpWindow);
+		if(pWindow == NULL) return;
+		mvWindowPixels.resize(static_cast<size_t>(mvScreenSize.x) * mvScreenSize.y * 4);
+		if(!mpDevice->ReadPresented(&mvWindowPixels[0], cKvGpuRect(0, 0, mvScreenSize.x, mvScreenSize.y))) return;
+		SDL_Surface* pPicture = SDL_CreateRGBSurfaceFrom(&mvWindowPixels[0], mvScreenSize.x, mvScreenSize.y, 32,
+			mvScreenSize.x * 4, 0x000000ffu, 0x0000ff00u, 0x00ff0000u, 0);
+		if(pPicture == NULL) return;
+		SDL_BlitScaled(pPicture, NULL, pWindow, NULL);
+		SDL_FreeSurface(pPicture);
+		SDL_UpdateWindowSurface(mpWindow);
+	}
+
+	// KVGPU_DUMP="DIRECTORY EVERY": writes every nth picture as a PPM file, on a
+	// compare device one per part into DIRECTORY/PART.
+	void cLowLevelGraphicsKvGpu::DumpFrame()
+	{
+		static const char* pSetting = getenv("KVGPU_DUMP");
+		if(pSetting == NULL || *pSetting == 0) return;
+		const tString sSetting(pSetting);
+		const size_t lSpace = sSetting.find(' ');
+		const unsigned long long lEvery = lSpace == tString::npos ? 1 : strtoull(pSetting + lSpace, NULL, 10);
+		if(lEvery == 0 || mlFrame % lEvery != 0) return;
+		std::vector<unsigned char> vPixels(static_cast<size_t>(mvScreenSize.x) * mvScreenSize.y * 4);
+		char sName[32];
+		snprintf(sName, sizeof(sName), "/%05llu.ppm", (unsigned long long)mlFrame);
+		for(size_t lPart = 0; lPart == 0 || mpDevice->GetPart(lPart) != NULL; ++lPart)
+		{
+			iKvGpuDevice* pPart = mpDevice->GetPart(lPart);
+			iKvGpuDevice* pDevice = pPart ? pPart : mpDevice;
+			if(!pDevice->ReadPresented(&vPixels[0], cKvGpuRect(0, 0, mvScreenSize.x, mvScreenSize.y))) return;
+			const tString sPath = sSetting.substr(0, lSpace) + (pPart ? tString("/") + pPart->GetName() : tString()) + sName;
+			FILE* pFile = fopen(sPath.c_str(), "wb");
+			if(pFile == NULL) return;
+			fprintf(pFile, "P6 %d %d 255\n", mvScreenSize.x, mvScreenSize.y);
+			for(size_t i = 0; i < vPixels.size(); i += 4) fwrite(&vPixels[i], 1, 3, pFile);
+			fclose(pFile);
+		}
 	}
 
 	void cLowLevelGraphicsKvGpu::WriteStats()

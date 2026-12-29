@@ -127,6 +127,12 @@ namespace hpl {
 		const tKvGpuUniformVec* mpUniforms;
 	};
 
+	// Work of the GPU since the last call.
+	struct cKvGpuCounters
+	{
+		uint64_t mlVertices, mlTrianglesIn, mlTrianglesDrawn, mlFragments, mlShaded, mlWritten, mlTexels, mlCommandWords;
+	};
+
 	// Everything below the engine's abstract graphics classes. Implementations:
 	// the null device (counts only) and the kvgpu device (libkvgpu).
 	class iKvGpuDevice
@@ -160,6 +166,13 @@ namespace hpl {
 			const cKvGpuRect& aSource) = 0;
 		virtual void Present() = 0;
 		virtual void WaitIdle() = 0;
+		// Finishes all work first. False: this device does not count.
+		virtual bool TakeCounters(cKvGpuCounters&) { return false; }
+		// Part of the current target, for looking into differences. False: the
+		// target is the display or smaller.
+		virtual bool ReadTarget(unsigned char*, const cKvGpuRect&) { return false; }
+		// The parts of a compare device, NULL after the last one.
+		virtual iKvGpuDevice* GetPart(size_t) { return NULL; }
 	};
 
 	// Counts what reaches the device. Written as one CSV row per frame when
@@ -181,5 +194,22 @@ namespace hpl {
 	const char* KvGpuFrameStatsCsvHeader();
 	void KvGpuWriteFrameStatsCsv(FILE* apFile, const cKvGpuFrameStats& aStats);
 	iKvGpuDevice* CreateKvGpuNullDevice();
+	// "null", "gl" (reference, only in test builds) or a libkvgpu backend.
+	// "A+B": both, see below.
+	iKvGpuDevice* CreateKvGpuDevice(const char* apName);
+	// Passes everything on to apDevice, which it owns, and writes statistics
+	// about the drawing work to a JSON file. The file holds numbers only: no
+	// names, no pictures, nothing that could come from the game's content.
+	iKvGpuDevice* CreateKvGpuReportDevice(iKvGpuDevice* apDevice, const char* apPath);
+	// Draws everything on all the given devices, which it owns, and shows the
+	// first. One run of the game then gives pictures that can be compared: two
+	// runs are not drawn in exactly the same order, because the engine sorts by
+	// addresses in places. KVGPU_TRACE="FIRST LAST" compares the scene after
+	// every draw of these frames and logs the first draw of a frame after which
+	// more than 200 pixels differ by more than 8.
+	iKvGpuDevice* CreateKvGpuCompareDevice(const std::vector<iKvGpuDevice*>& avDevices);
+#if defined(HPL2_KVGPU_GL_REFERENCE)
+	iKvGpuDevice* CreateKvGpuGlReferenceDevice();
+#endif
 }
 #endif // HPL_KVGPU_DEVICE_H

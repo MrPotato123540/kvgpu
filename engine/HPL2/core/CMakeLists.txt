@@ -239,6 +239,7 @@ ENDIF()
 IF(HPL2_ENABLE_KVGPU)
     SET(HPL2_KVGPU_SCENE_WIDTH 640 CACHE STRING "Internal 3D scene width")
     SET(HPL2_KVGPU_SCENE_HEIGHT 360 CACHE STRING "Internal 3D scene height")
+    OPTION(HPL2_KVGPU_GL_REFERENCE "Test builds: also draw with the original shaders on OpenGL" OFF)
 ENDIF()
 
 IF(HPL2_ENABLE_KVGPU)
@@ -569,11 +570,17 @@ ELSEIF(LINUX)
         LIST(APPEND impl_sources
             sources/impl/InputScript.cpp
             sources/impl/KvGpuDevice.cpp
+            sources/impl/KvGpuLibraryDevice.cpp
+            sources/impl/KvGpuReportDevice.cpp
+            sources/impl/KvGpuCompareDevice.cpp
             sources/impl/LowLevelGraphicsKvGpu.cpp
             sources/impl/ResourcesKvGpu.cpp
             sources/impl/VertexBufferKvGpu.cpp
             sources/impl/VitaGxmForwardShaderSources.cpp
         )
+        IF(HPL2_KVGPU_GL_REFERENCE)
+            LIST(APPEND impl_sources sources/impl/KvGpuGlReferenceDevice.cpp)
+        ENDIF()
     ENDIF()
     IF(HPL2_LOW_SPEC_ENABLED)
         LIST(APPEND impl_sources sources/impl/VitaDdsMipReader.cpp)
@@ -897,6 +904,12 @@ ELSEIF(HPL2_ENABLE_KVGPU)
     TARGET_COMPILE_DEFINITIONS(HPL2 PUBLIC
         HPL2_VITA_FORWARD_SCENE_WIDTH=${HPL2_KVGPU_SCENE_WIDTH}
         HPL2_VITA_FORWARD_SCENE_HEIGHT=${HPL2_KVGPU_SCENE_HEIGHT})
+    ADD_SUBDIRECTORY(${CMAKE_CURRENT_SOURCE_DIR}/../../.. ${CMAKE_BINARY_DIR}/kvgpu)
+    TARGET_LINK_LIBRARIES(HPL2 kvgpu)
+    IF(HPL2_KVGPU_GL_REFERENCE)
+        TARGET_COMPILE_DEFINITIONS(HPL2 PRIVATE HPL2_KVGPU_GL_REFERENCE=1)
+        TARGET_LINK_LIBRARIES(HPL2 EGL GL)
+    ENDIF()
 ENDIF()
 
 IF(HPL2_BUILD_LEGACY_DEPENDENCIES)

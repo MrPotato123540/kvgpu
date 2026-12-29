@@ -31,7 +31,7 @@ module tb_rop
   pixel_t p, z;
   shaded_t s, sh;
   logic [2:0][42:0] pe, ze;
-  logic walking, busy, written;
+  logic walking, written;
   logic c_re, zd_re, rd_re;
   logic [15:0] c_ra, c_wa, zd_ra, zd_wa, rd_ra, rd_wa;
   logic [15:0] c_we;
@@ -45,7 +45,8 @@ module tb_rop
   kv_raster r (.clk, .rst, .tri_valid, .tri_ready, .edges, .tri_slot, .out_valid(pv), .out_ready(pr && room < 5'd10), .out(p),
     .out_e(pe), .walking);
   kv_ztest zt (.clk, .rst, .test(raster.depth_test && !late), .write(raster.depth_write), .compare(raster.compare), .dither, .coverage,
-    .tile_x, .tile_y, .in_valid(pv && room < 5'd10), .in_ready(pr), .in(p), .in_e(pe), .out_valid(zv), .out(z), .out_e(ze), .busy,
+    .tile_x, .tile_y, .in_valid(pv && room < 5'd10), .in_ready(pr), .in(p), .in_e(pe), .out_valid(zv), .out(z), .out_e(ze), 
+    .dropped(gone),
     .depth_re(zd_re), .depth_raddr(zd_ra), .depth_rdata(d_rd), .depth_we(zd_we), .depth_waddr(zd_wa), .depth_wdata(zd_wd));
   logic [31:0] h;
   assign h = {15'b0, z.x, z.y[6:0]} * 32'd2654435761 + {24'b0, seed[z.slot]} * 32'd40503;
@@ -56,11 +57,7 @@ module tb_rop
   always_ff @(posedge clk)
     if (rst) room <= '0;
     else room <= room + 5'(pv && pr && room < 5'd10) - 5'(sv && sr && !stall) - 5'(gone);
-  // Pixels dropped by the depth test give their place back.
-  logic gone, in_flight;
-  kv_valid #(.N(FB_LAT + 1)) g (.clk, .rst, .d(pv && pr && room < 5'd10), .q(in_flight));
-  assign gone = in_flight && !zv;
-
+  logic gone;
   kv_rop o (.clk, .rst, .test(raster.depth_test && late), .write(raster.depth_write), .compare(raster.compare),
     .blend(blend_e'(raster.blend)), .color_mask(raster.color_mask), .in_valid(sv && !stall), .in_ready(sr), .in(s), .free, .written,
     .color_re(c_re), .color_raddr(c_ra), .color_rdata(c_rd), .color_we(c_we), .color_waddr(c_wa), .color_wdata(c_wd),
@@ -73,5 +70,5 @@ module tb_rop
   assign color_out = c_rd;
   assign depth_out = d_rd;
   logic unused;
-  assign unused = &{walking, busy, written, ze, raster};
+  assign unused = &{walking, written, ze, raster};
 endmodule

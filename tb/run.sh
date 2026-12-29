@@ -24,10 +24,11 @@ for name in "${names[@]}"; do
     echo "lint: clean"
     continue
   fi
+  extra=(); [[ $name == pixel || $name == top ]] && extra=("$root/model/refgpu.cpp" "$root"/libkvgpu/{kvgpu,effects,backend_model}.cpp "$root/libkvgpu/tests/scenes.cpp")
   mkdir -p "$build/$name"
   verilator --cc --exe --build -j 0 -O3 -Wall -y rtl -y tb rtl/lint.vlt tb/lint.vlt "${packages[@]}" "tb/tb_$name.sv" \
-    --top-module "tb_$name" --Mdir "$build/$name" -CFLAGS "-O2 -std=c++17 -I$root" \
-    "$root/tb/tb_$name.cpp" "$root/model/gpu.cpp" "$root/model/kvmodel.cpp" > "$build-$name.log" 2>&1 ||
+    --top-module "tb_$name" --Mdir "$build/$name" -CFLAGS "-O2 -std=c++17 -I$root -I$root/libkvgpu -I$root/spec/gen" \
+    "$root/tb/tb_$name.cpp" "$root/model/gpu.cpp" "$root/model/kvmodel.cpp" ${extra[@]+"${extra[@]}"} > "$build-$name.log" 2>&1 ||
     { grep -A5 -E '%|error' "$build-$name.log" >&2; exit 1; }
   "$build/$name/Vtb_$name" ${options[@]+"${options[@]}"}
 done

@@ -80,6 +80,17 @@ bool shade(const State& state, const Triangle& t, const Fragment& f, const Texel
 bool depth_passes(int compare, uint32_t z, uint32_t stored);
 uint32_t blend(int mode, uint32_t source, uint32_t destination);
 
+// Lets a test bench see what the fixed function geometry produced.
+class DrawObserver
+{
+public:
+	virtual ~DrawObserver() {}
+	virtual void begin(Gpu& gpu, Memory& memory) = 0; // tile memory and state before the draw
+	virtual void triangle(const Triangle& t) = 0;
+	virtual void end(Gpu& gpu) = 0;                   // tile memory after it
+};
+extern DrawObserver* draw_observer;
+
 #ifdef KVGPU_PRECISION_STUDY
 enum { kCutWeight, kCutFine, kCutCoarse, kCutLight, kCutColor, kPrecisionPoints };
 extern int precision_drop[kPrecisionPoints];

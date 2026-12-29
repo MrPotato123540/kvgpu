@@ -21,7 +21,7 @@ module kv_ztest
   output logic             out_valid,  // the caller must have room
   output pixel_t           out,
   output logic [2:0][42:0] out_e,
-  output logic             busy,
+  output logic             dropped,    // the pixel that could come out now did not
   output logic             depth_re,
   output logic [15:0]      depth_raddr,
   input  logic [95:0]      depth_rdata,
@@ -75,11 +75,12 @@ module kv_ztest
     depth_wdata <= {4{p.z}};
     if (rst) begin
       out_valid <= 1'b0;
+      dropped <= 1'b0;
       depth_we <= '0;
     end else begin
       out_valid <= v && (p.last || (pass && !drop));
+      dropped <= v && !p.last && (!pass || drop);
       depth_we <= v && !p.last && test && write && pass && !drop ? 4'b1 << place_q[1:0] : '0;
     end
   end
-  kv_busy #(.N(FB_LAT + 1)) b (.clk, .rst, .d(take), .busy);
 endmodule

@@ -6,6 +6,8 @@
 
 namespace kv {
 
+DrawObserver* draw_observer = nullptr;
+
 #ifdef KVGPU_PRECISION_STUDY
 int precision_drop[kPrecisionPoints]; // low bits cut off at each point
 #define KV_CUT(point, v) (((v) >> precision_drop[point]) << precision_drop[point])
@@ -742,6 +744,7 @@ private:
 		if(count && !memory.read(state.address(KVGPU_ST_INDEX_BASE), &indices[0], count * 2u))
 		{ fail(KVGPU_ERR_BUS, state.w[KVGPU_ST_INDEX_BASE]); return; }
 		std::unordered_map<uint16_t, Vertex> cache;
+		if(draw_observer) draw_observer->begin(*this, memory);
 		std::vector<Pixel> pixels;
 		for(uint32_t i = 0; i < count && error() == 0; i += 3)
 		{
@@ -768,11 +771,13 @@ private:
 				Triangle t;
 				if(!setup_triangle(state, project(state, polygon[0]), project(state, polygon[k - 1]), project(state, polygon[k]), t)) continue;
 				++counters.triangles_setup;
+				if(draw_observer) draw_observer->triangle(t);
 				pixels.clear();
 				rasterize(t, pixels);
 				for(const Pixel& p : pixels) draw_pixel(t, p);
 			}
 		}
+		if(draw_observer) draw_observer->end(*this);
 	}
 };
 

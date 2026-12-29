@@ -273,19 +273,19 @@ Her modül için ortak kabul koşulları:
 
 Yazım kuralları: tek saat, senkron reset, Xilinx'e özel hücre yok, DSP ve URAM çıkarımla (inference). Yorumlar `/*verilator` ile başlamasın, Verilator bunu komut sanar.
 
-- [ ] **F4.1 `kv_axi`.** AXI4 okuma ve yazma yöneticileri, hakemler. 128 bit veri, 40 bit adres, 4 KB sınırı. 40 bit gerekli, çünkü 4 GB belleğin üst yarısı `0x8_0000_0000` adresinden başlıyor.
-- [ ] **F4.2 `kv_csr` ve `kv_cmd`.** AXI4-Lite yazmaçlar, kesme, komut halkası (ring buffer), fence, zaman aşımı, yumuşak reset. Bozuk komut hata kodu üretmeli, GPU'yu kilitlememeli.
-- [ ] **F4.3 `kv_fbmem`.** URAM kare belleği: temizleme, DDR4'ten yükleme, DDR4'e yazma. En çok 60 URAM.
-- [ ] **F4.4 `kv_raster`.** Kenar denklemleri, top-left kuralı, quad üretimi, scissor. Komşu üçgenlerde boş veya iki kez çizilen piksel olmamalı (1 milyon rastgele üçgen).
-- [ ] **F4.5 `kv_zrop`.** Erken ve geç derinlik testi, 6 karıştırma kipi, renk maskesi. Boru hattındaki aynı quad'a art arda yazma durumunu koru.
-- [ ] **Ara hedef A.** CPU'da dönüştürülmüş köşelerle düz renkli sahne, uçtan uca simülasyonda modelle aynı.
-- [ ] **F4.6 `kv_interp`.** Perspektif düzeltmeli ara değerleme.
-- [ ] **F4.7 `kv_tex`.** Mip seçimi, adresleme, önbellek, BC1/2/3 çözücü, RGBA8, bilinear, cube map yüzü seçimi.
-- [ ] **F4.8 `kv_frag`.** Kip A, B, C, D ve E, yüklenebilir eğri tabloları.
-- [ ] **Ara hedef B.** Bütün test sahneleri ışıklı ve dokulu, RTL ile `kvmodel` arasında 0 piksel fark.
-- [ ] **F4.9 `kv_geom`.** İndeks ve köşe okuma, köşe önbelleği, FP32 dönüşümler, kırpma, üçgen kurulumu, polygon offset. CPU'da dönüştürülmüş köşe yolunu hata ayıklama ve B planı için açık tut.
-- [ ] **F4.10 `kvgpu_top`.** Üst modül, performans sayaçları (meşgul saat, bekleme nedeni, fragman, doku kaçırma), isteğe bağlı ILA noktaları.
-- [ ] **F4.11 Bütünleşik doğrulama.** `libkvgpu` verilator arka ucuyla bütün sahneler, rastgele komut testi ve uzun koşu.
+- [x] **F4.1 `kv_axi`.** AXI4 okuma ve yazma yöneticileri, hakemler. 128 bit veri, 40 bit adres, 4 KB sınırı. 40 bit gerekli, çünkü 4 GB belleğin üst yarısı `0x8_0000_0000` adresinden başlıyor.
+- [x] **F4.2 `kv_csr` ve `kv_cmd`.** AXI4-Lite yazmaçlar, kesme, komut halkası (ring buffer), fence, zaman aşımı, yumuşak reset. Bozuk komut hata kodu üretmeli, GPU'yu kilitlememeli.
+- [x] **F4.3 `kv_fbmem`.** URAM kare belleği: temizleme, DDR4'ten yükleme, DDR4'e yazma. En çok 60 URAM.
+- [x] **F4.4 `kv_raster`.** Kenar denklemleri, top-left kuralı, quad üretimi, scissor. Komşu üçgenlerde boş veya iki kez çizilen piksel olmamalı (1 milyon rastgele üçgen).
+- [x] **F4.5 `kv_zrop`.** Erken ve geç derinlik testi, 6 karıştırma kipi, renk maskesi. Boru hattındaki aynı quad'a art arda yazma durumunu koru.
+- [x] **Ara hedef A.** CPU'da dönüştürülmüş köşelerle düz renkli sahne, uçtan uca simülasyonda modelle aynı.
+- [x] **F4.6 `kv_interp`.** Perspektif düzeltmeli ara değerleme.
+- [x] **F4.7 `kv_tex`.** Mip seçimi, adresleme, önbellek, BC1/2/3 çözücü, RGBA8, bilinear, cube map yüzü seçimi.
+- [x] **F4.8 `kv_frag`.** Kip A, B, C, D ve E, yüklenebilir eğri tabloları.
+- [x] **Ara hedef B.** Bütün test sahneleri ışıklı ve dokulu, RTL ile `kvmodel` arasında 0 piksel fark.
+- [x] **F4.9 `kv_geom`.** İndeks ve köşe okuma, köşe önbelleği, FP32 dönüşümler, kırpma, üçgen kurulumu, polygon offset. CPU'da dönüştürülmüş köşe yolunu hata ayıklama ve B planı için açık tut.
+- [x] **F4.10 `kvgpu_top`.** Üst modül, performans sayaçları (meşgul saat, bekleme nedeni, fragman, doku kaçırma), isteğe bağlı ILA noktaları.
+- [x] **F4.11 Bütünleşik doğrulama.** `libkvgpu` verilator arka ucuyla bütün sahneler, rastgele komut testi ve uzun koşu.
   - **Kabul:** en az 1000 rastgele komut listesi modelle aynı, kilitlenme yok.
 
 ### F5. Vivado

@@ -43,7 +43,7 @@ AXI4-Lite, 32-bit accesses. `ro` read only, `rw` read and write, `w1c` write 1 t
 | `0x090` | `PERF_TRI_SETUP` | ro | `0x0` | Triangles sent to the rasteriser. |
 | `0x094` | `PERF_RASTER` | ro | `0x0` | Clocks the rasteriser examined a block of pixels. |
 | `0x098` | `PERF_FRAGMENTS` | ro | `0x0` | Covered pixels. |
-| `0x09c` | `PERF_SHADED` | ro | `0x0` | Fragments left after the early depth test. |
+| `0x09c` | `PERF_SHADED` | ro | `0x0` | Fragments left after the early depth test; with KILL flags all of them. |
 | `0x0a0` | `PERF_WRITTEN` | ro | `0x0` | Pixels written to the color buffer. |
 | `0x0a4` | `PERF_TEXELS` | ro | `0x0` | Texture samples. |
 | `0x0a8` | `PERF_TEX_MISS` | ro | `0x0` | 4x4 blocks fetched by the texture cache. |

@@ -55,7 +55,7 @@ registers: # AXI4-Lite, byte offsets, 32 bits each
   - {name: PERF_TRI_SETUP,  offset: 0x090, access: ro, reset: 0, doc: "Triangles sent to the rasteriser."}
   - {name: PERF_RASTER,     offset: 0x094, access: ro, reset: 0, doc: "Clocks the rasteriser examined a block of pixels."}
   - {name: PERF_FRAGMENTS,  offset: 0x098, access: ro, reset: 0, doc: "Covered pixels."}
-  - {name: PERF_SHADED,     offset: 0x09C, access: ro, reset: 0, doc: "Fragments left after the early depth test."}
+  - {name: PERF_SHADED,     offset: 0x09C, access: ro, reset: 0, doc: "Fragments left after the early depth test; with KILL flags all of them."}
   - {name: PERF_WRITTEN,    offset: 0x0A0, access: ro, reset: 0, doc: "Pixels written to the color buffer."}
   - {name: PERF_TEXELS,     offset: 0x0A4, access: ro, reset: 0, doc: "Texture samples."}
   - {name: PERF_TEX_MISS,   offset: 0x0A8, access: ro, reset: 0, doc: "4x4 blocks fetched by the texture cache."}

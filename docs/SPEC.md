@@ -35,7 +35,7 @@ Belirtilmeyen her ara sonuç tam tutulur, yani taşmaz ve yuvarlanmaz.
 | `PACKET` | Paket kendi listesinin sonunu aşıyor, `SET` veya `LUT` sıfır kelimelik ya da aralık dışında, `DRAW` sayısı 3'ün katı değil |
 | `STATE` | Karo eni 8..640 arasında 8'in katı, boyu 4..360 arasında 4'ün katı, sol kenarı 8'in katı değil; `VERTEX_COUNT` 1..65536 dışında; `CULL` = 3, `BLEND` > 5, `MIX` > 4; açık bir dokunun düzey sayısı 12'den büyük ya da en uzun kenarı `LEVELS` kez yarılanınca sıfır oluyor |
 | `INDEX` | İndeks `VERTEX_COUNT` değerinden küçük değil |
-| `BUS` | Bellek hata yanıtı verdi |
+| `BUS` | Bellek hata yanıtı verdi. `ERROR_INFO` hatalı adresin yakınını gösterir (aynı birimin son isteği, 64 baytlık birimlerle) |
 | `TIMEOUT` | Bir paket `TIMEOUT` saatten uzun sürdü |
 
 **Karo (tile).** Çizim çip içindeki en çok 640×360 piksellik renk ve derinlik belleğine yapılır. `TILE_POS` karonun ekrandaki yerini verir. Köşe konumları, `SCISSOR` ve dither (bölüm 8.2) ekran konumuyla çalışır, bu yüzden aynı liste farklı karolarda oynatılınca karo sınırında tek piksel bile değişmez.
@@ -224,6 +224,8 @@ L = floor(cosθ·sönüm / 2^16)                    u1.16
 ### 8.2 Atılan pikseller
 
 Sırayla: derinlik testi, `DITHER`, `KILL_TEX0` (`t0.a < 2048`), `KILL_TEX1` (`t1.a < 2048`), `KILL_ALPHA` (renk çarpımından sonra `a < 41`).
+
+`KILL` bitlerinden biri açıkken derinlik testinin sonucu renk hesabından sonra uygulanır, çünkü atılan bir piksel derinliği değiştirmemelidir. Çıkan görüntü aynıdır. Farkı yalnızca görünmeyen pikselin dokusunun da okunması ve `PERF_SHADED` ile `PERF_TEXELS` sayaçlarına girmesidir.
 
 Dither, ekran konumundan sabit bir desen üretir: `(12664746·px + 9560334·py + 11112540) mod 2^24 > COVERAGE` ise piksel atılır. Katsayılar 0,754877666 ve 0,569840296'nın 2^24 katıdır.
 

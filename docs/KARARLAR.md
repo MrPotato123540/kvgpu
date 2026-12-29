@@ -5,6 +5,10 @@ Görev belgesiyle kod çeliştiğinde ya da belge bir şeyi açık bıraktığı
 ## 2026-12-29
 
 - **Model karşılaştırması tek çalıştırmada yapılıyor.** Motor bazı listeleri bellek adresine göre sıralıyor, bu yüzden iki çalıştırma saydam nesneleri farklı sırayla çizebiliyor. `KVGPU_DEVICE=gl+ref+model` aynı çizim çağrılarını üç aygıta birden verir, böylece ölçülen fark yalnızca çizimin farkıdır.
+- **Durum yazan paketler önceki çizimin bitmesini bekliyor.** Seçenek, her birimde durumun birkaç kopyasını taşımaktı. Bu hem yazmaç hem yönlendirme harcardı. Beklemenin bedeli test sahnelerinde küçük kaldı. H4 ve H5'ten sonra profil gerekirse yeniden bakılır (F8.3).
+- **`KILL` açıkken model de görünmeyen pikselin dokusunu okuyor.** Donanım derinlik testini renkten sonra yapmak zorunda. Sonuç aynı, ama okunamayan bir doku adresinde model hata vermiyor, RTL veriyordu. Modeli donanıma uydurduk.
+- **CPU'da dönüştürülmüş köşeler için ayrı bir donanım kipi yok.** Birim matris (identity) aynı işi görüyor, ayrıntı `rtl/README.md` içinde.
+- **RTL testlerinin kısa hâli CI'da, uzunu geliştirme makinesinde koşuyor.** CI her modül için 20 bin girdi ve 50 rastgele komut listesi deniyor. Belgenin istediği sayılar (100 bin girdi, 1 milyon üçgen, 1000 liste) PR'dan önce elle koşuluyor.
 
 - **2×2 piksellik gruplar (quad) yok.** Belgenin 4.2 bölümü quad istiyor. Quad'ın tek işi doku düzeyini (mip) seçmek için komşu piksellerin farkını almaktı. Biz bu farkı üçgenin düzlem denklemlerinden doğrudan hesaplıyoruz. Böylece üçgen kenarlarında boşa hesaplanan yardımcı piksel kalmıyor.
 - **Ekran efektleri 640×360'ta, gama ile birlikte işlemcide uygulanıyor.** Bozulma ve bulanıklık yönü 4 pikselde bir hesaplanıp aradaki piksellere yayılıyor. İz bırakma için ayrı kod gerekmedi: GPU'nun saydam çizimi önceki görüntüyle karıştırmayı zaten yapıyor. Efekt haritasında llvmpipe'a göre sınır 45 yerine 35 dB (ölçülen en düşük 39,3 dB), çünkü iz bırakma 8 bitlik görüntüyü kendi üstüne yazıyor ve küçük yuvarlama farkları birikiyor.

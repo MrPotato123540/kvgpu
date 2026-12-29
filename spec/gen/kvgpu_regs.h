@@ -48,7 +48,7 @@
 #define KVGPU_REG_PERF_TRI_SETUP             0x090 /* Triangles sent to the rasteriser. */
 #define KVGPU_REG_PERF_RASTER                0x094 /* Clocks the rasteriser examined a block of pixels. */
 #define KVGPU_REG_PERF_FRAGMENTS             0x098 /* Covered pixels. */
-#define KVGPU_REG_PERF_SHADED                0x09c /* Fragments left after the early depth test. */
+#define KVGPU_REG_PERF_SHADED                0x09c /* Fragments left after the early depth test; with KILL flags all of them. */
 #define KVGPU_REG_PERF_WRITTEN               0x0a0 /* Pixels written to the color buffer. */
 #define KVGPU_REG_PERF_TEXELS                0x0a4 /* Texture samples. */
 #define KVGPU_REG_PERF_TEX_MISS              0x0a8 /* 4x4 blocks fetched by the texture cache. */

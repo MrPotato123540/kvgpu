@@ -1,0 +1,15 @@
+# Target libraries that go into the ARM64 sysroot.
+libc6-dev
+libdevil-dev
+libdrm-dev
+libgl-dev
+libglew-dev
+libglu1-mesa-dev
+libogg-dev
+libopenal-dev
+libsdl2-dev
+libstdc++6
+libtheora-dev
+libvorbis-dev
+libvulkan-dev
+zlib1g-dev

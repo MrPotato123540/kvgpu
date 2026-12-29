@@ -1,0 +1,1 @@
+# sha256  path : files of the source release that look like assets but are not.

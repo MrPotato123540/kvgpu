@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 # Pack a program with its libraries, licences, the generated scenes and a script.
 #
-# usage: package.sh bench|preview ENGINE_BUILD_DIR OUTPUT.tar.xz
+# usage: package.sh bench|game|preview ENGINE_BUILD_DIR OUTPUT.tar.xz
 #   bench    ARM64, measures the CPU on the board      (tools/bench)
+#   game     ARM64, plays on the board with the GPU    (tools/game)
 #   preview  x86-64, draws with the GPU model on a PC  (tools/preview)
 set -euo pipefail
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 kind=$1 build=$2 output=$3
 case $kind in
-  bench)
-    name=kv260-bench cross=aarch64-linux-gnu- loader=ld-linux-aarch64
+  bench|game)
+    name=$([[ $kind == bench ]] && echo kv260-bench || echo kvgpu-oyun)
+    cross=aarch64-linux-gnu- loader=ld-linux-aarch64
     root=${KVGPU_ARM64_SYSROOT:-/opt/sysroot-arm64}
     max_glibc=${KVGPU_MAX_GLIBC:-2.36} ;; # PetaLinux 2024.1
   preview)
@@ -49,8 +51,8 @@ echo "highest glibc symbol version: $needed (limit $max_glibc)"
 [[ $(printf '%s\n' "${needed#GLIBC_}" "$max_glibc" | sort -V | tail -1) == "$max_glibc" ]] ||
   { echo "too new for the target system" >&2; exit 1; }
 
-python3 "$repo/tools/testgame/make_testgame.py" "$p/testgame"
-cp "$repo/tools/$kind"/*.sh "$repo/tools/$kind/BENI_OKU.md" "$p/"
+[[ $kind == game ]] || python3 "$repo/tools/testgame/make_testgame.py" "$p/testgame"
+cp "$repo/tools/$kind"/* "$p/"
 echo "$(git -c safe.directory='*' -C "$repo" rev-parse --short HEAD 2>/dev/null || echo unknown) $needed" > "$p/BUILD"
 tar -C "$tmp" --sort=name --owner=0 --group=0 --numeric-owner -cf - "$name" | xz -T0 -6 > "$output"
 ls -lh "$output"

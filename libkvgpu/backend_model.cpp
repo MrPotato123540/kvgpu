@@ -66,7 +66,7 @@ public:
 		gpu_->write_reg(KVGPU_REG_RING_SIZE, kRingWords);
 		gpu_->write_reg(KVGPU_REG_CTRL, 1);
 	}
-	bool allocate(size_t bytes, Buffer& out) override
+	bool allocate(size_t bytes, Buffer& out, bool = false) override
 	{
 		size_t offset;
 		if(!pages_.take(bytes, offset)) return false;
@@ -110,7 +110,7 @@ private:
 } // namespace
 
 #ifdef KVGPU_WITH_DRM
-std::unique_ptr<Backend> create_drm_backend();
+std::unique_ptr<Backend> create_drm_backend(); // backend_drm.cpp
 #endif
 
 std::unique_ptr<Backend> create_backend(const std::string& name, size_t memory_bytes)

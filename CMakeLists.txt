@@ -17,6 +17,12 @@ target_include_directories(kvgpu PUBLIC libkvgpu spec/gen)
 # The models rely on exact IEEE behaviour.
 target_compile_options(kvgpu PRIVATE -ffp-contract=off)
 
+# The board, through the driver in kernel/.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  target_sources(kvgpu PRIVATE libkvgpu/backend_drm.cpp libkvgpu/screen.cpp)
+  target_compile_definitions(kvgpu PRIVATE KVGPU_WITH_DRM)
+endif()
+
 # The RTL in simulation as one more backend, "verilator".
 option(KVGPU_VERILATOR "Translate rtl/ with Verilator and offer it as a backend" OFF)
 if(KVGPU_VERILATOR)
@@ -34,11 +40,22 @@ else()
 endif()
 
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
-  enable_testing()
   add_library(kvgpu_scenes STATIC libkvgpu/tests/scenes.cpp)
   target_link_libraries(kvgpu_scenes PUBLIC kvgpu)
   target_compile_options(kvgpu_scenes PRIVATE -Wall -Wextra)
+  add_executable(kvgpu-selftest libkvgpu/tests/selftest.cpp)
+  target_link_libraries(kvgpu-selftest kvgpu_scenes)
+  target_compile_options(kvgpu-selftest PRIVATE -Wall -Wextra)
 
+  include(GNUInstallDirs)
+  install(TARGETS kvgpu kvgpu-selftest ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+  install(FILES libkvgpu/kvgpu.h libkvgpu/effects.h libkvgpu/screen.h spec/gen/kvgpu_regs.h
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/kvgpu)
+endif()
+
+option(KVGPU_TESTS "Build the tests" ON)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR AND KVGPU_TESTS)
+  enable_testing()
   add_executable(fp_test model/tests/fp_test.cpp)
   add_executable(model_test libkvgpu/tests/model_test.cpp)
   target_link_libraries(model_test kvgpu_scenes)
@@ -47,9 +64,20 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   add_executable(effects_test libkvgpu/tests/effects_test.cpp)
   target_link_libraries(effects_test kvgpu)
   add_test(NAME fp COMMAND fp_test)
+  add_test(NAME selftest COMMAND kvgpu-selftest --all --backend model)
+  # The double precision reference differs in some pixels, which it must notice.
+  add_test(NAME selftest_differences COMMAND kvgpu-selftest --all --backend ref --out kvgpu-report-ref)
+  set_tests_properties(selftest_differences PROPERTIES WILL_FAIL TRUE)
   add_test(NAME effects COMMAND effects_test)
   add_test(NAME unit COMMAND unit_test)
   add_test(NAME model COMMAND model_test)
+
+  # The driver's check of command lists, against the model.
+  enable_language(C)
+  add_executable(check_fuzz kernel/tests/check_fuzz.cpp kernel/kvgpu_check.c)
+  target_link_libraries(check_fuzz kvgpu)
+  target_compile_options(check_fuzz PRIVATE -Wall -Wextra)
+  add_test(NAME driver_check COMMAND check_fuzz 100000)
 
   # The same model with adjustable widths, see docs/SPEC.md.
   add_executable(precision_study model/tests/precision_study.cpp model/gpu.cpp model/kvmodel.cpp model/refgpu.cpp

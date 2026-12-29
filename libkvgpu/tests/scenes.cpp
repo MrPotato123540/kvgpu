@@ -9,6 +9,8 @@
 namespace kvgpu {
 
 const SceneInfo kScenes[] = {
+	{ "triangle", "one triangle of one color" },
+	{ "cube", "a cube with a texture and a light" },
 	{ "triangles", "colored triangles, edges, depth, culling" },
 	{ "textures", "all texture formats, mip levels, repeat and clamp" },
 	{ "room", "room with a point light, a cone light, fog, emission and alpha test" },
@@ -313,6 +315,42 @@ void tables(Context& c)
 	c.set_table(KVGPU_LUT_GAMMA, 0, make_table([](double x) { return std::pow(x, 1 / 1.4); }));
 }
 
+void triangle(Frame& f)
+{
+	Mesh m;
+	const float corners[3][2] = { { -0.6f, -0.7f }, { 0.7f, -0.5f }, { 0.1f, 0.8f } };
+	for(int i = 0; i < 3; ++i)
+	{
+		Vertex v = {};
+		v.position[0] = corners[i][0]; v.position[1] = corners[i][1]; v.position[3] = 1;
+		m.v.push_back(v);
+		m.i.push_back(static_cast<uint16_t>(i));
+	}
+	Draw d = f.base(identity());
+	memcpy(d.clip, identity().m, sizeof(d.clip));
+	d.mode = KVGPU_MODE_COPY;
+	d.cull = KVGPU_CULL_NONE;
+	d.vertex_color = false;
+	d.color[0] = 0.9f; d.color[1] = 0.6f; d.color[2] = 0.1f;
+	f.draw(d, m);
+}
+
+void cube(Frame& f)
+{
+	f.view = translation(0, 0, -3.5f);
+	const Matrix model = rotation_x(0.5f) * rotation_y(0.7f);
+	const float lamp[3] = { -1.5f, 2.0f, 2.5f };
+	Mesh m;
+	m.box(1, 1, 1, false, 1, 4);
+	Draw d = f.base(model);
+	d.mode = KVGPU_MODE_LIT;
+	d.texture[0] = f.texture(128, 2, KVGPU_FORMAT_BC3);
+	d.ambient[0] = d.ambient[1] = d.ambient[2] = 0.1f;
+	Frame::place_light(d, model, lamp, 6);
+	d.light_color[0] = 1.8f; d.light_color[1] = 1.7f; d.light_color[2] = 1.5f;
+	f.draw(d, m);
+}
+
 void triangles(Frame& f)
 {
 	Random random(3);
@@ -546,15 +584,8 @@ bool render_scene(Backend& backend, int scene, int width, int height, std::vecto
 	f.context.set_target(f.target);
 	tables(f.context);
 	f.context.clear(Rect{ 0, 0, 640, 360 }, background, true, 1.0f);
-	switch(scene)
-	{
-	case 0: triangles(f); break;
-	case 1: textured(f); break;
-	case 2: room(f); break;
-	case 3: blending(f); break;
-	case 4: sky(f); break;
-	default: break;
-	}
+	void (*const scenes[])(Frame&) = { triangle, cube, triangles, textured, room, blending, sky };
+	if(scene < static_cast<int>(sizeof(scenes) / sizeof(scenes[0]))) scenes[scene](f);
 	f.context.set_target(nullptr);
 	tables(f.context);
 	Mesh full;
@@ -569,11 +600,11 @@ bool render_scene(Backend& backend, int scene, int width, int height, std::vecto
 	d.sampler[0].clamp_u = d.sampler[0].clamp_v = true;
 	d.gamma = d.covers_target = true;
 	f.draw(d, full);
-	if(scene == 5) interface(f, width, height);
+	if(scene == kSceneCount - 1) interface(f, width, height);
 	if(!f.context.present() || !f.context.wait_idle()) return false;
 	if(commands) *commands = f.context.last_commands();
 	picture.resize(static_cast<size_t>(width) * height);
-	memcpy(&picture[0], f.context.displayed().cpu, picture.size() * 4);
+	memcpy(&picture[0], f.context.displayed_pixels(), picture.size() * 4);
 	return true;
 }
 

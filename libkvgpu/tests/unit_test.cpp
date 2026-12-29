@@ -260,6 +260,41 @@ void tiles(const std::string& name)
 	failures += different != 0;
 }
 
+// A picture that covers only a corner is black elsewhere, in every tile.
+void uncovered_display(Context& context)
+{
+	Vertex v[3] = {};
+	const float place[3][2] = { { -1, 1 }, { -0.5f, 1 }, { -1, 0.5f } };
+	for(int i = 0; i < 3; ++i)
+	{
+		v[i].position[0] = place[i][0];
+		v[i].position[1] = place[i][1];
+		v[i].position[3] = 1;
+		for(float& c : v[i].color) c = 1;
+	}
+	const uint16_t indices[3] = { 0, 1, 2 };
+	size_t white = 0, black = 0;
+	for(int frame = 0; frame < 3; ++frame)
+	{
+		Draw d;
+		d.mode = KVGPU_MODE_COPY;
+		d.viewport = d.scissor = Rect{ 0, 0, context.width(), context.height() };
+		context.set_target(nullptr);
+		d.vertices = context.stream(v, sizeof(v));
+		d.indices = context.stream(indices, sizeof(indices));
+		d.vertex_count = d.index_count = 3;
+		context.draw(d);
+		context.present();
+		context.wait_idle();
+		white = black = 0;
+		for(size_t i = 0; i < context.displayed().size; i += 4) (context.displayed().cpu[i] == 255 ? white : black) += context.displayed().cpu[i + 1] == context.displayed().cpu[i];
+	}
+	const size_t all = static_cast<size_t>(context.width()) * context.height();
+	const bool good = white + black == all && white > all / 40 && white < all / 25;
+	printf("  %sdisplay with one triangle: %zu white pixels, %zu black\n", good ? "" : "FAILED ", white, black);
+	failures += !good;
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -276,6 +311,8 @@ int main(int argc, char** argv)
 			formats(context);
 			mip_levels(context);
 			cube_faces(context);
+			Context large(*backend, 1280, 720);
+			uncovered_display(large);
 		}
 		if(!backend->error().empty()) { printf("  FAILED: %s\n", backend->error().c_str()); ++failures; }
 		backend.reset();

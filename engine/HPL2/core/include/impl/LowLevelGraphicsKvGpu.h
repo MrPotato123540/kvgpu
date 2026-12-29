@@ -265,9 +265,12 @@ namespace hpl {
 		cVector2l GetTargetSize() const;
 		void WriteStats();
 		void DumpFrame();
+		void ShowInWindow();
 
 		iKvGpuDevice* mpDevice;
 		SDL_Window* mpWindow;
+		bool mbHasDesktop;
+		std::vector<unsigned char> mvWindowPixels;
 		bool mbInitialized;
 		bool mbFullscreen;
 		float mfGammaCorrection;

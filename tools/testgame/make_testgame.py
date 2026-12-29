@@ -561,13 +561,15 @@ def make_config(root):
     (c / "pre_menu.cfg").write_text('<PreMenu skin="gui_default.skin"/>\n')
     font = '{}="menu_gui_default.fnt"'.format
     (c / "game.cfg").write_text(
+        '<Input MaxSmoothMousePos="4" PrevSmoothMousePosMul="0.5"/>\n'
         '<Player_Sanity SanityEffectsStart="50" SanityWaveAlphaMul="1" SanityWaveSpeedMul="1"/>\n'
         f'<Player_General {font("FocusTextFont")} FOV="70" NearClipPlane="0.05" FarClipPlane="200" AutoKillYPos="-500" '
         'MaxPrevSpeedsSaved="10" FallDamageSpeed_Min="20" FallDamageSpeed_Med="25" FallSpeed_Max="30" HeadSpinDeacc="10"/>\n'
         '<Player_Body Size="0.7 1.7 0.7" CrouchSize="0.7 1 0.7" Mass="75" GravityForce="0 -20 0" MaxStepSize="0.3" '
         'MaxStepSizeInAir="0.1" StepClimbSpeed="2" MaxNoSlideSlopeAngle="45" MaxPushMass="100" PushForce="20" '
         'CharacterMaxPushMass="100" CharacterPushForce="20" CameraSmoothPosNum="4" CameraPosAdd="0 -0.1 0"/>\n'
-        '<Player_Movement_Normal MaxForwardSpeed="2" MaxBackwardSpeed="1.5" MaxSidwaySpeed="1.7" RunForwardMul="2" '
+        '<Player_Movement_Normal ForwardAcc="8" ForwardDeacc="10" SidewayAcc="8" SidewayDeacc="10" '
+        'ForwardOppositeDirAccMul="2" SidewayOppositeDirAccMul="2" MaxForwardSpeed="2" MaxBackwardSpeed="1.5" MaxSidwaySpeed="1.7" RunForwardMul="2" '
         'RunBackwardMul="1.5" RunSidewayMul="1.6" CrouchForwardMul="0.5" CrouchBackwardMul="0.5" CrouchSidewayMul="0.5" '
         'InAirForwardMul="0.7" InAirBackwardMul="0.7" InAirSidewayMul="0.7" JumpStartForce="4" JumpCrouchStartForce="3" '
         'MaxJumpCount="1" WalkMinBobSpeed="4" WalkMaxBobSpeed="8" RunMinBobSpeed="6" RunMaxBobSpeed="10" '

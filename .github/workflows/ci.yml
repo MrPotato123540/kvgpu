@@ -31,3 +31,16 @@ jobs:
       - name: No attribution lines or personal mail addresses outside engine/
         run: |
           ! git grep -nE '(Co-Authored-By|Claude-Session):|@(gmail|hotmail|outlook)\.' -- . ':!engine' ':!AMNESIA_KV260_GOREVLER.md' ':!.github'
+  models:
+    name: GPU models and libkvgpu
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: cmake -S . -B build -G Ninja && cmake --build build
+      - run: ctest --test-dir build --output-on-failure
+      - name: Screen effects with NEON
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -qq -y g++-aarch64-linux-gnu qemu-user > /dev/null
+          aarch64-linux-gnu-g++ -static -O2 -std=c++17 -ffp-contract=off libkvgpu/effects.cpp libkvgpu/tests/effects_test.cpp -o effects_arm64
+          qemu-aarch64 ./effects_arm64

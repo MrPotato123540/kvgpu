@@ -68,7 +68,7 @@ public:
 	{
 		size_t offset;
 		if(!pages_.take(bytes, offset)) return false;
-		out.cpu = &memory_.data[offset];
+		out.cpu = memory_.data.get() + offset;
 		out.gpu = kMemoryBase + offset;
 		out.size = bytes;
 		out.handle = static_cast<uint32_t>(offset / kPage + 1);

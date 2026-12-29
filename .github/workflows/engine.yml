@@ -1,40 +1,116 @@
-# Build the engine and run it without graphics on generated scenes.
+# Build the engine, run it on generated scenes and pack it for the board and the PC.
 name: Engine
 on:
-  workflow_dispatch: # also the desktop builds, which take most of the time
   pull_request:
-    paths: ['engine/**', 'tools/**', '!tools/dev/**', .github/workflows/engine.yml]
+    paths: ['engine/**', 'model/**', 'libkvgpu/**', 'spec/**', 'tools/**', '!tools/dev/**', CMakeLists.txt, .github/workflows/engine.yml]
   push:
     branches: [main]
-    paths: ['engine/**', 'tools/**', '!tools/dev/**', .github/workflows/engine.yml]
+    paths: ['engine/**', 'model/**', 'libkvgpu/**', 'spec/**', 'tools/**', '!tools/dev/**', CMakeLists.txt, .github/workflows/engine.yml]
+  # Also builds the unmodified desktop renderer with its unit tests, which takes long.
+  workflow_dispatch:
 concurrency:
   group: engine-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: read
+env:
+  RUN: >-
+    docker run --rm -e LC_ALL=C.UTF-8 -e CCACHE_DIR=/work/.ccache -e CCACHE_MAXSIZE=400M -e KVGPU_GL_REFERENCE
+    -v ${{ github.workspace }}:/work -v ${{ github.workspace }}/../build:/build -w /work kvgpu-dev
 jobs:
-  build:
-    name: ${{ matrix.arch }} ${{ matrix.backend }}
+  kvgpu:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: x64 tests, arch: x64, base: '', cache: packages, reference: 'ON' }
+          - { name: board package, arch: arm64, base: '', cache: packages, reference: 'OFF' }
+          - { name: PC package, arch: x64, base: 'ubuntu:22.04', cache: packages-jammy, reference: 'OFF' }
+    env:
+      KVGPU_GL_REFERENCE: ${{ matrix.reference }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          target: packages
+          tags: kvgpu-dev
+          build-args: ${{ matrix.base && format('BASE={0}', matrix.base) || '' }}
+          cache-from: type=gha,scope=${{ matrix.cache }}
+          cache-to: ${{ matrix.base && format('type=gha,mode=max,scope={0}', matrix.cache) || '' }}
+      - uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-${{ matrix.name }}-${{ github.sha }}
+          restore-keys: ccache-${{ matrix.name }}-
+      - name: Build
+        run: |
+          $RUN tools/build_engine.sh ${{ matrix.arch }} kvgpu /build Amnesia
+          $RUN ccache -s
+      - if: matrix.name == 'x64 tests'
+        name: Generate the test scenes
+        run: $RUN python3 tools/testgame/make_testgame.py /build/testgame
+      - if: matrix.name == 'x64 tests'
+        name: Benchmark the scenes, 1000 frames each
+        run: |
+          $RUN sh -c 'export HOME=/tmp ALSOFT_DRIVERS=null SDL_VIDEODRIVER=dummy; cd /build/testgame
+            for m in maps/*.map; do ../Amnesia.bin.* -cwd --bench "$m" --frames 1000 --csv "/build/$(basename "$m").csv" || exit 1; done'
+      - if: matrix.name == 'x64 tests'
+        name: Models against the engine's own shaders
+        run: |
+          $RUN sh -c 'python3 tools/shaders/write_glsl.py /build/glsl &&
+            tools/testgame/compare_devices.py /build/Amnesia.bin.* /build/testgame --glsl /build/glsl'
+      - if: matrix.name == 'x64 tests'
+        name: Menu by keyboard, scripted
+        run: $RUN sh -c 'tools/testgame/check_menu.sh /build/Amnesia.bin.* /build/testgame script'
+      - if: matrix.name == 'x64 tests'
+        name: Menu by keyboard, kernel input device
+        run: |
+          sudo modprobe uinput || { sudo apt-get update && sudo apt-get install -y "linux-modules-extra-$(uname -r)" && sudo modprobe uinput; }
+          ${RUN/--rm/--rm --privileged -v /dev:/dev -v /run/udev:/run/udev:ro} \
+            sh -c 'tools/testgame/check_menu.sh /build/Amnesia.bin.* /build/testgame evdev'
+      - if: matrix.name == 'board package'
+        name: Pack, then run on a clean ARM64 Debian 12 under QEMU
+        run: |
+          $RUN tools/package.sh bench /build /work/kv260-bench.tar.xz
+          docker run --privileged --rm tonistiigi/binfmt --install arm64 >/dev/null
+          mkdir clean && tar -C clean -xJf kv260-bench.tar.xz
+          docker run --rm --network none --platform linux/arm64 -v "$PWD/clean:/clean" -w /clean/kv260-bench debian:12-slim sh -c '
+            uname -m; ldd --version | head -1; ./run_bench.sh --frames 60 --out /tmp/r; code=$?; cat /tmp/r/system.txt; exit $code'
+      - if: matrix.name == 'PC package'
+        name: Pack, then run on a clean Ubuntu 22.04
+        run: |
+          $RUN tools/package.sh preview /build /work/kvgpu-onizleme.tar.xz
+          mkdir clean && tar -C clean -xJf kvgpu-onizleme.tar.xz
+          docker run --rm --network none -e SDL_VIDEODRIVER=dummy -v "$PWD/clean:/clean" -w /clean/kvgpu-onizleme ubuntu:22.04 \
+            sh -c './onizleme.sh --tour 4 --out /tmp/r && cat /tmp/r/tur6.json && ! grep -E "\.(map|dds|mat|dae|ent)|maps/|/clean" /tmp/r/*.json'
+      - if: matrix.name != 'x64 tests'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: '*.tar.xz'
+          compression-level: 0
+  desktop:
+    name: ${{ matrix.arch }} desktop
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
         arch: [x64, arm64]
-        backend: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["kvgpu", "desktop"]' || '["kvgpu"]') }}
-    env:
-      RUN: >-
-        docker run --rm -e LC_ALL=C.UTF-8 -e CCACHE_DIR=/work/.ccache -e CCACHE_MAXSIZE=400M
-        -v ${{ github.workspace }}:/work -v ${{ github.workspace }}/../build:/build -w /work kvgpu-dev
     steps:
       - uses: actions/checkout@v5
       - uses: docker/setup-buildx-action@v3
-      # The kvgpu build needs only the packages; the desktop one also Shaderc.
       - uses: docker/build-push-action@v6
         with:
           context: .
           load: true
-          target: ${{ matrix.backend == 'kvgpu' && 'packages' || '' }}
           tags: kvgpu-dev
           cache-from: |
             type=gha,scope=packages
@@ -42,54 +118,16 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: .ccache
-          key: ccache-${{ matrix.arch }}-${{ matrix.backend }}-${{ github.sha }}
-          restore-keys: ccache-${{ matrix.arch }}-${{ matrix.backend }}-
+          key: ccache-${{ matrix.arch }}-desktop-${{ github.sha }}
+          restore-keys: ccache-${{ matrix.arch }}-desktop-
       - name: Build
-        run: |
-          $RUN tools/build_engine.sh ${{ matrix.arch }} ${{ matrix.backend }} /build Amnesia \
-            ${{ matrix.backend == 'desktop' && 'VulkanShaderTranslatorTest AngelScriptNativeCallTest' || '' }}
-          $RUN ccache -s
+        run: $RUN tools/build_engine.sh ${{ matrix.arch }} desktop /build Amnesia VulkanShaderTranslatorTest AngelScriptNativeCallTest
       - name: Unit tests
-        if: matrix.backend == 'desktop' && matrix.arch == 'x64'
+        if: matrix.arch == 'x64'
         run: $RUN tools/run_engine_tests.sh /build
       - name: Upstream tests on ARM64
-        if: matrix.backend == 'desktop' && matrix.arch == 'arm64'
+        if: matrix.arch == 'arm64'
         run: |
           for t in VulkanShaderTranslatorTest AngelScriptNativeCallTest; do
             $RUN sh -c "cd /build && qemu-aarch64-static -L /opt/sysroot-arm64 \$(find . -name '$t.bin*' -type f)"
           done
-      - name: Generate the test scenes
-        if: matrix.backend == 'kvgpu'
-        run: $RUN python3 tools/testgame/make_testgame.py /build/testgame
-      - name: Benchmark the scenes, 1000 frames each
-        if: matrix.backend == 'kvgpu' && matrix.arch == 'x64'
-        run: |
-          $RUN sh -c 'export HOME=/tmp ALSOFT_DRIVERS=null SDL_VIDEODRIVER=dummy; cd /build/testgame
-            for m in maps/*.map; do ../Amnesia.bin.* -cwd --bench "$m" --frames 1000 --csv "/build/$(basename "$m").csv" || exit 1; done'
-      - name: Menu by keyboard, scripted
-        if: matrix.backend == 'kvgpu' && matrix.arch == 'x64'
-        run: $RUN sh -c 'tools/testgame/check_menu.sh /build/Amnesia.bin.* /build/testgame script'
-      - name: Menu by keyboard, kernel input device
-        if: matrix.backend == 'kvgpu' && matrix.arch == 'x64'
-        run: |
-          sudo modprobe uinput || { sudo apt-get update && sudo apt-get install -y "linux-modules-extra-$(uname -r)" && sudo modprobe uinput; }
-          ${RUN/--rm/--rm --privileged -v /dev:/dev -v /run/udev:/run/udev:ro} \
-            sh -c 'tools/testgame/check_menu.sh /build/Amnesia.bin.* /build/testgame evdev'
-      - name: Package the board benchmark
-        if: matrix.backend == 'kvgpu' && matrix.arch == 'arm64'
-        run: |
-          $RUN tools/bench/package.sh /build /work/kv260-bench.tar.xz
-          $RUN sh -c 'mkdir -p /build/pkg && tar -C /build/pkg -xJf /work/kv260-bench.tar.xz'
-      - name: Run the package on a clean ARM64 Debian 12 under QEMU
-        if: matrix.backend == 'kvgpu' && matrix.arch == 'arm64'
-        run: |
-          docker run --privileged --rm tonistiigi/binfmt --install arm64 >/dev/null
-          docker run --rm --network none --platform linux/arm64 -v "$PWD/../build:/build:ro" debian:12-slim sh -c '
-            uname -m; ldd --version | head -1; cp -r /build/pkg /tmp/ && cd /tmp/pkg/kv260-bench && ./run_bench.sh --frames 60 --out /tmp/r
-            code=$?; cat /tmp/r/system.txt; exit $code'
-      - uses: actions/upload-artifact@v4
-        if: matrix.backend == 'kvgpu' && matrix.arch == 'arm64'
-        with:
-          name: kv260-bench
-          path: kv260-bench.tar.xz
-          compression-level: 0

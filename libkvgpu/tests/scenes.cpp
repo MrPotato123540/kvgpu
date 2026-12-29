@@ -567,7 +567,7 @@ bool render_scene(Backend& backend, int scene, int width, int height, std::vecto
 	d.viewport = d.scissor = Rect{ 0, 0, width, height };
 	d.texture[0] = f.target;
 	d.sampler[0].clamp_u = d.sampler[0].clamp_v = true;
-	d.gamma = true;
+	d.gamma = d.covers_target = true;
 	f.draw(d, full);
 	if(scene == 5) interface(f, width, height);
 	if(!f.context.present() || !f.context.wait_idle()) return false;

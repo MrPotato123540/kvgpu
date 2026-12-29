@@ -4,6 +4,11 @@ Görev belgesiyle kod çeliştiğinde ya da belge bir şeyi açık bıraktığı
 
 ## 2026-12-29
 
+- **2×2 piksellik gruplar (quad) yok.** Belgenin 4.2 bölümü quad istiyor. Quad'ın tek işi doku düzeyini (mip) seçmek için komşu piksellerin farkını almaktı. Biz bu farkı üçgenin düzlem denklemlerinden doğrudan hesaplıyoruz. Böylece üçgen kenarlarında boşa hesaplanan yardımcı piksel kalmıyor.
+- **Ekran efektleri 640×360'ta, gama ile birlikte işlemcide uygulanıyor.** Bozulma ve bulanıklık yönü 4 pikselde bir hesaplanıp aradaki piksellere yayılıyor. İz bırakma için ayrı kod gerekmedi: GPU'nun saydam çizimi önceki görüntüyle karıştırmayı zaten yapıyor. Efekt haritasında llvmpipe'a göre sınır 45 yerine 35 dB (ölçülen en düşük 39,3 dB), çünkü iz bırakma 8 bitlik görüntüyü kendi üstüne yazıyor ve küçük yuvarlama farkları birikiyor.
+- **Ekrana çizilen her yeni kare siyahla başlar.** Karo belleğinde bir önceki karonun görüntüsü durduğu için, her yeri kaplamayan menü ekranlarında bu görüntü sızıyordu. Tam ekranı kaplayan çizimde temizlik atlanıyor.
+- **PC paketi Ubuntu 22.04 tabanında derleniyor** (en yüksek GLIBC 2.35), Debian 12'de değil. Sahibin bilgisayarında Ubuntu var. Kart paketi Debian 12 tabanında kalıyor, çünkü PetaLinux 2024.1'in GLIBC sürümü 2.36.
+- **Masaüstü derlemesi ve 86 birim testi CI'da yalnızca elle başlatılıyor.** Private repoda Actions süresi sınırlı, bu iki iş ise en uzun sürenler.
 - **F1.2–F1.8 tek PR'da.** Belge her görev için ayrı PR istiyor. Bu maddeler aynı dosyaları değiştiriyor ve ancak birlikte derlenip çalışıyor, bu yüzden ayrı commit'ler hâlinde tek PR'da toplandılar.
 - **Sınıf adı `cRendererForward` değil, `cRendererVitaForward` kaldı.** Belge yeni ad kullanıyor. Ad değişikliği yüzlerce satırlık fark yaratır ve Handyman'den yeni sürüm almayı zorlaştırır, işlevi değiştirmez.
 - **`--bench` harita dosyası ister, kamera yolu haritadan üretilir.** Kamera sırayla haritanın başlangıç noktalarını ve karakterlerin yürüdüğü yol düğümlerini gezer. Oyun haritalarında bizim koyduğumuz bir yol dosyası olmadığı için bu yol seçildi.

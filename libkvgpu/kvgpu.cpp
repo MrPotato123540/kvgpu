@@ -429,6 +429,7 @@ void Context::begin_target()
 		known_[0] = known_[1] = 0;
 		for(auto& t : tables_) std::fill(t.begin(), t.end(), 0xffffffffu);
 		display_list_.push_back(KVGPU_PKT_NOP);
+		display_undefined_ = !display_drawn_;
 		return;
 	}
 	if(loaded_) return;
@@ -440,6 +441,15 @@ void Context::begin_target()
 	set_words(KVGPU_ST_COLOR_BASE, planes, 4);
 	commands_.push_back(KVGPU_PKT_LOAD | 1u << KVGPU_PKT_LOAD_COLOR_SHIFT | 1u << KVGPU_PKT_LOAD_DEPTH_SHIFT);
 	++statistics_.loads;
+}
+
+// The tile memory still holds another tile, so uncovered pixels need a color.
+void Context::define_display(bool covered)
+{
+	if(target_ || !display_undefined_) return;
+	display_undefined_ = false;
+	const float black[4] = { 0, 0, 0, 1 };
+	if(!covered) clear(Rect{ 0, 0, width_, height_ }, black, false, 1);
 }
 
 void Context::end_target()
@@ -489,6 +499,7 @@ void Context::clear(const Rect& rect, const float* color, bool depth, float dept
 		rect.x + rect.w >= target_->desc.width && rect.y + rect.h >= target_->desc.height;
 	begin_target();
 	if(everything) { commands_.pop_back(); --statistics_.loads; }
+	define_display(color && rect.x <= 0 && rect.y <= 0 && rect.x + rect.w >= width_ && rect.y + rect.h >= height_);
 	uint32_t w[KVGPU_STATE_WORDS] = {};
 	Mask m;
 	m.add(KVGPU_ST_SCISSOR_MIN, 2);
@@ -510,6 +521,7 @@ void Context::draw(const Draw& d)
 {
 	if(d.index_count < 3 || d.scissor.w <= 0 || d.scissor.h <= 0) return;
 	begin_target();
+	define_display(d.covers_target);
 	uint32_t w[KVGPU_STATE_WORDS];
 	const Mask m = encode(d, w);
 	emit_state(w, m.bits[0], m.bits[1]);

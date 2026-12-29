@@ -92,6 +92,7 @@ struct Draw
 
 	uint64_t vertices = 0, indices = 0; // GPU addresses, multiples of 64
 	uint32_t vertex_count = 0, index_count = 0;
+	bool covers_target = false; // replaces every pixel: the first draw of a picture then needs no clear
 	Draw();
 };
 
@@ -131,7 +132,8 @@ public:
 	uint64_t stream(const void* data, size_t bytes);
 
 	void set_table(int table, int bank, const Table& entries);
-	void set_target(Texture* target); // null: the display
+	// null: the display. A new picture for the display starts out black.
+	void set_target(Texture* target);
 	void clear(const Rect& rect, const float* color, bool depth, float depth_value);
 	void draw(const Draw& draw);
 
@@ -152,6 +154,7 @@ private:
 	struct Stream { Buffer memory; size_t used = 0; uint32_t fence = 0; std::vector<Buffer> retired; };
 	void emit_state(const uint32_t* words, uint64_t mask_low, uint64_t mask_high);
 	void begin_target();
+	void define_display(bool covered);
 	void end_target();
 	void replay_display();
 	void set_tile(int x, int y, int w, int h);
@@ -165,6 +168,7 @@ private:
 	Texture* target_ = nullptr;
 	bool loaded_ = false;          // the tile holds the current target
 	bool display_drawn_ = false;
+	bool display_undefined_ = false; // nothing covers the new picture yet
 	std::vector<uint32_t> commands_, display_list_, last_;
 	uint32_t shadow_[128];
 	uint64_t known_[2] = {};       // which shadow words the GPU has

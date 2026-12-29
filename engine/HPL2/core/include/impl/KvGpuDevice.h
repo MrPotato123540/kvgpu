@@ -127,6 +127,12 @@ namespace hpl {
 		const tKvGpuUniformVec* mpUniforms;
 	};
 
+	// Work of the GPU since the last call.
+	struct cKvGpuCounters
+	{
+		uint64_t mlVertices, mlTrianglesIn, mlTrianglesDrawn, mlFragments, mlShaded, mlWritten, mlTexels, mlCommandWords;
+	};
+
 	// Everything below the engine's abstract graphics classes. Implementations:
 	// the null device (counts only) and the kvgpu device (libkvgpu).
 	class iKvGpuDevice
@@ -160,6 +166,8 @@ namespace hpl {
 			const cKvGpuRect& aSource) = 0;
 		virtual void Present() = 0;
 		virtual void WaitIdle() = 0;
+		// Finishes all work first. False: this device does not count.
+		virtual bool TakeCounters(cKvGpuCounters&) { return false; }
 	};
 
 	// Counts what reaches the device. Written as one CSV row per frame when
@@ -183,6 +191,10 @@ namespace hpl {
 	iKvGpuDevice* CreateKvGpuNullDevice();
 	// "null", "gl" (reference, only in test builds) or a libkvgpu backend.
 	iKvGpuDevice* CreateKvGpuDevice(const char* apName);
+	// Passes everything on to apDevice, which it owns, and writes statistics
+	// about the drawing work to a JSON file. The file holds numbers only: no
+	// names, no pictures, nothing that could come from the game's content.
+	iKvGpuDevice* CreateKvGpuReportDevice(iKvGpuDevice* apDevice, const char* apPath);
 #if defined(HPL2_KVGPU_GL_REFERENCE)
 	iKvGpuDevice* CreateKvGpuGlReferenceDevice();
 #endif

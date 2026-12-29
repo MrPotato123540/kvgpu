@@ -245,21 +245,21 @@ Bu tablo doku önbelleği kaçırmalarını ve boru hattı beklemelerini içerme
 
 ### F3. Modeller, kütüphane ve motor bağlantısı
 
-- [ ] **F3.1 `refgpu`.** Float referans modeli. Doğrulama için forward shader'ların GLSL karşılığını Mesa llvmpipe'ta çalıştır.
+- [x] **F3.1 `refgpu`.** Float referans modeli. Doğrulama için forward shader'ların GLSL karşılığını Mesa llvmpipe'ta çalıştır.
   - **Kabul:** test sahnelerinde llvmpipe'a göre PSNR en az 45 dB.
 - [x] **F3.2 `kvmodel`.** SPEC'teki sayı biçimleriyle, RTL'in vereceği sonucu bit bit üreten model. Aşama aşama ara çıktı verebilsin.
   - **Kabul:** `refgpu`'ya göre PSNR en az 40 dB.
 - [ ] **F3.3 `libkvgpu`.** Tampon yönetimi, komut listesi, fence ve üç arka uç: `model`, `verilator`, `drm`.
   - **Kabul:** aynı komut listesi üç arka uca da değişmeden verilebiliyor.
-- [ ] **F3.4 Motor backend'i.** `*VitaGxm*` sınıflarını örnek alarak `LowLevelGraphics`, `Texture`, `VertexBuffer`, `FrameBuffer`, `DepthStencilBuffer`, `GpuProgram` ve `GpuShader` için `*KvGpu` sürümleri. Program adları doğrudan fragman kiplerine eşlensin.
+- [x] **F3.4 Motor backend'i.** `*VitaGxm*` sınıflarını örnek alarak `LowLevelGraphics`, `Texture`, `VertexBuffer`, `FrameBuffer`, `DepthStencilBuffer`, `GpuProgram` ve `GpuShader` için `*KvGpu` sürümleri. Program adları doğrudan fragman kiplerine eşlensin.
   - **Kabul:** test sahneleri motor üzerinden `kvmodel` ile çiziliyor, desteklenmeyen çağrı günlüğe yazılıyor.
-- [ ] **F3.5 Doku yolu.** BC1/2/3 dokuları açmadan yükle, 4×4 blokları önbelleğe uygun sırala, mipmap ve cube map'i destekle.
+- [x] **F3.5 Doku yolu.** BC1/2/3 dokuları açmadan yükle, 4×4 blokları önbelleğe uygun sırala, mipmap ve cube map'i destekle.
   - **Kabul:** her biçim için bilinen girdi ve beklenen çıktı testi.
-- [ ] **F3.6 Arayüz ve 1280×720 çıkış.** Arayüz komut listesini 4 adet 640×360 karoda yeniden oynat. Karolar arasında yalnızca kayma ve scissor yazmaçları değişsin.
+- [x] **F3.6 Arayüz ve 1280×720 çıkış.** Arayüz komut listesini 4 adet 640×360 karoda yeniden oynat. Karolar arasında yalnızca kayma ve scissor yazmaçları değişsin.
   - **Kabul:** karo sınırlarında tek çizim ile karolu çizim arasında 0 piksel fark.
-- [ ] **F3.7 Ekran efektleri.** Bozulma, radyal bulanıklık, sepya ve iz bırakma için NEON kodu ve düz C++ karşılığı.
+- [x] **F3.7 Ekran efektleri.** Bozulma, radyal bulanıklık, sepya ve iz bırakma için NEON kodu ve düz C++ karşılığı.
   - **Kabul:** iki sürüm arasında kanal başına en çok 1 fark.
-- [ ] **F3.8 PC önizleme paketi.** Oyunu `kvmodel` ile pencerede çizen Linux x86-64 paketi. Yavaş çalışması normal. Çizim, üçgen, üst üste çizim ve doku istatistiklerini, oyun içeriği taşımayan bir JSON'a yazsın. **H3'ü açar.**
+- [x] **F3.8 PC önizleme paketi.** Oyunu `kvmodel` ile pencerede çizen Linux x86-64 paketi. Yavaş çalışması normal. Çizim, üçgen, üst üste çizim ve doku istatistiklerini, oyun içeriği taşımayan bir JSON'a yazsın. **H3'ü açar.**
   - **Kabul:** paket test sahnesiyle açılıyor, JSON'da dosya adı veya görüntü verisi yok.
 
 ### F4. RTL

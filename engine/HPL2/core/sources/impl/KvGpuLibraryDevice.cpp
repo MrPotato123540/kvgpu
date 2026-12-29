@@ -216,6 +216,21 @@ namespace hpl {
 				if(!mpContext->present()) Error("[kvgpu] %s\n", mpBackend->error().c_str());
 			}
 			void WaitIdle() override { mpContext->flush(); mpContext->wait_idle(); }
+			bool TakeCounters(cKvGpuCounters& a) override
+			{
+				WaitIdle();
+				a.mlVertices = mpBackend->read_register(KVGPU_REG_PERF_VERTICES);
+				a.mlTrianglesIn = mpBackend->read_register(KVGPU_REG_PERF_TRI_IN);
+				a.mlTrianglesDrawn = mpBackend->read_register(KVGPU_REG_PERF_TRI_SETUP);
+				a.mlFragments = mpBackend->read_register(KVGPU_REG_PERF_FRAGMENTS);
+				a.mlShaded = mpBackend->read_register(KVGPU_REG_PERF_SHADED);
+				a.mlWritten = mpBackend->read_register(KVGPU_REG_PERF_WRITTEN);
+				a.mlTexels = mpBackend->read_register(KVGPU_REG_PERF_TEXELS);
+				a.mlCommandWords = mpContext->statistics().commands - mlCommandsCounted;
+				mlCommandsCounted = mpContext->statistics().commands;
+				mpBackend->clear_counters();
+				return true;
+			}
 
 		private:
 			struct cMesh { kvgpu::Buffer mBuffer; size_t mlIndexOffset; uint32_t mlVertexCount; };
@@ -233,6 +248,7 @@ namespace hpl {
 			std::map<uint32_t, kvgpu::Texture*> m_mapTextures;
 			std::map<uint32_t, cMesh> m_mapMeshes;
 			uint32_t mlNextId, mlTarget;
+			uint64_t mlCommandsCounted = 0;
 			kvgpu::Table mvFalloffTables[3];
 			float mvFogBanks[4][2];	// exponent and opacity of each loaded curve
 			kvgpu::Table mvFogTables[4];
@@ -411,6 +427,8 @@ namespace hpl {
 					}
 					d.texture[0] = mpContext->apply_effects(d.texture[0], effects);
 				}
+				d.covers_target = !state.mbBlend && d.viewport.x == 0 && d.viewport.y == 0 && d.viewport.w == mpContext->width() &&
+					d.viewport.h == mpContext->height() && d.scissor.w == d.viewport.w && d.scissor.h == d.viewport.h;
 				if(aCall.mProgram == eKvGpuProgram_ImageTrailAccum) d.color[3] = uniforms.Get("uSourceAlpha", 1);
 				else if(!bGammaDone) SetGamma(d, uniforms.Get("uInverseGamma", 1), true);
 				break;
@@ -440,17 +458,30 @@ namespace hpl {
 		}
 	}
 
+	namespace {
+		iKvGpuDevice* CreatePlainDevice(const std::string& asName)
+		{
+			if(asName == "null") return CreateKvGpuNullDevice();
+#if defined(HPL2_KVGPU_GL_REFERENCE)
+			if(asName == "gl") return CreateKvGpuGlReferenceDevice();
+#endif
+			// Only the models use the size, the board has its own memory.
+			std::unique_ptr<kvgpu::Backend> pBackend = kvgpu::create_backend(asName, size_t(1) << 30);
+			return pBackend ? new cLibraryDevice(std::move(pBackend), asName.c_str()) : NULL;
+		}
+	}
+
 	iKvGpuDevice* CreateKvGpuDevice(const char* apName)
 	{
 		const std::string sName = apName && *apName ? apName : "null";
-		if(sName == "null") return CreateKvGpuNullDevice();
-#if defined(HPL2_KVGPU_GL_REFERENCE)
-		if(sName == "gl") return CreateKvGpuGlReferenceDevice();
-#endif
-		std::unique_ptr<kvgpu::Backend> pBackend = kvgpu::create_backend(sName);
-		if(pBackend) return new cLibraryDevice(std::move(pBackend), sName.c_str());
-		Error("[kvgpu] Device '%s' is not available in this build.\n", sName.c_str());
-		fprintf(stderr, "kvgpu: device '%s' is not available in this build\n", sName.c_str());
-		return NULL;
+		iKvGpuDevice* pDevice = CreatePlainDevice(sName);
+		if(pDevice == NULL)
+		{
+			Error("[kvgpu] Device '%s' is not available in this build.\n", sName.c_str());
+			fprintf(stderr, "kvgpu: device '%s' is not available in this build\n", sName.c_str());
+			return NULL;
+		}
+		const char* pReport = getenv("KVGPU_REPORT");
+		return pReport && *pReport ? CreateKvGpuReportDevice(pDevice, pReport) : pDevice;
 	}
 }

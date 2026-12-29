@@ -7,14 +7,14 @@ namespace kv {
 
 bool FlatMemory::read(uint64_t addr, void* out, size_t bytes)
 {
-	if(addr < base || addr - base > data.size() || bytes > data.size() - (addr - base)) return false;
-	memcpy(out, &data[0] + (addr - base), bytes);
+	if(addr < base || addr - base > size || bytes > size - (addr - base)) return false;
+	memcpy(out, data.get() + (addr - base), bytes);
 	return true;
 }
 bool FlatMemory::write(uint64_t addr, const void* in, size_t bytes)
 {
-	if(addr < base || addr - base > data.size() || bytes > data.size() - (addr - base)) return false;
-	memcpy(&data[0] + (addr - base), in, bytes);
+	if(addr < base || addr - base > size || bytes > size - (addr - base)) return false;
+	memcpy(data.get() + (addr - base), in, bytes);
 	return true;
 }
 

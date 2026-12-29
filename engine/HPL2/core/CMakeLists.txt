@@ -571,6 +571,7 @@ ELSEIF(LINUX)
             sources/impl/InputScript.cpp
             sources/impl/KvGpuDevice.cpp
             sources/impl/KvGpuLibraryDevice.cpp
+            sources/impl/KvGpuReportDevice.cpp
             sources/impl/LowLevelGraphicsKvGpu.cpp
             sources/impl/ResourcesKvGpu.cpp
             sources/impl/VertexBufferKvGpu.cpp

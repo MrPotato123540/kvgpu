@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 
 
-EFFECTS_LIMIT = 40
+EFFECTS_LIMIT = 35
 
 
 def read_ppm(path):

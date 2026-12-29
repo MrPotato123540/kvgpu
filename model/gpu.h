@@ -4,6 +4,7 @@
 #define KVGPU_GPU_H
 
 #include <cstdint>
+#include <cstdlib>
 #include <memory>
 #include <vector>
 
@@ -23,11 +24,12 @@ public:
 class FlatMemory : public Memory
 {
 public:
-	FlatMemory(uint64_t base, size_t bytes) : base(base), data(bytes) {}
+	FlatMemory(uint64_t base, size_t bytes) : base(base), size(bytes), data(static_cast<uint8_t*>(calloc(bytes, 1)), free) {}
 	bool read(uint64_t addr, void* out, size_t bytes) override;
 	bool write(uint64_t addr, const void* in, size_t bytes) override;
 	uint64_t base;
-	std::vector<uint8_t> data;
+	size_t size;
+	std::unique_ptr<uint8_t, void (*)(void*)> data; // untouched pages cost nothing
 };
 
 #define KV_FIELD(value, name) (((value) >> name##_SHIFT) & name##_MASK)

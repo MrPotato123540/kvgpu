@@ -4,7 +4,7 @@ Görev belgesiyle kod çeliştiğinde ya da belge bir şeyi açık bıraktığı
 
 ## 2026-12-29
 
-- **Model karşılaştırması tek çalıştırmada yapılıyor.** Motor bazı listeleri bellek adresine göre sıralıyor, bu yüzden iki çalıştırma saydam nesneleri farklı sırayla çizebiliyor. CI'da bir karede PSNR bu yüzden 40,7 dB'ye düştü. `KVGPU_DEVICE=gl+ref+model` aynı çizim çağrılarını üç aygıta birden verir, böylece ölçülen fark yalnızca çizimin farkıdır.
+- **Model karşılaştırması tek çalıştırmada yapılıyor.** Motor bazı listeleri bellek adresine göre sıralıyor, bu yüzden iki çalıştırma saydam nesneleri farklı sırayla çizebiliyor. `KVGPU_DEVICE=gl+ref+model` aynı çizim çağrılarını üç aygıta birden verir, böylece ölçülen fark yalnızca çizimin farkıdır.
 
 - **2×2 piksellik gruplar (quad) yok.** Belgenin 4.2 bölümü quad istiyor. Quad'ın tek işi doku düzeyini (mip) seçmek için komşu piksellerin farkını almaktı. Biz bu farkı üçgenin düzlem denklemlerinden doğrudan hesaplıyoruz. Böylece üçgen kenarlarında boşa hesaplanan yardımcı piksel kalmıyor.
 - **Ekran efektleri 640×360'ta, gama ile birlikte işlemcide uygulanıyor.** Bozulma ve bulanıklık yönü 4 pikselde bir hesaplanıp aradaki piksellere yayılıyor. İz bırakma için ayrı kod gerekmedi: GPU'nun saydam çizimi önceki görüntüyle karıştırmayı zaten yapıyor. Efekt haritasında llvmpipe'a göre sınır 45 yerine 35 dB (ölçülen en düşük 39,3 dB), çünkü iz bırakma 8 bitlik görüntüyü kendi üstüne yazıyor ve küçük yuvarlama farkları birikiyor.

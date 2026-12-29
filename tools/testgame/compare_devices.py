@@ -78,8 +78,13 @@ def main():
                     limit = min(float(limit), EFFECTS_LIMIT)
                 bad = min(values) < float(limit)
                 failed |= bad
+                worst = files[values.index(min(values))]
                 print(f"{name:16} {a:>6} against {b:6} {len(values)} pictures, PSNR min {min(values):5.1f} mean "
                       f"{sum(values) / len(values):5.1f} dB, limit {limit}{'  FAILED' if bad else ''}")
+                if bad:
+                    apart = abs(read_ppm(worst) - read_ppm(out / name / b / worst.name)).max(2) > 8
+                    rows, columns = np.nonzero(apart)
+                    print(f"  {worst.name}: {len(rows)} pixels differ by more than 8, x {columns.min()}..{columns.max()}, y {rows.min()}..{rows.max()}")
     return int(failed)
 
 

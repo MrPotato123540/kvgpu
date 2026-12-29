@@ -64,7 +64,10 @@ jobs:
         name: Models against the engine's own shaders
         run: |
           $RUN sh -c 'python3 tools/shaders/write_glsl.py /build/glsl &&
-            tools/testgame/compare_devices.py /build/Amnesia.bin.* /build/testgame --glsl /build/glsl'
+            tools/testgame/compare_devices.py /build/Amnesia.bin.* /build/testgame --glsl /build/glsl --out /work/pictures'
+      - if: failure() && matrix.name == 'x64 tests'
+        uses: actions/upload-artifact@v4
+        with: { name: pictures, path: pictures, if-no-files-found: ignore, retention-days: 3 }
       - if: matrix.name == 'x64 tests'
         name: Menu by keyboard, scripted
         run: $RUN sh -c 'tools/testgame/check_menu.sh /build/Amnesia.bin.* /build/testgame script'

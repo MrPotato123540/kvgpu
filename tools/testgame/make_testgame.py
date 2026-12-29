@@ -57,14 +57,20 @@ class Map:
             ID=n, Name=f"static_{n}", FileIndex=i, WorldPos=pos, Rotation=rot, Scale=scale,
             Collides=collides, CastShadows=True) + "/>")
 
-    def plane(self, material, start, end, tile, axis_y=True):
-        """Floor or ceiling between two corners at the same height."""
+    def plane(self, material, start, end, tile, down=False):
+        """Horizontal plane between two corners; `down` makes it a ceiling.
+
+        The engine builds a plane facing up with its smallest corner at the
+        origin, so the position is that corner and a ceiling is turned over.
+        """
         n = self._id()
-        w, d = (end[0] - start[0]) / tile, (end[2] - start[2]) / tile
+        w, d = end[0] - start[0], end[2] - start[2]
+        pos = (start[0], start[1], end[2]) if down else start
         self.planes.append("<Plane " + attrs(
-            ID=n, Name=f"plane_{n}", Material=f"materials/{material}.mat", WorldPos=(0, 0, 0), Rotation=(0, 0, 0),
-            Scale=(1, 1, 1), StartCorner=start, EndCorner=end, Corner1UV=(0, 0), Corner2UV=(w, 0),
-            Corner3UV=(w, d), Corner4UV=(0, d), Collides=True, CastShadows=True) + "/>")
+            ID=n, Name=f"plane_{n}", Material=f"materials/{material}.mat", WorldPos=pos,
+            Rotation=(math.pi if down else 0, 0, 0), Scale=(1, 1, 1), StartCorner=start, EndCorner=end,
+            Corner1UV=(0, d / tile), Corner2UV=(0, 0), Corner3UV=(w / tile, 0), Corner4UV=(w / tile, d / tile),
+            Collides=True, CastShadows=True) + "/>")
 
     def decal(self, material, center, normal, size, spin=0.0, color=(1, 1, 1, 1)):
         i, n = self._index(self.decal_files, f"materials/{material}.mat"), self._id()
@@ -375,7 +381,7 @@ WARM, COLD, GREEN = (1.0, 0.78, 0.5, 1.0), (0.45, 0.6, 1.0, 1.0), (0.5, 0.9, 0.5
 def room(m, x, z, w, d, doors=()):
     """Room of 4 m wall segments with its min corner at (x, z)."""
     m.plane("floor", (x, 0, z), (x + 4 * w, 0, z + 4 * d), 2.0)
-    m.plane("ceiling", (x, 3, z + 4 * d), (x + 4 * w, 3, z), 2.0)
+    m.plane("ceiling", (x, 3, z), (x + 4 * w, 3, z + 4 * d), 2.0, down=True)
     for i in range(w):
         m.mesh("arch" if ("n", i) in doors else "wall", (x + 4 * i + 2, 0, z))
         m.mesh("arch" if ("s", i) in doors else "wall", (x + 4 * i + 2, 0, z + 4 * d))
@@ -471,7 +477,7 @@ def make_maps(root, rng):
     m = Map("t06_stress", FogActive=True, FogColor=(0.05, 0.05, 0.07, 1), FogStart=6.0, FogEnd=40.0, FogCulling=True)
     w, d = 8, 8
     m.plane("floor", (0, 0, 0), (4 * w, 0, 4 * d), 2.0)
-    m.plane("ceiling", (0, 3, 4 * d), (4 * w, 3, 0), 2.0)
+    m.plane("ceiling", (0, 3, 0), (4 * w, 3, 4 * d), 2.0, down=True)
     for i in range(w):
         m.mesh("wall", (4 * i + 2, 0, 0))
         m.mesh("wall", (4 * i + 2, 0, 4 * d))
@@ -525,11 +531,25 @@ def make_config(root):
         '<Graphics Gamma="1"/>\n<Engine LimitFPS="false" SleepWhenOutOfFocus="false"/>\n'
         '<Sound Device="-1" Volume="1" MaxChannels="32"/>\n')
     (c / "default_user_settings.cfg").write_text(
-        '<Main/>\n<Map/>\n<Player/>\n<Gameplay ShowHints="false" ShowCrosshair="true" ShowSubtitles="true"/>\n<Input/>\n')
+        '<Main/>\n<Map/>\n<Player/>\n<Gameplay ShowHints="false" ShowCrosshair="true" ShowSubtitles="true"/>\n<Input/>\n'
+        '<Debug ShowFPS="false" ShowSoundPlaying="false" ShowPlayerInfo="false" ShowEntityInfo="false" ShowDebugMessages="false"/>\n')
     (c / "default_user_keys.cfg").write_text("<Keys/>\n")
     (c / "pre_menu.cfg").write_text('<PreMenu skin="gui_default.skin"/>\n')
     font = '{}="menu_gui_default.fnt"'.format
-    (c / "game.cfg").write_text(f'<Player_General {font("FocusTextFont")}/>\n')
+    (c / "game.cfg").write_text(
+        f'<Player_General {font("FocusTextFont")} FOV="70" NearClipPlane="0.05" FarClipPlane="200" AutoKillYPos="-500" '
+        'MaxPrevSpeedsSaved="10" FallDamageSpeed_Min="20" FallDamageSpeed_Med="25" FallSpeed_Max="30" HeadSpinDeacc="10"/>\n'
+        '<Player_Body Size="0.7 1.7 0.7" CrouchSize="0.7 1 0.7" Mass="75" GravityForce="0 -20 0" MaxStepSize="0.3" '
+        'MaxStepSizeInAir="0.1" StepClimbSpeed="2" MaxNoSlideSlopeAngle="45" MaxPushMass="100" PushForce="20" '
+        'CharacterMaxPushMass="100" CharacterPushForce="20" CameraSmoothPosNum="4" CameraPosAdd="0 -0.1 0"/>\n'
+        '<Player_Movement_Normal MaxForwardSpeed="2" MaxBackwardSpeed="1.5" MaxSidwaySpeed="1.7" RunForwardMul="2" '
+        'RunBackwardMul="1.5" RunSidewayMul="1.6" CrouchForwardMul="0.5" CrouchBackwardMul="0.5" CrouchSidewayMul="0.5" '
+        'InAirForwardMul="0.7" InAirBackwardMul="0.7" InAirSidewayMul="0.7" JumpStartForce="4" JumpCrouchStartForce="3" '
+        'MaxJumpCount="1" WalkMinBobSpeed="4" WalkMaxBobSpeed="8" RunMinBobSpeed="6" RunMaxBobSpeed="10" '
+        'CrouchMinBobSpeed="3" CrouchMaxBobSpeed="5" WalkBobMax="0.02 0.04" RunBobMax="0.03 0.06" CrouchBobMax="0.02 0.03" '
+        'GroundBounceSize="0.05" GroundBounceSpeed="4" MinHitGroundBounceSpeed="3"/>\n'
+        '<Player_Movement_ClimbLedge CheckUpdatesPerSecond="10" CheckMaxPushDist="0.5" ClimbLedgeCheckDistForward="0.4" '
+        'ClimbLedgeCheckDistFromTop="0.4" ClimbLedgeCheckDistTopToEnd="0.3"/>\n')
     (c / "demo.cfg").write_text(f'<DemoEnd {font("MessageFont")} {font("ButtonFont")}/>\n')
     (c / "menu.cfg").write_text(
         f'<Main {font("TopMenuFont")}/>\n' + "".join(f'<{s} {font("DefaultFont")}/>\n' for s in (

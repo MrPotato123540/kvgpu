@@ -249,7 +249,7 @@ Bu tablo doku önbelleği kaçırmalarını ve boru hattı beklemelerini içerme
   - **Kabul:** test sahnelerinde llvmpipe'a göre PSNR en az 45 dB.
 - [x] **F3.2 `kvmodel`.** SPEC'teki sayı biçimleriyle, RTL'in vereceği sonucu bit bit üreten model. Aşama aşama ara çıktı verebilsin.
   - **Kabul:** `refgpu`'ya göre PSNR en az 40 dB.
-- [ ] **F3.3 `libkvgpu`.** Tampon yönetimi, komut listesi, fence ve üç arka uç: `model`, `verilator`, `drm`.
+- [x] **F3.3 `libkvgpu`.** Tampon yönetimi, komut listesi, fence ve üç arka uç: `model`, `verilator`, `drm`.
   - **Kabul:** aynı komut listesi üç arka uca da değişmeden verilebiliyor.
 - [x] **F3.4 Motor backend'i.** `*VitaGxm*` sınıflarını örnek alarak `LowLevelGraphics`, `Texture`, `VertexBuffer`, `FrameBuffer`, `DepthStencilBuffer`, `GpuProgram` ve `GpuShader` için `*KvGpu` sürümleri. Program adları doğrudan fragman kiplerine eşlensin.
   - **Kabul:** test sahneleri motor üzerinden `kvmodel` ile çiziliyor, desteklenmeyen çağrı günlüğe yazılıyor.
@@ -303,19 +303,19 @@ Hedef: Vivado 2024.1, `xck26-sfvc784-2LV-c`. Vivado Windows'ta kurulu olabilir, 
 
 ### F6. Linux
 
-- [ ] **F6.1 `kvgpu.ko`.** Linux 6.6 (`xlnx_rebase_v6.6_LTS_2024.1`) için küçük bir DRM render sürücüsü: GEM DMA yardımcılarıyla tampon ayırma, PRIME paylaşımı, komut gönderme, bekleme, kesme.
+- [x] **F6.1 `kvgpu.ko`.** Linux 6.6 (`xlnx_rebase_v6.6_LTS_2024.1`) için küçük bir DRM render sürücüsü: GEM DMA yardımcılarıyla tampon ayırma, PRIME paylaşımı, komut gönderme, bekleme, kesme.
   - **Kabul:** bu çekirdek kaynağına karşı uyarısız derleniyor.
-- [ ] **F6.2 Doğrulama ve kurtarma.** Varsayılan device tree'de SMMU kapalı, yani PL'nin yazdığı yanlış bir adres bütün sistemi bozabilir. Sürücü her komuttaki adresi ve boyutu denetlesin, GPU takılırsa zaman aşımıyla sıfırlasın.
+- [x] **F6.2 Doğrulama ve kurtarma.** Varsayılan device tree'de SMMU kapalı, yani PL'nin yazdığı yanlış bir adres bütün sistemi bozabilir. Sürücü her komuttaki adresi ve boyutu denetlesin, GPU takılırsa zaman aşımıyla sıfırlasın.
   - **Kabul:** sınır dışı adresli ve bozuk komutlar reddediliyor, testleri var.
-- [ ] **F6.3 Overlay ve paket.** `kvgpu.dtso`, `shell.json`, `kvgpu.bit.bin` düzeni ve CMA boyutu. Varsayılan CMA 256 MB, dokular için artırmak gerekebilir.
+- [x] **F6.3 Overlay ve paket.** `kvgpu.dtso`, `shell.json`, `kvgpu.bit.bin` düzeni ve CMA boyutu. Varsayılan CMA 256 MB, dokular için artırmak gerekebilir.
   - **Kabul:** `dtc` ile derleniyor, adresler `build.tcl` ile aynı kaynaktan geliyor.
-- [ ] **F6.4 QEMU testi.** Sürücü aarch64 QEMU'da sahte cihaz kipiyle yükleniyor, ioctl testleri koşuyor.
+- [x] **F6.4 QEMU testi.** Sürücü aarch64 QEMU'da sahte cihaz kipiyle yükleniyor, ioctl testleri koşuyor.
   - **Kabul:** yükleme, 1000 ayırma ve bırakma, kaldırma hatasız.
-- [ ] **F6.5 Ekrana verme.** DRM/KMS ile 1280×720 çift tampon, vsync, PRIME ile kopyasız paylaşım.
+- [x] **F6.5 Ekrana verme.** DRM/KMS ile 1280×720 çift tampon, vsync, PRIME ile kopyasız paylaşım.
   - **Kabul:** `vkms` veya benzeri sanal ekranda sayfa çevirme çalışıyor.
 - [ ] **F6.6 `meta-kvgpu`.** Yocto langdale uyumlu katman: çekirdek modülü, `dfx_user_dts` ile PL paketi, `libkvgpu`, öz test ve oyunun motoru. Oyun verisi içermez. Kurulum adımları `docs/PETALINUX.md` içinde, her komutun seçenekleri açıklanmış olsun. **H6'yı açar.**
   - **Kabul:** tarifler ayrıştırılıyor ve en az çekirdek modülü ile öz test derleniyor.
-- [ ] **F6.7 `kvgpu-selftest`.** Kimlik yazmacından ışıklı sahneye kadar T0–T5 adımları (F7). Her adım PASS veya FAIL yazar, çıktının CRC'sini model sonucuyla karşılaştırır.
+- [x] **F6.7 `kvgpu-selftest`.** Kimlik yazmacından ışıklı sahneye kadar T0–T5 adımları (F7). Her adım PASS veya FAIL yazar, çıktının CRC'sini model sonucuyla karşılaştırır.
   - **Kabul:** verilator arka ucunda bütün adımlar PASS.
 
 ### F7. Kartta ilk çalıştırma
@@ -330,7 +330,7 @@ Her adım H7 veya H8 raporuyla kapanır. Bir adım geçmeden sonrakine geçme.
 - [ ] **T5** Bütün özgün sahneler, CRC modelle aynı.
 - [ ] **T6** Oyunun ana menüsü.
 - [ ] **T7** İlk harita, hareket ve etkileşim.
-- [ ] **F7.1 `docs/HATA_AYIKLAMA.md`.** Belirti, olası neden, istenecek günlük tablosu. Örnek: ekran siyahsa önce T2, titreme varsa önbellek ve bellek sırası, takılma varsa zaman aşımı kaydı.
+- [x] **F7.1 `docs/HATA_AYIKLAMA.md`.** Belirti, olası neden, istenecek günlük tablosu. Örnek: ekran siyahsa önce T2, titreme varsa önbellek ve bellek sırası, takılma varsa zaman aşımı kaydı.
   - **Kabul:** T0–T7'nin her biri için en az iki belirti yazılı.
 
 ### F8. Hız ve kararlılık

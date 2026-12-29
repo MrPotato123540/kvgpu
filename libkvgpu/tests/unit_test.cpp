@@ -236,7 +236,7 @@ void tiles(const std::string& name)
 	if(calls != 4) { printf("  FAILED: %d replays instead of 4\n", calls); ++failures; return; }
 	size_t compared = 0, different = 0;
 	Buffer plane;
-	backend->allocate(640 * 360 * 4, plane);
+	backend->allocate(640 * 360 * 4, plane, true);
 	for(int y : { 0, 100, 180, 356, 360 })
 		for(int x : { 0, 8, 320, 632, 640 })
 		{
@@ -246,6 +246,7 @@ void tiles(const std::string& name)
 				call[0], call[1], KVGPU_PKT_STORE | 1u << KVGPU_PKT_STORE_COLOR_SHIFT | 1u << KVGPU_PKT_STORE_LINEAR_SHIFT };
 			const uint32_t fence = backend->submit(list, sizeof(list) / 4);
 			if(!fence || !backend->wait(fence)) { printf("  FAILED: %s\n", backend->error().c_str()); ++failures; return; }
+			backend->begin_read(plane, 0, plane.size);
 			for(int row = 0; row < 360; ++row)
 				for(int column = 0; column < 640; ++column)
 				{
@@ -285,9 +286,9 @@ void uncovered_display(Context& context)
 		d.vertex_count = d.index_count = 3;
 		context.draw(d);
 		context.present();
-		context.wait_idle();
+		const uint8_t* pixels = context.displayed_pixels();
 		white = black = 0;
-		for(size_t i = 0; i < context.displayed().size; i += 4) (context.displayed().cpu[i] == 255 ? white : black) += context.displayed().cpu[i + 1] == context.displayed().cpu[i];
+		for(size_t i = 0; i < context.displayed().size; i += 4) (pixels[i] == 255 ? white : black) += pixels[i + 1] == pixels[i];
 	}
 	const size_t all = static_cast<size_t>(context.width()) * context.height();
 	const bool good = white + black == all && white > all / 40 && white < all / 25;

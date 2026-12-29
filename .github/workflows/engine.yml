@@ -81,6 +81,7 @@ jobs:
         name: Pack, then run on a clean ARM64 Debian 12 under QEMU
         run: |
           $RUN tools/package.sh bench /build /work/kv260-bench.tar.xz
+          $RUN tools/package.sh game /build /work/kvgpu-oyun.tar.xz
           docker run --privileged --rm tonistiigi/binfmt --install arm64 >/dev/null
           mkdir clean && tar -C clean -xJf kv260-bench.tar.xz
           docker run --rm --network none --platform linux/arm64 -v "$PWD/clean:/clean" -w /clean/kv260-bench debian:12-slim sh -c '

@@ -195,8 +195,9 @@ Context::Context(Backend& backend, int display_width, int display_height) : back
 	memset(shadow_, 0, sizeof(shadow_));
 	for(Buffer& b : display_)
 	{
-		backend_.allocate(static_cast<size_t>(stride_) * height_, b);
-		if(b.cpu) memset(b.cpu, 0, b.size);
+		if(!backend_.allocate(static_cast<size_t>(stride_) * height_, b, true)) continue;
+		memset(b.cpu, 0, b.size);
+		backend_.end_write(b, 0, b.size);
 	}
 	for(Stream& s : streams_) backend_.allocate(4u << 20, s.memory);
 }
@@ -205,6 +206,7 @@ Context::~Context()
 {
 	destroy_texture(effect_);
 	wait_idle();
+	screen_.reset();
 	for(Buffer& b : display_) backend_.release(b);
 	for(Stream& s : streams_)
 	{
@@ -247,7 +249,7 @@ Texture* Context::create_texture(const TextureDesc& desc, const void* const* lev
 	t->face_stride = static_cast<uint32_t>(face >> 6);
 	const int faces = desc.cube ? 6 : 1;
 	t->depth_offset = static_cast<uint32_t>(face * faces >> 6);
-	if(!backend_.allocate(face * faces * (target ? 2 : 1), t->memory)) return nullptr;
+	if(!backend_.allocate(face * faces * (target ? 2 : 1), t->memory, target)) return nullptr;
 	for(int f = 0; f < faces && levels; ++f)
 		for(int i = 0; i < t->desc.levels; ++i)
 		{
@@ -258,6 +260,7 @@ Texture* Context::create_texture(const TextureDesc& desc, const void* const* lev
 			if(desc.format == KVGPU_FORMAT_RGBA8) copy_pixels(out, (all.w + 3) / 4, all, const_cast<uint8_t*>(source), all.w * 4, true);
 			else memcpy(out, source, stored_bytes(desc, i));
 		}
+	if(target && levels) backend_.end_write(t->memory, 0, face * faces);
 	return t.release();
 }
 
@@ -268,14 +271,20 @@ void Context::update_texture(Texture* t, int level, const Rect& rect, const void
 	// The GPU may still read the old picture.
 	flush();
 	wait_idle();
-	copy_pixels(t->memory.cpu + t->level_offset[level] * 64u, (level_size(t->desc.width, level) + 3) / 4, rect,
-		const_cast<uint8_t*>(static_cast<const uint8_t*>(rgba)), pitch, true);
+	const int blocks = (level_size(t->desc.width, level) + 3) / 4;
+	const size_t start = t->level_offset[level] * 64u, row = static_cast<size_t>(blocks) * 64;
+	const size_t first = static_cast<size_t>(rect.y / 4) * row, last = static_cast<size_t>((rect.y + rect.h + 3) / 4) * row;
+	if(t->target) backend_.begin_read(t->memory, start + first, last - first); // the rest of its cache lines
+	copy_pixels(t->memory.cpu + start, blocks, rect, const_cast<uint8_t*>(static_cast<const uint8_t*>(rgba)), pitch, true);
+	if(t->target) backend_.end_write(t->memory, start + first, last - first);
 }
 
 void Context::read_texture(const Texture* t, const Rect& rect, void* rgba, int pitch)
 {
 	flush();
 	wait_idle();
+	const size_t row = static_cast<size_t>((t->desc.width + 3) / 4) * 64;
+	if(t->target) backend_.begin_read(t->memory, static_cast<size_t>(rect.y / 4) * row, static_cast<size_t>((rect.y + rect.h + 3) / 4 - rect.y / 4) * row);
 	copy_pixels(t->memory.cpu, (t->desc.width + 3) / 4, rect, static_cast<uint8_t*>(rgba), pitch, false);
 }
 
@@ -535,6 +544,9 @@ bool Context::flush()
 	if(commands_.empty()) return true;
 	commands_.insert(commands_.begin(), KVGPU_PKT_INVALIDATE); // the CPU may have written textures
 	statistics_.commands += commands_.size();
+	// Two pictures: until the last change has happened, the one that these
+	// commands draw is still on the monitor.
+	if(screen_) screen_->wait();
 	const uint32_t fence = backend_.submit(&commands_[0], commands_.size());
 	last_.swap(commands_);
 	commands_.clear();
@@ -543,10 +555,28 @@ bool Context::flush()
 	return fence != 0;
 }
 
+const uint8_t* Context::displayed_pixels()
+{
+	wait_idle();
+	const Buffer& b = displayed();
+	backend_.begin_read(b, 0, b.size);
+	return b.cpu;
+}
+
+bool Context::set_screen(std::unique_ptr<Screen> screen)
+{
+	screen_.reset();
+	const int files[2] = { backend_.share(display_[0]), backend_.share(display_[1]) };
+	const bool ok = screen->attach(files, stride_);
+	if(ok) screen_ = std::move(screen);
+	return ok;
+}
+
 bool Context::present()
 {
-	const bool ok = flush();
+	bool ok = flush();
 	shown_ = 1 - shown_;
+	if(screen_ && !screen_->show(shown_)) ok = false;
 	display_drawn_ = false;
 	// Keep the CPU at most two frames ahead.
 	current_stream_ = (current_stream_ + 1) % 3;

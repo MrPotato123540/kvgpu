@@ -1,0 +1,28 @@
+# The Yocto layer with the public layers of PetaLinux 2024.1.
+name: Yocto
+on:
+  pull_request:
+    paths: ['yocto/**', .github/workflows/yocto.yml]
+  # Also compiles driver and self test, which takes hours.
+  workflow_dispatch:
+concurrency:
+  group: yocto-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  layer:
+    name: meta-kvgpu
+    # The last Ubuntu that this release of Yocto supports.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tools and disk space
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -qq -y chrpath diffstat gawk lz4 zstd > /dev/null
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/local/share/boost
+          sudo mkdir -p /mnt/yocto && sudo chown "$USER" /mnt/yocto
+          df -h / /mnt
+      - run: yocto/check.sh /mnt/yocto ${{ github.event_name == 'workflow_dispatch' && 'build' || 'parse' }}

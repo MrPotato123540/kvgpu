@@ -168,6 +168,8 @@ namespace hpl {
 		virtual void WaitIdle() = 0;
 		// Finishes all work first. False: this device does not count.
 		virtual bool TakeCounters(cKvGpuCounters&) { return false; }
+		// The parts of a compare device, NULL after the last one.
+		virtual iKvGpuDevice* GetPart(size_t) { return NULL; }
 	};
 
 	// Counts what reaches the device. Written as one CSV row per frame when
@@ -190,11 +192,17 @@ namespace hpl {
 	void KvGpuWriteFrameStatsCsv(FILE* apFile, const cKvGpuFrameStats& aStats);
 	iKvGpuDevice* CreateKvGpuNullDevice();
 	// "null", "gl" (reference, only in test builds) or a libkvgpu backend.
+	// "A+B": both, see below.
 	iKvGpuDevice* CreateKvGpuDevice(const char* apName);
 	// Passes everything on to apDevice, which it owns, and writes statistics
 	// about the drawing work to a JSON file. The file holds numbers only: no
 	// names, no pictures, nothing that could come from the game's content.
 	iKvGpuDevice* CreateKvGpuReportDevice(iKvGpuDevice* apDevice, const char* apPath);
+	// Draws everything on all the given devices, which it owns, and shows the
+	// first. One run of the game then gives pictures that can be compared: two
+	// runs are not drawn in exactly the same order, because the engine sorts by
+	// addresses in places.
+	iKvGpuDevice* CreateKvGpuCompareDevice(const std::vector<iKvGpuDevice*>& avDevices);
 #if defined(HPL2_KVGPU_GL_REFERENCE)
 	iKvGpuDevice* CreateKvGpuGlReferenceDevice();
 #endif

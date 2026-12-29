@@ -319,7 +319,8 @@ namespace hpl {
 		SDL_UpdateWindowSurface(mpWindow);
 	}
 
-	// KVGPU_DUMP="DIRECTORY EVERY": writes every nth picture as a PPM file.
+	// KVGPU_DUMP="DIRECTORY EVERY": writes every nth picture as a PPM file, on a
+	// compare device one per part into DIRECTORY/PART.
 	void cLowLevelGraphicsKvGpu::DumpFrame()
 	{
 		static const char* pSetting = getenv("KVGPU_DUMP");
@@ -329,14 +330,20 @@ namespace hpl {
 		const unsigned long long lEvery = lSpace == tString::npos ? 1 : strtoull(pSetting + lSpace, NULL, 10);
 		if(lEvery == 0 || mlFrame % lEvery != 0) return;
 		std::vector<unsigned char> vPixels(static_cast<size_t>(mvScreenSize.x) * mvScreenSize.y * 4);
-		if(!mpDevice->ReadPresented(&vPixels[0], cKvGpuRect(0, 0, mvScreenSize.x, mvScreenSize.y))) return;
 		char sName[32];
 		snprintf(sName, sizeof(sName), "/%05llu.ppm", (unsigned long long)mlFrame);
-		FILE* pFile = fopen((sSetting.substr(0, lSpace) + sName).c_str(), "wb");
-		if(pFile == NULL) return;
-		fprintf(pFile, "P6 %d %d 255\n", mvScreenSize.x, mvScreenSize.y);
-		for(size_t i = 0; i < vPixels.size(); i += 4) fwrite(&vPixels[i], 1, 3, pFile);
-		fclose(pFile);
+		for(size_t lPart = 0; lPart == 0 || mpDevice->GetPart(lPart) != NULL; ++lPart)
+		{
+			iKvGpuDevice* pPart = mpDevice->GetPart(lPart);
+			iKvGpuDevice* pDevice = pPart ? pPart : mpDevice;
+			if(!pDevice->ReadPresented(&vPixels[0], cKvGpuRect(0, 0, mvScreenSize.x, mvScreenSize.y))) return;
+			const tString sPath = sSetting.substr(0, lSpace) + (pPart ? tString("/") + pPart->GetName() : tString()) + sName;
+			FILE* pFile = fopen(sPath.c_str(), "wb");
+			if(pFile == NULL) return;
+			fprintf(pFile, "P6 %d %d 255\n", mvScreenSize.x, mvScreenSize.y);
+			for(size_t i = 0; i < vPixels.size(); i += 4) fwrite(&vPixels[i], 1, 3, pFile);
+			fclose(pFile);
+		}
 	}
 
 	void cLowLevelGraphicsKvGpu::WriteStats()

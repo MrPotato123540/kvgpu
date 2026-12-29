@@ -6,7 +6,7 @@ usage: compare_devices.py PROGRAM TESTGAME [--glsl DIR] [--map NAME ...] [--fram
 
 Devices are the names KVGPU_DEVICE accepts: "gl" runs the engine's own shaders
 on Mesa llvmpipe, "ref" is the double precision model, "model" the bit exact
-one.  A --check fails when the PSNR between A and B is below DECIBEL for any
+one.  All of them draw the same run of the game.  A --check fails when the PSNR between A and B is below DECIBEL for any
 picture.  The defaults are the limits of F3.1 and F3.2.  Pictures with full
 screen effects may differ more from "gl" (EFFECTS_LIMIT): the image trail feeds
 an 8-bit picture back into itself, so a different rounding stays visible.
@@ -38,15 +38,16 @@ def psnr(a, b):
     return 99.0 if mse == 0 else 10 * np.log10(255 ** 2 / mse)
 
 
-def draw(args, name, device, out):
-    out.mkdir(parents=True, exist_ok=True)
-    env = dict(os.environ, SDL_VIDEODRIVER="dummy", ALSOFT_DRIVERS="null", HOME=str(out), KVGPU_DEVICE=device,
+def draw(args, name, devices, out):
+    for device in devices:
+        (out / device).mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ, SDL_VIDEODRIVER="dummy", ALSOFT_DRIVERS="null", HOME=str(out), KVGPU_DEVICE="+".join(devices),
                KVGPU_GLSL_DIR=str(args.glsl or ""), KVGPU_DUMP=f"{out} {args.every}", LP_NUM_THREADS="1")
     with open(out / "log.txt", "w") as log:
         code = subprocess.run([str(args.program), "-cwd", "--bench", f"{name}.map", "--frames", str(args.frames), "--warmup", "0",
                                "--csv", str(out / "times.csv")], cwd=args.testgame, env=env, stdout=log, stderr=log).returncode
     if code:
-        sys.exit(f"{device} {name}: exit code {code}\n" + (out / "log.txt").read_text()[-2000:])
+        sys.exit(f"{name}: exit code {code}\n" + (out / "log.txt").read_text()[-2000:])
 
 
 def main():
@@ -67,12 +68,12 @@ def main():
     with tempfile.TemporaryDirectory() as temporary:
         out = (args.out or Path(temporary)).resolve()
         with ThreadPoolExecutor(os.cpu_count()) as pool:
-            list(pool.map(lambda j: draw(args, *j, out / j[1] / j[0]), [(m, d) for m in maps for d in devices]))
+            list(pool.map(lambda m: draw(args, m, devices, out / m), maps))
         for name in maps:
             for a, b, limit in checks:
-                files = sorted((out / a / name).glob("*.ppm"))
+                files = sorted((out / name / a).glob("*.ppm"))
                 assert files, f"{a} drew no pictures of {name}"
-                values = [psnr(read_ppm(f), read_ppm(out / b / name / f.name)) for f in files]
+                values = [psnr(read_ppm(f), read_ppm(out / name / b / f.name)) for f in files]
                 if name.endswith("_effects"):
                     limit = min(float(limit), EFFECTS_LIMIT)
                 bad = min(values) < float(limit)

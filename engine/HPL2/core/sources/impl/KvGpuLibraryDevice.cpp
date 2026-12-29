@@ -469,12 +469,31 @@ namespace hpl {
 			std::unique_ptr<kvgpu::Backend> pBackend = kvgpu::create_backend(asName, size_t(1) << 30);
 			return pBackend ? new cLibraryDevice(std::move(pBackend), asName.c_str()) : NULL;
 		}
+
+		iKvGpuDevice* CreateDevices(const std::string& asNames)
+		{
+			if(asNames.find('+') == std::string::npos) return CreatePlainDevice(asNames);
+			std::vector<iKvGpuDevice*> vDevices;
+			for(size_t lStart = 0; ;)
+			{
+				const size_t lEnd = asNames.find('+', lStart);
+				iKvGpuDevice* pDevice = CreatePlainDevice(asNames.substr(lStart, lEnd - lStart));
+				if(pDevice == NULL)
+				{
+					for(size_t i = 0; i < vDevices.size(); ++i) delete vDevices[i];
+					return NULL;
+				}
+				vDevices.push_back(pDevice);
+				if(lEnd == std::string::npos) return CreateKvGpuCompareDevice(vDevices);
+				lStart = lEnd + 1;
+			}
+		}
 	}
 
 	iKvGpuDevice* CreateKvGpuDevice(const char* apName)
 	{
 		const std::string sName = apName && *apName ? apName : "null";
-		iKvGpuDevice* pDevice = CreatePlainDevice(sName);
+		iKvGpuDevice* pDevice = CreateDevices(sName);
 		if(pDevice == NULL)
 		{
 			Error("[kvgpu] Device '%s' is not available in this build.\n", sName.c_str());

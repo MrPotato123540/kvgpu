@@ -4,8 +4,13 @@ Görev belgesiyle kod çeliştiğinde ya da belge bir şeyi açık bıraktığı
 
 ## 2026-12-29
 
-- **Adresler, saat ve kesme numarası tek yerde: `spec/board.yaml`.** `gen_spec.py` bundan hem Vivado'nun hem device tree'nin dosyasını üretir, CI ikisinin güncel olduğunu denetler.
 - **Model karşılaştırması tek çalıştırmada yapılıyor.** Motor bazı listeleri bellek adresine göre sıralıyor, bu yüzden iki çalıştırma saydam nesneleri farklı sırayla çizebiliyor. `KVGPU_DEVICE=gl+ref+model` aynı çizim çağrılarını üç aygıta birden verir, böylece ölçülen fark yalnızca çizimin farkıdır.
+- **Adresler, saat ve kesme numarası tek yerde: `spec/board.yaml`.** `gen_spec.py` bundan hem Vivado'nun hem device tree'nin dosyasını üretir, CI ikisinin güncel olduğunu denetler.
+- **Sürücü her komut listesini kopyalayıp denetliyor.** Kartta SMMU kapalı olduğu için tek koruma bu. Ayrıntısı `kernel/README.md` içinde. Çekirdek testleri QEMU ister ve çekirdeğin derlenmesini gerektirir, bu yüzden CI'da değil geliştirme makinesinde koşuyor. Denetimin rastgele testi CI'da.
+- **Ekran, `libkvgpu` içinden çekirdeğin KMS arayüzüyle açılıyor, `libdrm` yok.** Birkaç çağrı için imaja bir kütüphane daha eklemeye değmezdi. SDL yalnızca klavye, fare ve ses için kullanılıyor.
+- **Öz test CRC'leri dosyadan okumuyor, modeli kartta çalıştırıyor.** Böylece sahne değişince eski sayılar kalmıyor, fark çıkınca hangi piksellerin farklı olduğu da yazılıyor. Bedeli sahne başına birkaç saniye.
+- **Yocto tarifi motoru derlemiyor, CI'da derlenmiş paketi kuruyor.** Motorun kütüphaneleri langdale'de yok ya da başka sürümde. Paket kendi kütüphaneleriyle geliyor ve GLIBC 2.36 ile uyumlu.
+- **CMA için ek ayar yok.** Kria'nın açılış betiği K26'da zaten `cma=900M` veriyor.
 - **Durum yazan paketler önceki çizimin bitmesini bekliyor.** Seçenek, her birimde durumun birkaç kopyasını taşımaktı. Bu hem yazmaç hem yönlendirme harcardı. Beklemenin bedeli test sahnelerinde küçük kaldı. H4 ve H5'ten sonra profil gerekirse yeniden bakılır (F8.3).
 - **`KILL` açıkken model de görünmeyen pikselin dokusunu okuyor.** Donanım derinlik testini renkten sonra yapmak zorunda. Sonuç aynı, ama okunamayan bir doku adresinde model hata vermiyor, RTL veriyordu. Modeli donanıma uydurduk.
 - **CPU'da dönüştürülmüş köşeler için ayrı bir donanım kipi yok.** Birim matris (identity) aynı işi görüyor, ayrıntı `rtl/README.md` içinde.

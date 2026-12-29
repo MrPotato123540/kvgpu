@@ -5,7 +5,13 @@ En yenisi üstte. Sayıların yanında "ölçüm" ya da "tahmin" yazar.
 ## 2026-12-29
 
 - **Vivado betikleri hazır (H4 ve H5).** `ooc.tcl`, `build.tcl` ve raporları okuyan `read_reports.py` yazıldı. Betikler sahte Vivado komutlarıyla denendi; IP ayarlarının doğruluğunu ancak gerçek Vivado gösterir.
-- **GPU'nun RTL'i bitti ve modelle bit bit aynı.** Altı test sahnesinin hepsinde RTL ile `kvmodel` arasında 921.600 pikselde 0 fark var, performans sayaçları da aynı (ölçüm). 1100 rastgele komut listesinin (413.211 kelime, 200'ü bilerek bozulmuş) bellek içeriği, fence'leri, hata kodları ve sayaçları modelle aynı, kilitlenme yok (ölçüm).
+- **Linux sürücüsü çalışıyor.** `kvgpu.ko` KV260'ın çekirdek kaynağına (6.6.10) karşı uyarısız derleniyor. QEMU'daki ARM64 sanal makinede sahte aygıtla yükleme, 1000 ayırma ve bırakma, hata, zaman aşımı, paylaşım ve kaldırma testleri geçti; çekirdeğin kilit ve DMA denetimleri temiz (ölçüm).
+- 3 milyon rastgele komut listesinin 583.152'si sürücünün denetiminden geçti, hiçbiri tampon dışına erişmedi (ölçüm, model üzerinde).
+- **Ekrana verme çalışıyor.** Sanal ekranda (`vkms`) 60 sayfa çevirme 65–70 dikey boşluk sürdü; ekranın hesapladığı sağlama toplamları GPU belleğindeki görüntüyle aynı, yani kopya yok (ölçüm).
+- **Kart öz testi simülasyondaki RTL'de T0–T5'in hepsini geçti**, CRC'ler modelle aynı (ölçüm).
+- Yocto katmanı AMD'nin açık katmanlarıyla `k26-smk-kv` makinesi için ayrıştırılıyor ve bütün görevleri sıralanıyor (ölçüm). Derleme denemesi sırada.
+- CI'da görülen 40,7 dB'lik kare farkı GPU'dan değilmiş: deneme sahnelerimizdeki lekelerin (decal) köşeleri dört yerine üç sayıyla yazılıyordu, motor da kalanı rastgele bellekten okuyordu. Düzeltince fark kalktı.
+- **GPU'nun RTL'i bitti ve modelle bit bit aynı.** Altı test sahnesinin hepsinde RTL ile `kvmodel` arasında 921.600 pikselde 0 fark var, performans sayaçları da aynı (ölçüm). 4000 rastgele komut listesinin bellek içeriği, fence'leri, hata kodları ve sayaçları modelle aynı, kilitlenme yok (ölçüm).
 - Sahnelerin karesi simülasyonda 1,9–3,3 milyon saat sürüyor (ölçüm, 1280×720, dört karo). 200 MHz'de bu 9–17 ms eder (tahmin). Gerçek süre DDR4 gecikmesine bağlı.
 - Bütün GPU için Yosys kaynak tahmini: yaklaşık 64 bin LUT (%55, dağıtık bellek ve kaydırmalı yazmaç dahil), 43 bin FF (%18), 238 DSP (%19), 26,5 BRAM (%18), 48 URAM. Bölüm 4.7 sınırlarının içinde. Kesin sayı Vivado raporuyla (**H4**) gelecek.
 

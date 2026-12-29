@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "effects.h"
+#include "screen.h"
 
 namespace kvgpu {
 
@@ -28,12 +29,21 @@ class Backend
 {
 public:
 	virtual ~Backend() {}
-	virtual bool allocate(size_t bytes, Buffer& out) = 0;
+	// cpu_reads: with the CPU cache, for memory that the CPU reads back. All
+	// other memory is fast to write in order and slow to read.
+	virtual bool allocate(size_t bytes, Buffer& out, bool cpu_reads = false) = 0;
+	// For memory with cpu_reads: before the CPU reads what the GPU wrote (waits
+	// for it), and after the CPU wrote what the GPU will read.
+	virtual void begin_read(const Buffer&, size_t /*offset*/, size_t /*bytes*/) {}
+	virtual void end_write(const Buffer&, size_t /*offset*/, size_t /*bytes*/) {}
 	virtual void release(const Buffer& buffer) = 0;
 	// Queues a list of packets and returns its fence, 0 after an error. The
 	// words are copied.
 	virtual uint32_t submit(const uint32_t* words, size_t count) = 0;
 	virtual bool wait(uint32_t fence) = 0;
+	// A dma-buf file for the display controller, the caller closes it. -1: not
+	// possible with this backend.
+	virtual int share(const Buffer&) { return -1; }
 	virtual uint32_t read_register(uint32_t offset) = 0;
 	virtual void clear_counters() = 0;
 	virtual std::string error() const = 0;
@@ -141,8 +151,14 @@ public:
 	// the displayed one.
 	bool flush();
 	bool present();
+	// From now on present() also shows the picture on this monitor, without
+	// copying it. False: the backend's memory can't be shown.
+	bool set_screen(std::unique_ptr<Screen> screen);
+	Screen* screen() const { return screen_.get(); }
 	bool wait_idle();
 	const Buffer& displayed() const { return display_[shown_]; }
+	// Waits for the picture. Rows of display_stride() bytes, R G B A.
+	const uint8_t* displayed_pixels();
 	int display_stride() const { return stride_; }
 	int width() const { return width_; }
 	int height() const { return height_; }
@@ -162,6 +178,7 @@ private:
 	std::vector<uint32_t>& list() { return target_ ? commands_ : display_list_; }
 
 	Backend& backend_;
+	std::unique_ptr<Screen> screen_;
 	int width_, height_, stride_;
 	Buffer display_[2];
 	int shown_ = 0;

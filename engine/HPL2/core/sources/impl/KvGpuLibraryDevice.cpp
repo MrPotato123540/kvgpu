@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <map>
 
@@ -132,7 +133,9 @@ namespace hpl {
 			{
 				mpContext.reset(new kvgpu::Context(*mpBackend, static_cast<int>(alWidth), static_cast<int>(alHeight)));
 				for(int i = 0; i < 3; ++i) mvFalloffTables[i] = kvgpu::make_table([i](double x) { return Falloff(x, i); });
-				return mpContext->displayed().cpu != NULL;
+				if(mpContext->displayed().cpu == NULL) return false;
+				OpenScreen();
+				return true;
 			}
 
 			uint32_t CreateTexture(const cKvGpuTextureDesc& aDesc, const cKvGpuTextureLevel* apLevels) override
@@ -205,9 +208,9 @@ namespace hpl {
 			bool ReadPresented(unsigned char* apRgba, const cKvGpuRect& a) override
 			{
 				if(a.x < 0 || a.y < 0 || a.x + a.w > mpContext->width() || a.y + a.h > mpContext->height()) return false;
-				mpContext->wait_idle();
+				const uint8_t* pPixels = mpContext->displayed_pixels();
 				for(int y = 0; y < a.h; ++y)
-					memcpy(apRgba + static_cast<size_t>(y) * a.w * 4, mpContext->displayed().cpu +
+					memcpy(apRgba + static_cast<size_t>(y) * a.w * 4, pPixels +
 						static_cast<size_t>(a.y + y) * mpContext->display_stride() + a.x * 4, static_cast<size_t>(a.w) * 4);
 				return true;
 			}
@@ -240,6 +243,23 @@ namespace hpl {
 			}
 
 		private:
+			// On the board the display controller reads the pictures straight
+			// from the GPU's memory. KVGPU_SCREEN=0: draw without a monitor.
+			void OpenScreen()
+			{
+			#ifdef __linux__
+				const char* pSetting = getenv("KVGPU_SCREEN");
+				if(msName != "drm" || (pSetting && strcmp(pSetting, "0") == 0)) return;
+				std::string sError;
+				std::unique_ptr<kvgpu::Screen> pScreen = kvgpu::Screen::open(mpContext->width(), mpContext->height(), sError);
+				if(!pScreen) { Warning("[kvgpu] No picture on a monitor: %s\n", sError.c_str()); return; }
+				const std::string sName = pScreen->name();
+				const double fRate = pScreen->refresh_mhz() / 1000.0;
+				if(mpContext->set_screen(std::move(pScreen))) Log("[kvgpu] Monitor on %s, %.2f Hz\n", sName.c_str(), fRate);
+				else Warning("[kvgpu] The monitor on %s can't show the GPU's memory\n", sName.c_str());
+			#endif
+			}
+
 			struct cMesh { kvgpu::Buffer mBuffer; size_t mlIndexOffset; uint32_t mlVertexCount; };
 			kvgpu::Texture* Texture(uint32_t alId) const
 			{

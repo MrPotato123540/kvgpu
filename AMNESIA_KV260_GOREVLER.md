@@ -339,7 +339,7 @@ Her adım H7 veya H8 raporuyla kapanır. Bir adım geçmeden sonrakine geçme.
   - **Kabul:** kare süresinin en az %90'ı CPU veya GPU kalemlerine dağıtılmış.
 - [ ] **F8.2 CPU.** Sırayla dene: çizim sıralaması ve daha az durum değişimi, çok iş parçacıklı iskelet hesabı, 30 Hz fizik (Handyman'de tanı amaçlı kodu var), oyun mantığı ile çizim hazırlamayı ayrı çekirdeklere bölmek, Newton'un SSE ile yazılmış hızlı yolunu NEON'a taşımak (Handyman'in ARM64 yaması bu yolu kapatıyor).
   - **Kabul:** her deneme önce ve sonra ölçümüyle kayıtlı.
-- [ ] **F8.3 GPU.** Önbellek boyutu, ön getirme (prefetch), ikinci piksel hattı, 250 MHz.
+- [ ] **F8.3 GPU.** Önbellek boyutu, ön getirme (prefetch), ikinci piksel hattı, 250 MHz. *(İkinci piksel hattı ve ikinci köşe birimi yazıldı, `-pipes 2 -units 2` ile açılıyor; Vivado sonucu bekleniyor.)*
   - **Kabul:** değişiklikler model ve RTL testlerini geçiyor.
 - [x] **F8.4 Yükleme süresi.** Handyman'deki harita ve doku önbelleklerini Linux için uyarla.
   - **Kabul:** ikinci yükleme ilkinden hızlı, sayılar raporda.

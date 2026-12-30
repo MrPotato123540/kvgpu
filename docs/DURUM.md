@@ -19,6 +19,16 @@ En yenisi üstte. Sayıların yanında "ölçüm" ya da "tahmin" yazar.
 
 ## 2026-12-30
 
+- **İkinci piksel hattı ve ikinci köşe birimi yazıldı (F8.3), simülasyonda modelle aynı resmi çiziyor.** Varsayılan sürüm değişmedi, büyük sürüm `-pipes 2 -units 2` seçenekleriyle derleniyor. Kare başına GPU süresi (tahmin: RTL simülasyonu, 200 MHz, 100 saat bellek gecikmesi, ekran kararırken çizilen ek katman dahil):
+
+| Kare | Küçük sürüm | İki piksel hattı | İki köşe birimi de |
+|---|---|---|---|
+| Tur, ortalama | 20,7 ms | 15,3 ms | 12,9 ms |
+| Tur, ağır | 29,3 ms | 23,6 ms | 18,4 ms |
+| Elle oyun, ortalama | 23,8 ms | 16,9 ms | 14,7 ms |
+| Elle oyun, ağır | 37,5 ms | 27,0 ms | 22,8 ms |
+
+  En ağır kare de artık 30 FPS'nin 33 ms sınırının altında. Bellek gecikmesi 250 saat olursa en ağır kare 31 ms sürüyor. H4 raporundaki modül sayılarından hesaplanan yer: LUT yaklaşık %61, DSP %26, BRAM %36, URAM yine %94 (tahmin; sınırlar %70, %50, %70 ve 60 adet). Yerleştirme ve 200 MHz ancak Vivado'da belli olur. Denenen: 8 sahnede 0 fark, 560 rastgele komut listesinde 0 fark (ölçüm, simülasyon).
 - **H2 raporu geldi: kartın işlemcisi yetiyor, plan aynen sürüyor.** Oyun gerçek KV260'ta grafik kapalı ölçüldü (4 çekirdek Cortex-A53, 1333 MHz, Linux 6.6.10, PetaLinux 2024.1). Karar tablosundaki sınır 25 ms (ölçüm):
 
 | Harita | Ortalama | Ortanca | 100 karenin 95'i bunun altında |

@@ -6,6 +6,8 @@
 #
 #   MODULE ...   only these units; "all" or nothing: the list below
 #   -route       also place and route each unit; slower, but the times are real
+#   -pipes 1|2   pixel pipelines of kvgpu_top, default 1
+#   -units 1|2   vertex units of kvgpu_top, default 1
 #   -out DIR     default reports/ooc
 #   -threads N   default 8
 source [file join [file dirname [file normalize [info script]]] common.tcl]
@@ -14,7 +16,7 @@ check_version
 set units {
   kv_csr kv_cmd kv_axi_read kv_axi_write kv_tile kv_fbmem kv_geom kv_raster kv_ztest kv_interp kv_tex kv_frag kv_rop kvgpu_top
 }
-array set options [list out [file join $repo reports ooc] threads 8 route 0]
+array set options [list out [file join $repo reports ooc] threads 8 route 0 pipes 1 units 1]
 set chosen [parse_options $argv options {route}]
 if {[llength $chosen] && $chosen ne "all"} { set units $chosen }
 set_param general.maxThreads $options(threads)
@@ -36,7 +38,9 @@ foreach unit $units {
     puts $file "create_clock -name clk -period $period \[get_ports clk\]"
     close $file
     read_xdc -mode out_of_context $constraints
-    synth_design -top $unit -part $board(part) -mode out_of_context -flatten_hierarchy rebuilt
+    set generics {}
+    if {$unit eq "kvgpu_top"} { set generics [list -generic PIPES=$options(pipes) -generic UNITS=$options(units)] }
+    synth_design -top $unit -part $board(part) -mode out_of_context -flatten_hierarchy rebuilt {*}$generics
     if {$options(route)} {
       opt_design
       place_design

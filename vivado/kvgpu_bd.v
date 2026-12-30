@@ -1,7 +1,9 @@
 // Plain Verilog around kvgpu_top: a block design cannot hold a SystemVerilog
 // module directly. The attributes tell Vivado which ports belong together.
 module kvgpu_bd #(
-  parameter ILA = 0  // 1: mark the signals listed in kvgpu_top for a logic analyser
+  parameter ILA = 0,   // 1: mark the signals listed in kvgpu_top for a logic analyser
+  parameter PIPES = 1, // pixel pipelines, 1 or 2
+  parameter UNITS = 1  // vertex units, 1 or 2
 ) (
   (* X_INTERFACE_INFO = "xilinx.com:signal:clock:1.0 clk CLK" *)
   (* X_INTERFACE_PARAMETER = "ASSOCIATED_BUSIF s_axil:m_axi, ASSOCIATED_RESET rst_n" *)
@@ -70,7 +72,7 @@ module kvgpu_bd #(
   (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 m_axi BVALID" *)  input  wire         m_axi_bvalid,
   (* X_INTERFACE_INFO = "xilinx.com:interface:aximm:1.0 m_axi BREADY" *)  output wire         m_axi_bready
 );
-  kvgpu_top #(.ILA(ILA)) gpu (
+  kvgpu_top #(.ILA(ILA), .PIPES(PIPES), .UNITS(UNITS)) gpu (
     .clk(clk), .rst_n(rst_n),
     .s_axil_awaddr(s_axil_awaddr), .s_axil_awvalid(s_axil_awvalid), .s_axil_awready(s_axil_awready), .s_axil_wdata(s_axil_wdata),
     .s_axil_wstrb(s_axil_wstrb), .s_axil_wvalid(s_axil_wvalid), .s_axil_wready(s_axil_wready), .s_axil_bresp(s_axil_bresp),

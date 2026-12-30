@@ -34,6 +34,18 @@ Sonuç `build/vivado/kvgpu.bit.bin` dosyasıdır, raporlar `reports/impl/` altı
 
 KV260'ın kart dosyaları kurulu değilse betik bunu söyler: Vivado'da **Tools > Vivado Store > Boards** altından Kria KV260 seçilir.
 
+### Büyük sürüm
+
+```sh
+vivado -mode batch -source vivado/ooc.tcl -tclargs kvgpu_top -pipes 2 -units 2 -route -out reports/ooc2
+# -pipes 2 : iki piksel hattı
+# -units 2 : iki köşe birimi
+# -route   : yerleştirip yönlendirir, süreler gerçek olur
+# -out     : raporların klasörü, küçük sürümün raporları silinmesin diye ayrı
+```
+
+`build.tcl` de aynı iki seçeneği alır. Yazılmazlarsa küçük sürüm derlenir.
+
 ## Raporları okuma
 
 ```sh

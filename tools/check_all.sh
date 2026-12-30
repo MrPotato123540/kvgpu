@@ -41,6 +41,7 @@ rtl() { # the long runs are done before a pull request, see rtl/README.md
   python3 tools/gen_geom.py --check
   tb/run.sh lint math raster interp rop texmath tex frag setup geom +count=20000
   tb/run.sh random +count=50
+  KVGPU_PIPES=2 KVGPU_UNITS=2 tb/run.sh random +count=50
 }
 
 engine() {

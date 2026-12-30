@@ -21,7 +21,7 @@ set commands {
   close_design {} {}
   read_verilog {} {-sv}
   read_xdc {-mode} {}
-  synth_design {-top -part -mode -flatten_hierarchy} {}
+  synth_design {-top -part -mode -flatten_hierarchy -generic} {}
   opt_design {} {}
   place_design {} {}
   phys_opt_design {} {}
@@ -153,6 +153,8 @@ lassign [run_script $ooc [list kv_tex -route -out [file join $work ooc2]] -0.4] 
 if {$code || [called $calls synth_design] != 1 || [called $calls route_design] != 1} { fail "ooc.tcl kv_tex -route: $message" }
 set file [open [file join $work ooc2 summary.txt]]; set text [read $file]; close $file
 if {![string match "*kv_tex*-0.4*too slow*" $text]} { fail "ooc.tcl summary: $text" }
+lassign [run_script $ooc [list kvgpu_top -pipes 2 -units 2 -out [file join $work ooc3]] 0.4] code message calls
+if {$code || ![string match "*-generic PIPES=2 -generic UNITS=2*" $calls]} { fail "ooc.tcl -pipes 2 -units 2: $message" }
 lassign [run_script $ooc {-speed 3} 0] code message calls
 if {!$code} { fail "ooc.tcl accepts unknown options" }
 
@@ -168,5 +170,9 @@ foreach {stop runs} {bd 0 synth 1 route 2} {
   lassign [run_script $build [concat $common -stop $stop] 0.1] code message calls
   if {$message ne "exit 0" || [called $calls launch_runs] != $runs} { fail "build.tcl -stop $stop: $message, [called $calls launch_runs] runs" }
 }
+lassign [run_script $build [concat $common -stop bd -pipes 2 -units 2] 0.1] code message calls
+if {$message ne "exit 0" || ![string match "*CONFIG.PIPES 2 CONFIG.UNITS 2*" $calls]} { fail "build.tcl -pipes 2 -units 2: $message" }
+lassign [run_script $build [concat $common -pipes 3] 0.1] code message calls
+if {!$code || ![string match "*know 1 and 2*" $message]} { fail "build.tcl accepts three pipelines" }
 file delete -force $work
 puts "Vivado scripts: all checks passed"

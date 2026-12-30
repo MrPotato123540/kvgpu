@@ -9,13 +9,16 @@
 #                 characters in a path, so a short one like C:/kv is safer there
 #   -out DIR      reports, default reports/impl
 #   -jobs N       default 4; each one needs several GB of memory
+#   -pipes 1|2    pixel pipelines, default 1
+#   -units 1|2    vertex units, default 1
 #   -ila          mark the GPU's debug signals (see rtl/README.md)
 source [file join [file dirname [file normalize [info script]]] common.tcl]
 check_version
 
-array set options [list stop bitstream dir [file join $repo build vivado] out [file join $repo reports impl] jobs 4 ila 0]
+array set options [list stop bitstream dir [file join $repo build vivado] out [file join $repo reports impl] jobs 4 ila 0 pipes 1 units 1]
 if {[llength [parse_options $argv options {ila}]]} { error "unexpected argument; see the top of build.tcl" }
 if {$options(stop) ni {bd synth route bitstream}} { error "-stop knows bd, synth, route and bitstream" }
+if {$options(pipes) ni {1 2} || $options(units) ni {1 2}} { error "-pipes and -units know 1 and 2" }
 if {$tcl_platform(platform) eq "windows" && [string length [file normalize $options(dir)]] > 40} {
   puts "WARNING: a long working folder can fail on Windows, use for example -dir C:/kv"
 }
@@ -71,7 +74,7 @@ set_property -dict [list \
 ] $ps
 
 set gpu [create_bd_cell -type module -reference kvgpu_bd gpu]
-set_property CONFIG.ILA $options(ila) $gpu
+set_property -dict [list CONFIG.ILA $options(ila) CONFIG.PIPES $options(pipes) CONFIG.UNITS $options(units)] $gpu
 set reset [ip proc_sys_reset reset]
 set control [ip smartconnect control]
 set memory [ip smartconnect memory]

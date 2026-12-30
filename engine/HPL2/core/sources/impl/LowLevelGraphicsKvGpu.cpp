@@ -131,7 +131,10 @@ namespace hpl {
 			if(mpStatsFile == NULL) Error("[kvgpu] Cannot write '%s'.\n", pStats);
 			else
 			{
-				fprintf(mpStatsFile, "frame,%s", KvGpuFrameStatsCsvHeader());
+				cPerfProbe::SetActive(true);
+				fprintf(mpStatsFile, "frame");
+				for(int i = 0; i < ePerfZone_LastEnum; ++i) fprintf(mpStatsFile, ",%s_us", cPerfProbe::GetZoneName(static_cast<ePerfZone>(i)));
+				fprintf(mpStatsFile, ",%s", KvGpuFrameStatsCsvHeader());
 				fprintf(mpStatsFile, "\n");
 			}
 		}
@@ -286,7 +289,13 @@ namespace hpl {
 	{ mvClearColor[0] = aCol.r; mvClearColor[1] = aCol.g; mvClearColor[2] = aCol.b; mvClearColor[3] = aCol.a; }
 	void cLowLevelGraphicsKvGpu::SetClearDepth(float afDepth) { mfClearDepth = afDepth; }
 	void cLowLevelGraphicsKvGpu::SetClearStencil(int alVal) { (void)alVal; }
-	void cLowLevelGraphicsKvGpu::FlushRendering() {}
+	// The picture is complete. The GPU can draw it while the CPU runs the game
+	// logic, which comes before SwapBuffers().
+	void cLowLevelGraphicsKvGpu::FlushRendering()
+	{
+		cPerfScope perfScope(ePerfZone_Backend);
+		mpDevice->Flush();
+	}
 	void cLowLevelGraphicsKvGpu::WaitAndFinishRendering() { mpDevice->WaitIdle(); }
 
 	void cLowLevelGraphicsKvGpu::SwapBuffers()
@@ -296,6 +305,7 @@ namespace hpl {
 		mpDevice->Present();
 		ShowInWindow();
 		DumpFrame();
+		MeasureTimes();
 		WriteStats();
 		mLastStats = mStats;
 		mStats.Reset();
@@ -346,10 +356,27 @@ namespace hpl {
 		}
 	}
 
+	void cLowLevelGraphicsKvGpu::MeasureTimes()
+	{
+		const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+		mStats.mlFrameTime = static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::microseconds>(now - mLastPresent).count());
+		mLastPresent = now;
+		cKvGpuTimes times;
+		if(!mpDevice->GetTimes(times)) return;
+		mStats.mlGpuWait = static_cast<uint32_t>(times.mlGpuWait - mLastTimes.mlGpuWait);
+		mStats.mlScreenWait = static_cast<uint32_t>(times.mlScreenWait - mLastTimes.mlScreenWait);
+		for(int i = 0; i < cKvGpuTimes::kCounters; ++i) mStats.mvCounters[i] = times.mvCounters[i] - mLastTimes.mvCounters[i];
+		mLastTimes = times;
+	}
+
 	void cLowLevelGraphicsKvGpu::WriteStats()
 	{
 		if(mpStatsFile == NULL) return;
-		fprintf(mpStatsFile, "%llu,", (unsigned long long)mlFrame);
+		double vZones[ePerfZone_LastEnum];
+		cPerfProbe::TakeFrame(vZones);
+		fprintf(mpStatsFile, "%llu", (unsigned long long)mlFrame);
+		for(int i = 0; i < ePerfZone_LastEnum; ++i) fprintf(mpStatsFile, ",%.1f", vZones[i]);
+		fputc(',', mpStatsFile);
 		KvGpuWriteFrameStatsCsv(mpStatsFile, mStats);
 		fprintf(mpStatsFile, "\n");
 	}

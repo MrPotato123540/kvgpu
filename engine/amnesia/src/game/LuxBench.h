@@ -15,30 +15,35 @@
 
 #include "LuxBase.h"
 
+#include <chrono>
 #include <stdio.h>
 #include <string>
 #include <vector>
 
 //----------------------------------------
 // Command line:
-//   --bench MAP --frames N --csv FILE [--warmup N] [--updates N] [--hz N]
+//   --bench MAP[,MAP...] --frames N --csv FILE [--warmup N] [--updates N]
+//           [--seconds N]
 //
 // Loads MAP (name, or folder/name), then runs N frames with a fixed time step
 // and a camera path that depends only on the map: every player start and up to
-// 15 path nodes, one full turn at each. CSV holds one row per frame.
+// 15 path nodes, one full turn at each. CSV holds one row per frame. Several
+// maps are loaded one after the other in the same program, all from one folder.
+// With --seconds the list starts again until the time is over.
 //----------------------------------------
 
 struct cLuxBenchSettings
 {
-	cLuxBenchSettings() : mlFrames(600), mlWarmup(60), mlUpdatesPerFrame(2) {}
+	cLuxBenchSettings() : mlFrames(600), mlWarmup(60), mlUpdatesPerFrame(2), mlSeconds(0) {}
 
-	bool IsActive() const { return !msMap.empty(); }
+	bool IsActive() const { return !mvMaps.empty(); }
 
-	tString msMap;
+	std::vector<tString> mvMaps;
 	tString msCsv;
 	int mlFrames;
 	int mlWarmup;
 	int mlUpdatesPerFrame; // 60 Hz logic at 30 frames per second
+	int mlSeconds;
 };
 
 class cLuxBench : public iEngineFixedRunCallback
@@ -59,6 +64,8 @@ public:
 private:
 	struct cViewPoint { cVector3f mvPos; float mfYaw; };
 
+	bool StartMap();
+	bool NextMap();
 	void CollectViewPoints();
 	void WriteSummary();
 
@@ -66,6 +73,12 @@ private:
 	std::vector<cViewPoint> mvViewPoints;
 	std::vector<std::vector<double> > mvZoneSamples;
 	FILE* mpFile;
+	size_t mlMap;		// of the list
+	int mlLoads;
+	int mlMapFrame;
+	double mfLoadTime;	// ms
+	bool mbFailed;
+	std::chrono::steady_clock::time_point mStart;
 };
 
 #endif // LUX_BENCH_H

@@ -106,7 +106,7 @@ build)
     bitbake "$@"
   else
     bitbake kvgpu-mod kvgpu-tools
-    find tmp/deploy/ipk tmp/deploy/rpm -name 'kvgpu-selftest*' -o -name 'kernel-module-kvgpu*' 2>/dev/null
+    find tmp/deploy/rpm -name 'kvgpu-selftest*' -o -name 'kvgpu-mod*' -o -name 'kernel-module-kvgpu*'
   fi ;;
 image)
   bitbake core-image-minimal

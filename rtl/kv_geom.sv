@@ -5,7 +5,9 @@
 //                            +-> kv_vertex -> vertex memories ----^-------------^
 module kv_geom
   import kv_types_pkg::*, kvgpu_pkg::*, kv_fp_pkg::*;
-(
+#(
+  parameter int UNITS = 1  // vertex units, 1 or 2; two share the vertex cache by even and odd entries
+) (
   input  logic               clk,
   input  logic               rst,
   input  logic [127:0][31:0] st,           // state words, constant unless idle
@@ -24,11 +26,11 @@ module kv_geom
   output logic [35:0]        index_req_addr,
   output logic [1:0]         index_req_len,
   input  logic               index_rsp_valid,
-  output logic               vertex_req_valid,
-  input  logic               vertex_req_ready,
-  output logic [35:0]        vertex_req_addr,
-  output logic [1:0]         vertex_req_len,
-  input  logic               vertex_rsp_valid,
+  output logic [UNITS-1:0]       vertex_req_valid,
+  input  logic [UNITS-1:0]       vertex_req_ready,
+  output logic [UNITS-1:0][35:0] vertex_req_addr,
+  output logic [1:0]             vertex_req_len,
+  input  logic [UNITS-1:0]       vertex_rsp_valid,
   input  logic [127:0]       rsp_data,
   output values_bus_t        values,
   output logic               tri_valid,
@@ -46,7 +48,7 @@ module kv_geom
   //--------------------------------------------------------------------
   // Start: the depth offset words again, zero when OFFSET is off
   //--------------------------------------------------------------------
-  typedef enum logic [1:0] {IDLE, UNITS, SLOPE, FETCH} state_e;
+  typedef enum logic [1:0] {IDLE, BIAS, SLOPE, FETCH} state_e;
   state_e state;
   logic [23:0] indices_left;   // not unpacked yet
   logic [20:0] words_left;     // not requested yet, 16 byte words
@@ -55,9 +57,9 @@ module kv_geom
   logic [6:0] const_addr;
   logic [31:0] const_data;
   always_ff @(posedge clk) begin
-    const_we <= state_we || state == UNITS || state == SLOPE;
-    const_addr <= state == UNITS ? ST_OFFSET_UNITS : state == SLOPE ? ST_OFFSET_SLOPE : state_addr;
-    const_data <= state == IDLE || state == FETCH ? state_data : !raster.offset ? 32'd0 : state == UNITS ? st[ST_OFFSET_UNITS] : st[ST_OFFSET_SLOPE];
+    const_we <= state_we || state == BIAS || state == SLOPE;
+    const_addr <= state == BIAS ? ST_OFFSET_UNITS : state == SLOPE ? ST_OFFSET_SLOPE : state_addr;
+    const_data <= state == IDLE || state == FETCH ? state_data : !raster.offset ? 32'd0 : state == BIAS ? st[ST_OFFSET_UNITS] : st[ST_OFFSET_SLOPE];
   end
 
   //--------------------------------------------------------------------
@@ -101,8 +103,8 @@ module kv_geom
       place_ <= '0;
     end else begin
       case (state)
-        IDLE: if (start) state <= UNITS;
-        UNITS: state <= SLOPE;
+        IDLE: if (start) state <= BIAS;
+        BIAS: state <= SLOPE;
         SLOPE: state <= FETCH;
         default: if (indices_left == '0 && !have) state <= IDLE;
       endcase
@@ -121,6 +123,7 @@ module kv_geom
   logic [7:0] uses[32];
   logic [4:0] victim, hit_entry, entry;
   logic any_hit, room, fetch_ready, miss, tri_room, bad;
+  logic [UNITS-1:0] unit_ready;
   logic [1:0] corner;
   logic [1:0][4:0] corners;
   always_comb begin
@@ -132,6 +135,7 @@ module kv_geom
   end
   assign any_hit = hit != '0;
   assign room = uses[victim] == '0;
+  assign fetch_ready = unit_ready[UNITS == 1 ? 1'b0 : victim[0]];
   assign entry = any_hit ? hit_entry : victim;
   assign bad = have && {1'b0, index} >= st[ST_VERTEX_COUNT][16:0];
   assign blocked = bad || !tri_room || (!any_hit && !(room && fetch_ready));
@@ -156,7 +160,7 @@ module kv_geom
         known[victim] <= 1'b1;
         ready_[victim] <= 1'b0;
       end
-      if (flagged3) ready_[flag_entry3] <= 1'b1;
+      for (int u = 0; u < UNITS; u++) if (flagged3[u]) ready_[flag_entry3[u]] <= 1'b1;
     end
     if (rst) begin
       victim <= '0;
@@ -183,21 +187,24 @@ module kv_geom
   //--------------------------------------------------------------------
   // Vertices and their memories
   //--------------------------------------------------------------------
-  logic va_we, vc_we, vx_we, vx_index, finished, vertex_idle;
-  logic [8:0] va_addr;
-  logic [31:0] va_data, vc_data;
-  logic [1:0] vc_index;
-  logic [4:0] vc_entry, vx_entry, finished_entry;
-  logic [19:0] vx_data;
-  logic [5:0] side_we, side;
-  logic [5:0][4:0] side_entry;
-  kv_vertex vertices (
-    .clk, .rst, .st, .const_we, .const_addr, .const_data, .in_valid(miss), .in_ready(fetch_ready), .in_index(index), .in_entry(victim),
-    .req_valid(vertex_req_valid), .req_ready(vertex_req_ready), .req_addr(vertex_req_addr), .rsp_valid(vertex_rsp_valid), .rsp_data,
-    .out_we(va_we), .out_addr(va_addr), .out_data(va_data), .clip_we(vc_we), .clip_index(vc_index), .clip_entry(vc_entry),
-    .clip_data(vc_data), .xy_we(vx_we), .xy_index(vx_index), .xy_entry(vx_entry), .xy_data(vx_data),
-    .side_we, .side, .side_entry, .finished, .finished_entry, .idle(vertex_idle)
-  );
+  logic [UNITS-1:0] va_we, vc_we, vx_we, vx_index, finished, vertex_idle;
+  logic [UNITS-1:0][8:0] va_addr;
+  logic [UNITS-1:0][31:0] va_data, vc_data;
+  logic [UNITS-1:0][1:0] vc_index;
+  logic [UNITS-1:0][4:0] vc_entry, vx_entry, finished_entry;
+  logic [UNITS-1:0][19:0] vx_data;
+  logic [UNITS-1:0][5:0] side_we, side;
+  logic [UNITS-1:0][5:0][4:0] side_entry;
+  for (genvar u = 0; u < UNITS; u++) begin : g_unit
+    kv_vertex vertices (
+      .clk, .rst, .st, .const_we, .const_addr, .const_data, .in_valid(miss && (UNITS == 1 || victim[0] == 1'(u))), .in_ready(unit_ready[u]),
+      .in_index(index), .in_entry(victim), .req_valid(vertex_req_valid[u]), .req_ready(vertex_req_ready[u]), .req_addr(vertex_req_addr[u]),
+      .rsp_valid(vertex_rsp_valid[u]), .rsp_data, .out_we(va_we[u]), .out_addr(va_addr[u]), .out_data(va_data[u]), .clip_we(vc_we[u]),
+      .clip_index(vc_index[u]), .clip_entry(vc_entry[u]), .clip_data(vc_data[u]), .xy_we(vx_we[u]), .xy_index(vx_index[u]),
+      .xy_entry(vx_entry[u]), .xy_data(vx_data[u]), .side_we(side_we[u]), .side(side[u]), .side_entry(side_entry[u]),
+      .finished(finished[u]), .finished_entry(finished_entry[u]), .idle(vertex_idle[u])
+    );
+  end
   assign vertex_req_len = 2'd3;
 
   logic ca_we, cc_we, cx_we, cx_index;
@@ -211,49 +218,57 @@ module kv_geom
   logic [3:0] setup_index, clip_read_index;
   logic [2:0][31:0] setup_data;
   logic [31:0] inner_data, outer_data;
-  logic [3:0][31:0] inner_clip, outer_clip, flag_clip;
+  logic [3:0][31:0] inner_clip, outer_clip;
+  logic [3:0][UNITS-1:0][31:0] flag_clip;
   logic [2:0][19:0] pick_x, pick_y;
   for (genvar k = 0; k < 3; k++) begin : g_setup_read
-    kv_vread r (.clk, .a_we(va_we), .a_addr(va_addr), .a_data(va_data), .b_we(ca_we), .b_addr(ca_addr), .b_data(ca_data),
+    kv_vread #(.UNITS(UNITS)) r (.clk, .a_we(va_we), .a_addr(va_addr), .a_data(va_data), .b_we(ca_we), .b_addr(ca_addr), .b_data(ca_data),
       .vertex(setup_vertex[k]), .index(setup_index), .q(setup_data[k]));
-    kv_corners #(.W(20)) x (.clk, .a_we(vx_we && !vx_index), .a_addr(vx_entry), .a_data(vx_data), .b_we(cx_we && !cx_index),
+    kv_corners #(.W(20), .UNITS(UNITS)) x (.clk, .a_we(vx_we & ~vx_index), .a_addr(vx_entry), .a_data(vx_data), .b_we(cx_we && !cx_index),
       .b_addr(cx_entry), .b_data(cx_data), .vertex(pick[k]), .q(pick_x[k]));
-    kv_corners #(.W(20)) y (.clk, .a_we(vx_we && vx_index), .a_addr(vx_entry), .a_data(vx_data), .b_we(cx_we && cx_index),
+    kv_corners #(.W(20), .UNITS(UNITS)) y (.clk, .a_we(vx_we & vx_index), .a_addr(vx_entry), .a_data(vx_data), .b_we(cx_we && cx_index),
       .b_addr(cx_entry), .b_data(cx_data), .vertex(pick[k]), .q(pick_y[k]));
   end
-  kv_vread r_inner (.clk, .a_we(va_we), .a_addr(va_addr), .a_data(va_data), .b_we(ca_we), .b_addr(ca_addr), .b_data(ca_data),
+  kv_vread #(.UNITS(UNITS)) r_inner (.clk, .a_we(va_we), .a_addr(va_addr), .a_data(va_data), .b_we(ca_we), .b_addr(ca_addr), .b_data(ca_data),
     .vertex(inner), .index(clip_read_index), .q(inner_data));
-  kv_vread r_outer (.clk, .a_we(va_we), .a_addr(va_addr), .a_data(va_data), .b_we(ca_we), .b_addr(ca_addr), .b_data(ca_data),
+  kv_vread #(.UNITS(UNITS)) r_outer (.clk, .a_we(va_we), .a_addr(va_addr), .a_data(va_data), .b_we(ca_we), .b_addr(ca_addr), .b_data(ca_data),
     .vertex(outer), .index(clip_read_index), .q(outer_data));
   for (genvar k = 0; k < 4; k++) begin : g_clip_read
-    logic a_we, b_we;
-    assign a_we = vc_we && vc_index == 2'(k);
+    logic [UNITS-1:0] a_we;
+    logic b_we;
+    always_comb for (int u = 0; u < UNITS; u++) a_we[u] = vc_we[u] && vc_index[u] == 2'(k);
     assign b_we = cc_we && cc_index == 2'(k);
-    kv_corners #(.W(32)) c_inner (.clk, .a_we, .a_addr(vc_entry), .a_data(vc_data), .b_we, .b_addr(cc_entry), .b_data(cc_data),
+    kv_corners #(.W(32), .UNITS(UNITS)) c_inner (.clk, .a_we, .a_addr(vc_entry), .a_data(vc_data), .b_we, .b_addr(cc_entry), .b_data(cc_data),
       .vertex(inner), .q(inner_clip[k]));
-    kv_corners #(.W(32)) c_outer (.clk, .a_we, .a_addr(vc_entry), .a_data(vc_data), .b_we, .b_addr(cc_entry), .b_data(cc_data),
+    kv_corners #(.W(32), .UNITS(UNITS)) c_outer (.clk, .a_we, .a_addr(vc_entry), .a_data(vc_data), .b_we, .b_addr(cc_entry), .b_data(cc_data),
       .vertex(outer), .q(outer_clip[k]));
-    kv_corners #(.W(32)) c_flag (.clk, .a_we, .a_addr(vc_entry), .a_data(vc_data), .b_we, .b_addr(cc_entry), .b_data(cc_data),
-      .vertex({1'b0, finished_entry}), .q(flag_clip[k]));
+    for (genvar u = 0; u < UNITS; u++) begin : g_flag  // the unit's own vertices
+      (* ram_style = "distributed" *) logic [31:0] own[32];
+      always_ff @(posedge clk) if (a_we[u]) own[vc_entry[u]] <= vc_data[u];
+      assign flag_clip[k][u] = own[finished_entry[u]];
+    end
   end
 
   // Behind each finished vertex: on which sides of the screen does it lie?
-  logic flagged1, flagged2, flagged3;
-  logic [4:0] flag_entry1, flag_entry2, flag_entry3;
-  logic [3:0][31:0] flag1;
-  logic [5:0] beyond2, beyond[32], sides[32];
+  logic [UNITS-1:0] flagged1, flagged2, flagged3;
+  logic [UNITS-1:0][4:0] flag_entry1, flag_entry2, flag_entry3;
+  logic [UNITS-1:0][3:0][31:0] flag1;
+  logic [UNITS-1:0][5:0] beyond2;
+  logic [5:0] beyond[32], sides[32];
   always_ff @(posedge clk) begin
-    flag1 <= flag_clip;
     flag_entry1 <= finished_entry;
     flag_entry2 <= flag_entry1;
     flag_entry3 <= flag_entry2;
-    {flagged1, flagged2, flagged3} <= rst ? 3'b0 : {finished, flagged1, flagged2};
-    for (int k = 0; k < 3; k++) begin
-      beyond2[2*k] <= fp_less(flag1[k], fp_negate(flag1[3]));
-      beyond2[2*k+1] <= fp_less(flag1[3], flag1[k]);
+    {flagged1, flagged2, flagged3} <= rst ? '0 : {finished, flagged1, flagged2};
+    for (int u = 0; u < UNITS; u++) begin
+      for (int k = 0; k < 4; k++) flag1[u][k] <= flag_clip[k][u];
+      for (int k = 0; k < 3; k++) begin
+        beyond2[u][2*k] <= fp_less(flag1[u][k], fp_negate(flag1[u][3]));
+        beyond2[u][2*k+1] <= fp_less(flag1[u][3], flag1[u][k]);
+      end
+      if (flagged2[u]) beyond[flag_entry2[u]] <= beyond2[u];
+      for (int k = 0; k < 6; k++) if (side_we[u][k]) sides[side_entry[u][k]][k] <= side[u][k];
     end
-    if (flagged2) beyond[flag_entry2] <= beyond2;
-    for (int k = 0; k < 6; k++) if (side_we[k]) sides[side_entry[k]][k] <= side[k];
   end
 
   //--------------------------------------------------------------------
@@ -293,5 +308,5 @@ module kv_geom
     .give_back(give), .give_borrowed, .give_corner, .read_vertex(setup_vertex), .read_index(setup_index), .read_data(setup_data),
     .values, .out_valid(tri_valid), .out_ready(tri_ready), .out(edges), .out_slot(tri_slot), .free, .idle(setup_idle), .count_setup
   );
-  assign idle = state == IDLE && !start && !head_valid && corner == '0 && vertex_idle && all_given && setup_idle;
+  assign idle = state == IDLE && !start && !head_valid && corner == '0 && vertex_idle == '1 && all_given && setup_idle;
 endmodule

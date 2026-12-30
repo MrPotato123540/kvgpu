@@ -4,7 +4,8 @@ module kvgpu_top
   import kv_types_pkg::*, kvgpu_pkg::*;
 #(
   parameter bit ILA = 1'b0, // mark the signals below for a logic analyser
-  parameter int PIPES = 1   // pixel pipelines, 1 or 2
+  parameter int PIPES = 1,  // pixel pipelines, 1 or 2
+  parameter int UNITS = 1   // vertex units, 1 or 2
 ) (
   input  logic         clk,
   input  logic         rst_n,
@@ -113,8 +114,8 @@ module kvgpu_top
     .error_we(error_we && !soft_reset && !stopping && rst_count == '0), .error_code_in(error_code), .error_info_in(error_info), .error, .events
   );
 
-  localparam int CMD = 0, INDEX = 1, VERTEX = 2, TILE = 3, TEXTURE = 4;
-  localparam int CLIENTS = 4 + PIPES;
+  localparam int CMD = 0, INDEX = 1, TILE = 2, VERTEX = 3, TEXTURE = 3 + UNITS;
+  localparam int CLIENTS = 3 + UNITS + PIPES;
   logic [CLIENTS-1:0] req_valid, req_ready, rsp_valid;
   logic [CLIENTS-1:0][35:0] req_addr;
   logic [CLIENTS-1:0][3:0] req_len;
@@ -164,18 +165,19 @@ module kvgpu_top
   logic count_vertex, count_triangle, count_setup, count_raster;
   logic [PIPES-1:0] count_fragment, count_shaded, count_written, count_texel, count_miss, count_stall_tex;
   assign req_len[INDEX][3:2] = 2'b0;
-  assign req_len[VERTEX][3:2] = 2'b0;
+  logic [1:0] vertex_len;
+  assign req_len[VERTEX+:UNITS] = {UNITS{2'b0, vertex_len}};
   logic [PIPES-1:0][1:0] tex_len;
   for (genvar p = 0; p < PIPES; p++) begin : g_tex_len
     assign req_len[TEXTURE+p] = {2'b0, tex_len[p]};
   end
-  kv_geom geometry (
+  kv_geom #(.UNITS(UNITS)) geometry (
     .clk, .rst(core_rst), .st, .state_we, .state_addr, .state_data, .forget(flush), .start(draw), .start_ready(draw_ready),
     .start_count(draw_count), .index_error, .error_index, .idle(draw_idle),
     .index_req_valid(req_valid[INDEX]), .index_req_ready(req_ready[INDEX]), .index_req_addr(req_addr[INDEX]),
     .index_req_len(req_len[INDEX][1:0]), .index_rsp_valid(rsp_valid[INDEX]),
-    .vertex_req_valid(req_valid[VERTEX]), .vertex_req_ready(req_ready[VERTEX]), .vertex_req_addr(req_addr[VERTEX]),
-    .vertex_req_len(req_len[VERTEX][1:0]), .vertex_rsp_valid(rsp_valid[VERTEX]),
+    .vertex_req_valid(req_valid[VERTEX+:UNITS]), .vertex_req_ready(req_ready[VERTEX+:UNITS]), .vertex_req_addr(req_addr[VERTEX+:UNITS]),
+    .vertex_req_len(vertex_len), .vertex_rsp_valid(rsp_valid[VERTEX+:UNITS]),
     .rsp_data, .values, .tri_valid, .tri_ready, .edges, .tri_slot, .free, .count_vertex, .count_triangle, .count_setup
   );
 

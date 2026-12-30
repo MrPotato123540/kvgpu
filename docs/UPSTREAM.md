@@ -38,5 +38,7 @@ Her değişiklik, dosyanın içinde `kvgpu, <tarih>` notuyla da işaretlenir.
 | 2026-12-29 | `HPL2/core/sources/gui/GuiGfxElement.cpp` | Animasyonu olmayan metin imleci programı çökertiyordu, düzeltildi. |
 | 2026-12-30 | `HPL2/core/.../resources/DerivedCache`, `BinaryBuffer.cpp`, `WorldLoaderHplMap.cpp`, `MeshLoaderCollada.cpp`, `World.cpp` | Hazırlanmış harita, model ve yol ağı dosyaları oyunun klasörü yerine `~/.cache/hpl2` altına yazılıyor. |
 | 2026-12-30 | `HPL2/core/sources/engine/Engine.cpp` | Yapacak iş yokken döngü yerine 1 ms uyku; oyun mantığının süresi ayrı ölçülüyor. |
+| 2026-12-30 | `HPL2/core/sources/scene/SubMeshEntity.cpp`, `include/scene/SkinningKernel.h`, `tests/SkinningKernelTest.cpp` | İskelete bağlı köşelerin hesabı ayrı dosyaya alındı ve vektör komutlarıyla yazıldı. |
+| 2026-12-30 | `HPL2/core/sources/graphics/RenderList.cpp` | Kendi GPU'muzda katı nesneler duruma göre değil, önden arkaya sıralanıyor. |
 | 2026-12-30 | `amnesia/src/launcher/glut.h` | Silindi. GLUT başlığının bildirimi dağıtıma izin veriyor ama değiştirmekten söz etmiyor. Yalnızca SDL1'li Windows başlatıcısı kullanıyordu. |
 | 2026-12-29 | `HPL2/dependencies/OALWrapper/` | Handyman'in `PatchOALWrapper.cmake` betiği bu dosyaları derleme sırasında yamalıyor. Yamanmış hâli kaydedildi, böylece derleme repodaki dosyaları değiştirmiyor. |

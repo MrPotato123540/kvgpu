@@ -19,6 +19,7 @@
  */
 
 #include "scene/SubMeshEntity.h"
+#include "scene/SkinningKernel.h"
 #include "system/PerfProbe.h"
 
 #include "scene/MeshEntity.h"
@@ -160,97 +161,6 @@ namespace hpl {
 	}
 
 	//-----------------------------------------------------------------------
-
-	// Set Src as private variable to give this a little boost! Or?
-	static inline void MatrixFloatTransformSet(float *pDest, const cMatrixf &a_mtxA, const float* pSrc, const float fWeight)
-	{
-		pDest[0] = ( a_mtxA.m[0][0] * pSrc[0] + a_mtxA.m[0][1] * pSrc[1] + a_mtxA.m[0][2] * pSrc[2] + a_mtxA.m[0][3] ) * fWeight;
-		pDest[1] = ( a_mtxA.m[1][0] * pSrc[0] + a_mtxA.m[1][1] * pSrc[1] + a_mtxA.m[1][2] * pSrc[2] + a_mtxA.m[1][3] ) * fWeight;
-		pDest[2] = ( a_mtxA.m[2][0] * pSrc[0] + a_mtxA.m[2][1] * pSrc[1] + a_mtxA.m[2][2] * pSrc[2] + a_mtxA.m[2][3] ) * fWeight;
-	}
-
-	static inline void MatrixFloatRotateSet(float *pDest, const cMatrixf &a_mtxA, const float* pSrc, const float fWeight)
-	{
-		pDest[0] = ( a_mtxA.m[0][0] * pSrc[0] + a_mtxA.m[0][1] * pSrc[1] + a_mtxA.m[0][2] * pSrc[2] ) * fWeight;
-		pDest[1] = ( a_mtxA.m[1][0] * pSrc[0] + a_mtxA.m[1][1] * pSrc[1] + a_mtxA.m[1][2] * pSrc[2] ) * fWeight;
-		pDest[2] = ( a_mtxA.m[2][0] * pSrc[0] + a_mtxA.m[2][1] * pSrc[1] + a_mtxA.m[2][2] * pSrc[2] ) * fWeight;
-	}
-
-	//-----------------------------------------------------------------------
-
-	// Set Src as private variable to give this a little boost!Or?
-	static inline void MatrixFloatTransformAdd(float *pDest, const cMatrixf &a_mtxA, const float* pSrc, const float fWeight)
-	{
-		pDest[0] += ( a_mtxA.m[0][0] * pSrc[0] + a_mtxA.m[0][1] * pSrc[1] + a_mtxA.m[0][2] * pSrc[2] + a_mtxA.m[0][3] ) * fWeight;
-		pDest[1] += ( a_mtxA.m[1][0] * pSrc[0] + a_mtxA.m[1][1] * pSrc[1] + a_mtxA.m[1][2] * pSrc[2] + a_mtxA.m[1][3] ) * fWeight;
-		pDest[2] += ( a_mtxA.m[2][0] * pSrc[0] + a_mtxA.m[2][1] * pSrc[1] + a_mtxA.m[2][2] * pSrc[2] + a_mtxA.m[2][3] ) * fWeight;
-	}
-
-	static inline void MatrixFloatRotateAdd(float *pDest, const cMatrixf &a_mtxA, const float* pSrc, const float fWeight)
-	{
-		pDest[0] += ( a_mtxA.m[0][0] * pSrc[0] + a_mtxA.m[0][1] * pSrc[1] + a_mtxA.m[0][2] * pSrc[2] ) * fWeight;
-		pDest[1] += ( a_mtxA.m[1][0] * pSrc[0] + a_mtxA.m[1][1] * pSrc[1] + a_mtxA.m[1][2] * pSrc[2] ) * fWeight;
-		pDest[2] += ( a_mtxA.m[2][0] * pSrc[0] + a_mtxA.m[2][1] * pSrc[1] + a_mtxA.m[2][2] * pSrc[2] ) * fWeight;
-	}
-
-	//-----------------------------------------------------------------------
-
-	struct cSkinningJob
-	{
-		const float *mpBindPos;
-		const float *mpBindNormal;
-		const float *mpBindTangent;
-		const float *mpWeights;
-		const unsigned char *mpBones;
-		const cMatrixf *mpBoneMatrices;
-
-		float *mpSkinPos;
-		float *mpSkinNormal;
-		float *mpSkinTangent;
-
-		int mlPositionStride;
-		int mlVertexCount;
-	};
-
-	// CPU-only worker kernel: raw immutable inputs and a disjoint destination range.
-	static void SkinVerticesRange(const cSkinningJob &aJob, int alBegin, int alEnd)
-	{
-		for(int vtx = alBegin; vtx < alEnd; ++vtx)
-		{
-			const float *pWeight = aJob.mpWeights + vtx * 4;
-			if(*pWeight == 0) continue;
-
-			const unsigned char *pBoneIdx = aJob.mpBones + vtx * 4;
-			const float *pBindPos = aJob.mpBindPos + vtx * aJob.mlPositionStride;
-			const float *pBindNormal = aJob.mpBindNormal + vtx * 3;
-			const float *pBindTangent = aJob.mpBindTangent + vtx * 4;
-			float *pSkinPos = aJob.mpSkinPos + vtx * aJob.mlPositionStride;
-			float *pSkinNormal = aJob.mpSkinNormal + vtx * 3;
-			float *pSkinTangent = aJob.mpSkinTangent + vtx * 4;
-
-			const cMatrixf &mtxTransform = aJob.mpBoneMatrices[*pBoneIdx];
-			MatrixFloatTransformSet(pSkinPos, mtxTransform, pBindPos, *pWeight);
-			MatrixFloatRotateSet(pSkinNormal, mtxTransform, pBindNormal, *pWeight);
-			MatrixFloatRotateSet(pSkinTangent, mtxTransform, pBindTangent, *pWeight);
-
-			++pWeight;
-			++pBoneIdx;
-			int lCount = 1;
-
-			// Preserve the serial arithmetic order within every vertex.
-			while(lCount < 4 && *pWeight != 0)
-			{
-				const cMatrixf &mtxAdditional = aJob.mpBoneMatrices[*pBoneIdx];
-				MatrixFloatTransformAdd(pSkinPos, mtxAdditional, pBindPos, *pWeight);
-				MatrixFloatRotateAdd(pSkinNormal, mtxAdditional, pBindNormal, *pWeight);
-				MatrixFloatRotateAdd(pSkinTangent, mtxAdditional, pBindTangent, *pWeight);
-
-				++pWeight;
-				++pBoneIdx;
-				++lCount;
-			}
-		}
-	}
 
 #if defined(HPL2_ENABLE_PARALLEL_SKINNING)
 	#ifndef HPL2_SKINNING_PARALLEL_THRESHOLD
@@ -477,7 +387,7 @@ namespace hpl {
 			skinningJob.mpWeights = mpSubMesh->mpVertexWeights;
 			skinningJob.mpBones = mpSubMesh->mpVertexBones;
 			skinningJob.mpBoneMatrices = mpMeshEntity->mvBoneMatrices.empty()
-				? NULL : &mpMeshEntity->mvBoneMatrices[0];
+				? NULL : &mpMeshEntity->mvBoneMatrices[0].m[0][0];
 			skinningJob.mpSkinPos = pSkinPos;
 			skinningJob.mpSkinNormal = pSkinNormal;
 			skinningJob.mpSkinTangent = pSkinTangent;

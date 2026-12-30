@@ -44,7 +44,13 @@ vivado -mode batch -source vivado/ooc.tcl -tclargs kvgpu_top -pipes 2 -units 2 -
 # -out     : raporların klasörü, küçük sürümün raporları silinmesin diye ayrı
 ```
 
-`build.tcl` de aynı iki seçeneği alır. Yazılmazlarsa küçük sürüm derlenir.
+`build.tcl` de aynı iki seçeneği alır. Yazılmazlarsa küçük sürüm derlenir. Büyük sürümü ayrı klasöre üret ki kartta denenen küçük sürümün `kvgpu.bit.bin` dosyası silinmesin:
+
+```sh
+vivado -mode batch -source vivado/build.tcl -tclargs -pipes 2 -units 2 -dir C:/kv2 -out reports/impl2
+```
+
+İki sürümün yazmaçları ve komutları aynıdır. Sürücü, overlay ve `libkvgpu` ikisiyle de değişmeden çalışır.
 
 ## Raporları okuma
 

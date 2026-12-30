@@ -14,7 +14,8 @@ En yenisi üstte. Sayıların yanında "ölçüm" ya da "tahmin" yazar.
 | BRAM | 26,5 (%18,4) | 26,5 (%18,4) |
 | URAM | 60 (%93,8) | 60 (%93,8) |
 
-  Güç tahmini 4,4 W (Vivado'nun hesabı). En dar yolların hepsi uzun teller: gecikmenin 0,11 ns'si mantık, 4–5 ns'si yol. İki yazmaçtan çıkıyorlar, komut okuyucunun durum verisi ve sıfırlama sinyali. İkisi de GPU'nun her yanına gidiyor. Büyük sürümden önce bu iki yazmaç çoğaltılacak. F5.4 kapandı.
+  Güç tahmini 4,4 W (Vivado'nun hesabı). En dar yolların hepsi uzun teller: gecikmenin 0,11 ns'si mantık, 4–5 ns'si yol. İki yazmaçtan çıkıyorlar, komut okuyucunun durum verisi ve sıfırlama sinyali. İkisi de GPU'nun her yanına gidiyor. İkisi de çoğaltıldı: her birim kendi kopyasını kullanıyor, böylece tellerin çipi baştan başa geçmesi gerekmiyor. Resimler ve kare süreleri değişmedi (ölçüm, simülasyon). Kazancı bir sonraki Vivado derlemesi gösterecek. F5.4 kapandı.
+- **GPU'nun büyük sürümü artık `main` içinde, seçenek olarak.** İki piksel hattı ve iki köşe birimi `-pipes 2 -units 2` ile açılıyor, varsayılan hâlâ H5'te derlenen küçük sürüm. İkisinin yazmaçları ve komutları aynı, yani sürücü ve yazılım H5'in bitstream'iyle uyumlu kalıyor. Büyük sürüm henüz Vivado'dan geçmedi.
 - **H6 için PetaLinux derlemek gerekmiyor.** Kartta çalışan sisteme kurulan bir paket hazırlandı: `tools/board_package.sh` derler, `kur.sh` kurar, `dene.sh` FPGA olmadan dener, `kaldir.sh` geri alır. Adımlar `docs/PETALINUX.md` içinde. Sürücü, AMD'nin KV260 paketindeki çekirdeğin ayarlarıyla derlendi. O çekirdeğin kendisi (`Image`, `6.6.10-xilinx-v2024.1-g3af4295e00ef`) sanal bir ZynqMP'de (QEMU) açıldı. Kurma, sürücü denemesi ve kaldırma orada geçti, çekirdek günlüğünde uyarı yok (ölçüm). Overlay de aynı paketteki `system.dtb` üzerine sorunsuz uygulanıyor. Sanal makinede FPGA ve `xmutil` yok, onları H7 gösterecek.
 
 ## 2026-12-30

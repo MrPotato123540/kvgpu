@@ -4,6 +4,25 @@ En yenisi üstte. Sayıların yanında "ölçüm" ya da "tahmin" yazar.
 
 ## 2026-12-30
 
+- **H2 raporu geldi: kartın işlemcisi yetiyor, plan aynen sürüyor.** Oyun gerçek KV260'ta grafik kapalı ölçüldü (4 çekirdek Cortex-A53, 1333 MHz, Linux 6.6.10, PetaLinux 2024.1). Karar tablosundaki sınır 25 ms (ölçüm):
+
+| Harita | Ortalama | Ortanca | 100 karenin 95'i bunun altında |
+|---|---|---|---|
+| `00_rainy_hall` | 10,8 ms | 8,8 ms | 19,9 ms |
+| `08_cellar_maze` | 16,5 ms | 16,8 ms | 21,6 ms |
+| `15_prison_south` | 10,7 ms | 9,9 ms | 17,3 ms |
+| `23_torture_transept` | 11,1 ms | 10,3 ms | 17,0 ms |
+
+  En büyük iki parça fizik (ortalama 2,6–6,5 ms) ve oyun mantığı (2,3–4,3 ms). İkisi F8.2 için sıradaki aday. Aynı haritalarda çizim dışında kalan iş sahibin bilgisayarında 3,6–4,2 ms, kartta 9,6–15,6 ms sürdü; kartın çekirdekleri 2,4–3,8 kat yavaş (ölçüm).
+- **İşlemci ve GPU birlikte (tahmin).** İkisi aynı anda çalışınca kare süresini uzun olan belirler, sırayla çalışınca süreler toplanır. Motor GPU'yu beklemeden sonraki karenin hesabına geçiyor, yani beklenen birinci sütun:
+
+| Kare | İşlemci | GPU | Aynı anda | Sırayla |
+|---|---|---|---|---|
+| Ortalama | 11–17 ms | 16–19 ms | 16–19 ms | 27–36 ms |
+| Ağır | 17–22 ms | 25–33 ms | 25–33 ms | 42–55 ms |
+
+  30 FPS için 33 ms, 20 FPS için 50 ms var. Aynı anda çalışırken 20 FPS rahat, 30 FPS en ağır karede sınırda, ve sınırı GPU koyuyor. İkinci piksel hattı (F8.3) bu yüzden önce geliyor. Tabloda olmayanlar: ekran efektleri açıkken işlemcide onlara giden süre, komutları sürücünün denetlemesi ve işlemci ile GPU'nun aynı belleği paylaşması.
+- **H2 paketinin kartta takıldığı iki hata düzeltildi.** PetaLinux imajında `C.UTF-8` dil ayarı yok, motor da onu bulamayınca kapanıyordu. Motor artık UTF-8 metni kendisi çeviriyor ve sistemde hangi ayar olursa olsun açılıyor. Betikler haritaları yalnızca `maps/main` içinde arıyordu, oyunda ise `ch01`, `ch02` gibi alt klasörlerdeler. Aynı iki hata `kvgpu-oyun`, `kvgpu-dayaniklilik` ve PC paketinde de vardı, hepsi düzeltildi. Betikler artık oyunun klasör düzenini taklit eden bir testle deneniyor. Denerken üçüncü bir hata çıktı ve o da düzeltildi: ev klasörünün adında Türkçe harf varsa motor açılırken çöküyordu.
 - **H4 raporu geldi: GPU çipe sığıyor ve sentezde 200 MHz'e yetişiyor.** 14 modülün hepsi 5 ns'lik saat süresinin içinde. Bütün GPU 45.148 LUT (%38,5), 38.372 FF (%16,4), 169 DSP (%13,5), 26,5 BRAM (%18,4) ve 60 URAM (%93,8) kullanıyor (ölçüm, Vivado 2024.1 sentezi). Süreler yerleştirmeden önceki hesaptır, kesin sonucu H5 verir.
 - **Üç dar yer gevşetildi (F5.4).** Sinyalin iki yazmaç (register) arasındaki yolu uzunsa araya bir yazmaç daha konur, böylece iş iki saate bölünür. Payı en az olan üç yol:
 

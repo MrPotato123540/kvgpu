@@ -25,7 +25,7 @@ done
 game=$(cd "$game" && pwd)
 mkdir -p "$out" && out=$(cd "$out" && pwd) || exit 1
 
-export LD_LIBRARY_PATH="$here/lib" KVGPU_DEVICE=model LC_ALL=C.UTF-8
+export LD_LIBRARY_PATH="$here/lib" KVGPU_DEVICE=model LC_ALL=C
 # Without a sound card the game would refuse to start.
 if [ -z "${ALSOFT_DRIVERS:-}" ] && [ ! -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/pulse/native" ] && [ ! -e /dev/snd/controlC0 ]; then
   export ALSOFT_DRIVERS=null
@@ -55,7 +55,7 @@ if [ "$tour" -eq 0 ]; then
 else
   if [ -z "$maps" ]; then
     dir=maps; [ -d "$game/maps/main" ] && dir=maps/main
-    all=$(find "$dir" -maxdepth 1 -name '*.map' | sort)
+    all=$(find "$dir" -name '*.map' | sort)
     count=$(echo "$all" | grep -c .)
     i=0
     for map in $all; do

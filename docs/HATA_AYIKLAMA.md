@@ -94,7 +94,7 @@ Oyundan ekran görüntüsü gönderme. Tarif ve sayıları içeren `oyun.json` y
 Sorunun GPU'da mı yoksa motorda mı olduğunu ayırmak için aynı sahneyi yazılım modeliyle çiz:
 
 ```sh
-KVGPU_DEVICE=model kvgpu-oyun --game "..." --bench maps/main/HARITA.map --frames 5 --no-screen
+KVGPU_DEVICE=model kvgpu-oyun --game "..." --bench maps/main/ch01/HARITA.map --frames 5 --no-screen
 # KVGPU_DEVICE=model : GPU yerine kesin modeli kullanır (kare başına saniyeler sürer)
 ```
 

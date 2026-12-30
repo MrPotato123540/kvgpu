@@ -5,7 +5,7 @@
 #                   [--seconds N] [--no-screen] [--count]
 #   --game       your own copy of the game; nothing in it is changed
 #   --out        directory for measurements and log (default: rapor)
-#   --bench      play nothing, measure these maps, for example maps/main/A.map
+#   --bench      play nothing, measure these maps, for example maps/main/ch01/A.map
 #   --frames     measured pictures per map with --bench (default: 900)
 #   --seconds    with --bench: start the list of maps again until this time is over
 #   --no-screen  draw without a monitor, not held back by its picture rate
@@ -39,7 +39,7 @@ fi
 game=$(cd "$game" && pwd)
 mkdir -p "$out" && out=$(cd "$out" && pwd) || exit 1
 case $out in *" "*) echo "The --out path must not contain spaces: $out" >&2; exit 2 ;; esac
-export KVGPU_DEVICE LC_ALL=C.UTF-8 LD_LIBRARY_PATH="$here/lib" SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-evdev}"
+export KVGPU_DEVICE LC_ALL=C LD_LIBRARY_PATH="$here/lib" SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-evdev}"
 # Without a sound card the game would refuse to start.
 [ -n "${ALSOFT_DRIVERS:-}" ] || [ -e /dev/snd/controlC0 ] || export ALSOFT_DRIVERS=null
 export HOME="$HOME/.local/share/kvgpu-oyun"

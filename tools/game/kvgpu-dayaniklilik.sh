@@ -33,7 +33,7 @@ mkdir -p "$out" && out=$(cd "$out" && pwd) || exit 1
 case $out in *" "*) echo "The --out path must not contain spaces: $out" >&2; exit 2 ;; esac
 if [ -z "$maps" ]; then
   dir=maps; [ -d "$game/maps/main" ] && dir=maps/main
-  maps=$(cd "$game" && find "$dir" -maxdepth 1 -name '*.map' | sort | tr '\n' ' ')
+  maps=$(cd "$game" && find "$dir" -name '*.map' | sort | tr '\n' ' ')
 fi
 [ -n "$maps" ] || { echo "No .map file found below $game/maps." >&2; exit 1; }
 total=$(echo "$maps" | wc -w)

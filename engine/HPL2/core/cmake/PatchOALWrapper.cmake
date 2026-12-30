@@ -308,7 +308,7 @@ wstring String2WString(const string& asString)
 }]=])
 	set(helper_new_conversions [=[string WString2String(const wstring& asWString)
 {
-#if defined(HPL2_VITA) || defined(__vita__)
+#if defined(HPL2_VITA) || defined(__vita__) || defined(__linux__)
 	string sTemp;
 	sTemp.reserve(asWString.size());
 	for(size_t i = 0; i < asWString.size(); ++i)
@@ -353,7 +353,7 @@ wstring String2WString(const string& asString)
 
 wstring String2WString(const string& asString)
 {
-#if defined(HPL2_VITA) || defined(__vita__)
+#if defined(HPL2_VITA) || defined(__vita__) || defined(__linux__)
 	wstring wsTemp;
 	wsTemp.reserve(asString.size());
 	const unsigned char* pBytes =

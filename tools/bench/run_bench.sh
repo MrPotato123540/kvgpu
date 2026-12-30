@@ -31,7 +31,7 @@ case $out in *" "*) echo "The --out path must not contain spaces: $out" >&2; exi
 if [ -z "$maps" ]; then
   # Four maps spread evenly over the sorted list of story maps.
   dir=maps; [ -d "$game/maps/main" ] && dir=maps/main
-  all=$(cd "$game" && find "$dir" -maxdepth 1 -name '*.map' | sort)
+  all=$(cd "$game" && find "$dir" -name '*.map' | sort)
   count=$(echo "$all" | grep -c .)
   i=0
   for map in $all; do
@@ -59,7 +59,7 @@ fi
 } > "$out/system.txt"
 
 # The packaged loader and libraries keep the program independent of the image.
-export HOME="$out/home" ALSOFT_DRIVERS=null SDL_VIDEODRIVER=dummy LC_ALL=C.UTF-8
+export HOME="$out/home" ALSOFT_DRIVERS=null SDL_VIDEODRIVER=dummy LC_ALL=C
 export LD_LIBRARY_PATH="$here/lib"
 mkdir -p "$HOME"
 cd "$game" || exit 1

@@ -19,7 +19,7 @@ Sonra kendi oyun kopyanla ölç:
 ```
 
 İsteğe bağlı: `--frames 900` harita başına ölçülen kare sayısı,
-`--maps "maps/main/a.map maps/main/b.map"` ölçülecek haritalar.
+`--maps "maps/main/ch01/a.map maps/main/ch02/b.map"` ölçülecek haritalar.
 
 `rapor/` içinde her harita için bir CSV (kare başına bir satır, süreler
 mikrosaniye), bir özet (`summary.txt`), kart bilgisi (`system.txt`) ve motorun

@@ -156,7 +156,7 @@ kvgpu-oyun --game "/home/petalinux/Amnesia The Dark Descent" --out rapor
 # --game : kendi Steam kopyanın karttaki yolu; içindeki hiçbir dosya değiştirilmez
 # --out  : rapor ve günlük klasörü
 
-kvgpu-oyun --game "/home/petalinux/Amnesia The Dark Descent" --bench maps/main/HARITA.map --frames 900
+kvgpu-oyun --game "/home/petalinux/Amnesia The Dark Descent" --bench maps/main/ch01/HARITA.map --frames 900
 # --bench  : oynamadan bir haritayı ölçer
 # --frames : ölçülecek kare sayısı
 

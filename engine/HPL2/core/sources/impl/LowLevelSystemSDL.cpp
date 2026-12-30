@@ -85,17 +85,11 @@ int main(int argc, char *argv[])
 #endif
 #endif
 #if defined(__linux__) && !defined(__ANDROID__)
-	if(!std::setlocale(LC_CTYPE, "")) {
-		fprintf(stderr, "Can't set the specified locale! Check LANG, LC_CTYPE, LC_ALL.\n");
-		return 1;
-	}
-	char *charset = nl_langinfo(CODESET);
-	bool utf8_mode = (strcasecmp(charset, "UTF-8") == 0);
-	if (!utf8_mode) {
-		fprintf(stderr, "UTF-8 Charset %s available.\nCurrent LANG is %s\nCharset: %s\n",
-			utf8_mode ? "is" : "not",
-			getenv("LANG"), charset);
-	}
+	// The game's text and file names are UTF-8 whatever the system is set to.
+	// Small images have no such locale; "C" always exists and is enough, as
+	// cString converts UTF-8 itself.
+	if(!std::setlocale(LC_CTYPE, "C.UTF-8") && !std::setlocale(LC_CTYPE, "en_US.UTF-8"))
+		std::setlocale(LC_CTYPE, "C");
 #endif
 
 	bool cwd = false;

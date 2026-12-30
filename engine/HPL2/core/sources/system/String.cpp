@@ -47,8 +47,9 @@ namespace hpl {
 	{
 		if ( asString == "" ) return L"";
 
-#if defined(__ANDROID__) || defined(HPL2_VITA)
-		// Android and Vita paths and SDL text are UTF-8. Android's C locale
+#if defined(__linux__) || defined(HPL2_VITA)
+		// Linux, Android and Vita paths and SDL text are UTF-8, also on a system
+		// without a UTF-8 locale, like a small PetaLinux image. The C locale
 		// rejects non-ASCII input, while Vita newlib does not implement the
 		// NULL-destination sizing form of mbstowcs used below.
 		return UTF8ToWChar(asString);
@@ -71,7 +72,7 @@ namespace hpl {
 	{
 		if(awsString.empty()) return "";
 
-#if defined(__ANDROID__) || defined(HPL2_VITA)
+#if defined(__linux__) || defined(HPL2_VITA)
 		return S16BitToUTF8(awsString);
 #else
         tString sTemp;

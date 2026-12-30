@@ -28,6 +28,7 @@ En yenisi üstte. Sayıların yanında "ölçüm" ya da "tahmin" yazar.
 
 ## 2026-12-29
 
+- **Geliştirme ortamı temiz bir Ubuntu 22.04'te, root hakkı olmayan bir kullanıcıyla kuruluyor.** Aynı kullanıcı README'deki komutlarla PC önizleme paketini derleyip test sahnelerini çalıştırdı (ölçüm).
 - **Vivado betikleri hazır (H4 ve H5).** `ooc.tcl`, `build.tcl` ve raporları okuyan `read_reports.py` yazıldı. Betikler sahte Vivado komutlarıyla denendi; IP ayarlarının doğruluğunu ancak gerçek Vivado gösterir.
 - **Linux sürücüsü çalışıyor.** `kvgpu.ko` KV260'ın çekirdek kaynağına (6.6.10) karşı uyarısız derleniyor. QEMU'daki ARM64 sanal makinede sahte aygıtla yükleme, 1000 ayırma ve bırakma, hata, zaman aşımı, paylaşım ve kaldırma testleri geçti; çekirdeğin kilit ve DMA denetimleri temiz (ölçüm).
 - 3 milyon rastgele komut listesinin 583.152'si sürücünün denetiminden geçti, hiçbiri tampon dışına erişmedi (ölçüm, model üzerinde).

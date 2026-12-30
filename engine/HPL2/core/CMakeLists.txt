@@ -1132,6 +1132,10 @@ elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
         -Wall -Wextra -Werror -pedantic-errors)
 endif()
 add_test(NAME FileSearcherPathPolicyTest COMMAND FileSearcherPathPolicyTest)
+AddStandaloneTestTarget(SkinningKernelTest
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/SkinningKernelTest.cpp
+)
+add_test(NAME SkinningKernelTest COMMAND SkinningKernelTest)
 AddStandaloneTestTarget(DeferredRenderScalePolicyTest
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/DeferredRenderScalePolicyTest.cpp
 )

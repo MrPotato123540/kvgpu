@@ -6,6 +6,24 @@ En yenisi üstte. Sayıların yanında "ölçüm" ya da "tahmin" yazar.
 
 - **Lisans denetimi bitti** (F10.1). `LICENSES.md` içinde belirsiz satır yok ve denetimin sonuçları orada. `engine/` ile kendi kodumuz arasında kopyalanmış parça arayan `tools/check_copying.py` CI'a eklendi. Kendi kodumuzun lisansını repo herkese açılmadan önce sahibi seçecek.
 
+- **CPU için ilk hızlandırmalar** (F8.2, ölçüm, x86 geliştirme makinesi, `--bench`). İskelete bağlı köşelerin yerini hesaplayan döngü vektör komutlarıyla yazıldı; kartta aynı kod NEON'a derleniyor. Süreler kare başına, üç tekrarın ortalaması:
+
+| Sahne | İskelet, önce | sonra |
+|---|---|---|
+| `t05_dynamic` | 0,136 ms | 0,091 ms |
+| `t06_stress` | 0,101 ms | 0,069 ms |
+
+- **GPU aynı kareyi daha az piksel boyayarak çiziyor.** Katı nesneler önden arkaya sıralanınca, arkada kalan piksel dokusu okunmadan eleniyor (ölçüm, GPU modeli, 640×360, kare başına ortalama). Üçgen ve çizim sayısı değişmedi.
+
+| Sahne | Boyanan piksel, önce | sonra |
+|---|---|---|
+| `t02_rooms` | 534.911 | 437.364 (%18 az) |
+| `t04_outdoor` | 155.205 | 156.085 |
+| `t05_dynamic` | 305.968 | 237.727 (%22 az) |
+| `t06_stress` | 331.639 | 288.933 (%13 az) |
+
+- **Fizikte denenen üç yol bırakıldı:** vektör komutları, ek iş parçacıkları ve 30 Hz fizik. Sayıları ve nedenleri `KARARLAR.md` içinde.
+
 - **Profil ve dayanıklılık araçları hazır, kartta denenmeyi bekliyor** (F8.1 ve F8.5'in yazılabilen kısmı). `kvgpu-oyun` artık her karenin süresini motorun bölümlerine, GPU'yu beklemeye ve ekranı beklemeye ayırıp GPU sayaçlarıyla birlikte yazıyor. `tools/read_frames.py` bundan darboğazı söylüyor. `kvgpu-dayaniklilik` bütün haritaları yüklüyor, çökeni adıyla yazıp devam ediyor, sonra 30 dakika koşup sıcaklık ve bellek kaydediyor. PC'de grafiksiz denendi (ölçüm): bir dakikada 1833 harita yüklemesi, çökme yok; kasıtlı bozuk harita adıyla raporlandı. Bellek yükleme başına yaklaşık 0,1 MB büyüyor; 33 haritada önemsiz.
 - **Oyunu ölçerken yavaşlatan bir ayar kaldırıldı.** Kart paketi, GPU'yu her adımda bekleten ayrıntılı sayımı hep açık tutuyordu, CPU ile GPU hiç aynı anda çalışmıyordu. Sayım artık yalnızca `--count` ile açılıyor.
 - **Resim GPU'ya bir oyun adımı daha erken gidiyor.** Motor resmi hazırladıktan sonra önce oyun mantığını çalıştırıp sonra GPU'ya gönderiyordu. Şimdi GPU bu sırada çiziyor. Yapacak iş yokken de CPU boş döngü yerine uyuyor. Kazanç kartta ölçülecek.

@@ -30,7 +30,8 @@ trap 'rm -rf "$tmp"' EXIT
 built_for=$(cat "$here/kernel/release")
 [ "$release" = "$built_for" ] || fail "this kernel is $release, the module is for $built_for"
 if [ ! -e "$config" ]; then modprobe configs 2> /dev/null; fi
-gzip -dc "$config" > "$tmp/config" 2> /dev/null && [ -s "$tmp/config" ] || fail "cannot read $config"
+gzip -dc "$config" > "$tmp/config" 2> /dev/null
+[ -s "$tmp/config" ] || fail "cannot read $config"
 grep '^CONFIG_' "$tmp/config" > "$tmp/set"
 sed 's/=.*//' "$tmp/set" > "$tmp/names"
 grep -Fxv -f "$tmp/set" "$here/kernel/options_set" | sed 's/^/  the module wants /' > "$tmp/differences"

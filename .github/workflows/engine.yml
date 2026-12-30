@@ -58,11 +58,11 @@ jobs:
           restore-keys: ccache-${{ matrix.name }}-
       - name: Build
         run: |
-          $RUN tools/build_engine.sh ${{ matrix.arch }} kvgpu /build Amnesia ${{ matrix.arch == 'x64' && 'SkinningKernelTest' || '' }}
+          $RUN tools/build_engine.sh ${{ matrix.arch }} kvgpu /build Amnesia ${{ matrix.arch == 'x64' && 'SkinningKernelTest TriangleOrderTest' || '' }}
           $RUN ccache -s
       - if: matrix.arch == 'x64'
         name: Skinning kernels agree
-        run: $RUN sh -c '$(find /build -maxdepth 3 -name "SkinningKernelTest.bin*" -type f)'
+        run: $RUN sh -c 'for t in SkinningKernelTest TriangleOrderTest; do $(find /build -maxdepth 3 -name "$t.bin*" -type f) || exit 1; done'
       - if: matrix.name == 'x64 tests'
         name: Generate the test scenes
         run: $RUN python3 tools/testgame/make_testgame.py /build/testgame

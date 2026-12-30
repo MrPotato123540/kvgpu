@@ -10,6 +10,7 @@
  */
 
 #include "impl/LowLevelGraphicsKvGpu.h"
+#include "graphics/TriangleOrder.h"
 #include "system/PerfProbe.h"
 
 #include "graphics/Bitmap.h"
@@ -247,13 +248,28 @@ namespace hpl {
 		const uint16_t* apIndices, unsigned int alIndexCount)
 	{
 		if(!mbInitialized || aMesh.mlId != 0) return false;
-		aMesh.mlId = mpDevice->CreateMesh(apVertices, alVertexCount, apIndices, alIndexCount);
+		// The device gets the triangles a second time, in an order that lets the
+		// GPU transform fewer vertices. DrawForwardMesh() chooses.
+		// KVGPU_TRIANGLES=file keeps the order of the files, to compare.
+		static const char* const pOrder = getenv("KVGPU_TRIANGLES");
+		static const bool bKeep = pOrder != NULL && strcmp(pOrder, "file") == 0;
+		std::vector<uint16_t> vOrdered, vIndices(apIndices, apIndices + alIndexCount);
+		if(alIndexCount % 3 == 0 && !bKeep) OrderTriangles(apIndices, alIndexCount, alVertexCount, vOrdered);
+		aMesh.mlOrderedIndex = 0;
+		if(!vOrdered.empty() && CountTransformedVertices(&vOrdered[0], alIndexCount, alVertexCount) <
+			CountTransformedVertices(apIndices, alIndexCount, alVertexCount))
+		{
+			aMesh.mlOrderedIndex = (alIndexCount + 31) / 32 * 32;
+			vIndices.resize(aMesh.mlOrderedIndex, 0);
+			vIndices.insert(vIndices.end(), vOrdered.begin(), vOrdered.end());
+		}
+		aMesh.mlId = mpDevice->CreateMesh(apVertices, alVertexCount, &vIndices[0], static_cast<uint32_t>(vIndices.size()));
 		if(aMesh.mlId == 0) return false;
 		aMesh.mvVertices.assign(apVertices, apVertices + alVertexCount);
 		aMesh.mvIndices.assign(apIndices, apIndices + alIndexCount);
 		++mStats.mlMeshUploads;
 		mStats.mlMeshUploadBytes += static_cast<uint64_t>(alVertexCount) * sizeof(cKvGpuVertex) +
-			static_cast<uint64_t>(alIndexCount) * sizeof(uint16_t);
+			static_cast<uint64_t>(vIndices.size()) * sizeof(uint16_t);
 		return true;
 	}
 
@@ -570,7 +586,7 @@ namespace hpl {
 	}
 
 	bool cLowLevelGraphicsKvGpu::DrawForward(uint32_t alMesh, const cKvGpuVertex* apVertices,
-		unsigned int alVertexCount, const uint16_t* apIndices, unsigned int alIndexCount)
+		unsigned int alVertexCount, const uint16_t* apIndices, unsigned int alIndexCount, uint32_t alOrderedIndex)
 	{
 		cPerfScope perfScope(ePerfZone_Backend);
 		if(mpCurrentProgram == NULL || mpCurrentProgram->GetProgram() == eKvGpuProgram_Unsupported)
@@ -581,6 +597,11 @@ namespace hpl {
 		cKvGpuDrawCall call;
 		call.mProgram = mpCurrentProgram->GetProgram();
 		FillState(call.mState);
+		// Triangles that are mixed with those before them stay in their order;
+		// adding gives the same sum in any order.
+		const bool bAnyOrder = !call.mState.mbBlend ||
+			(call.mState.mBlendDstColor == eBlendFunc_One && call.mState.mBlendDstAlpha == eBlendFunc_One);
+		call.mlFirstIndex = bAnyOrder ? alOrderedIndex : 0;
 		call.mlMesh = alMesh;
 		call.mpVertices = apVertices;
 		call.mlVertexCount = alVertexCount;
@@ -603,7 +624,7 @@ namespace hpl {
 		if(aDrawType != eVertexBufferDrawType_Tri || !aMesh.IsValid() || alIndexCount > aMesh.GetIndexCount())
 			return false;
 		return DrawForward(aMesh.GetId(), aMesh.GetVertices(), aMesh.GetVertexCount(),
-			aMesh.GetIndices(), alIndexCount);
+			aMesh.GetIndices(), alIndexCount, alIndexCount == aMesh.GetIndexCount() ? aMesh.mlOrderedIndex : 0);
 	}
 
 	bool cLowLevelGraphicsKvGpu::DrawForwardMeshTransient(const cKvGpuVertex* apVertices,
@@ -611,7 +632,7 @@ namespace hpl {
 		eVertexBufferDrawType aDrawType)
 	{
 		if(aDrawType != eVertexBufferDrawType_Tri || alVertexCount == 0 || alIndexCount == 0) return false;
-		return DrawForward(0, apVertices, alVertexCount, apIndices, alIndexCount);
+		return DrawForward(0, apVertices, alVertexCount, apIndices, alIndexCount, 0);
 	}
 
 	// The interface clips with four axis-aligned planes given in eye space, in
@@ -652,6 +673,7 @@ namespace hpl {
 		if(!GetGuiClipRect(call.mState.mScissor)) return;
 		// Interface draws never use the depth buffer of the display.
 		if(mpCurrentFrameBuffer == NULL) call.mState.mbDepthTest = false;
+		call.mlFirstIndex = 0;
 		call.mlMesh = 0;
 		call.mpVertices = apVertices;
 		call.mlVertexCount = alVertexCount;

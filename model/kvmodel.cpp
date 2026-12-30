@@ -747,6 +747,10 @@ private:
 		if(count && !memory.read(state.address(KVGPU_ST_INDEX_BASE), &indices[0], count * 2u))
 		{ fail(KVGPU_ERR_BUS, state.w[KVGPU_ST_INDEX_BASE]); return; }
 		std::unordered_map<uint16_t, Vertex> cache;
+		// The hardware keeps only the last 32. The result is the same, but the
+		// counter has to show how often it transforms a vertex again.
+		std::unordered_map<uint16_t, uint32_t> entered;
+		uint32_t misses = 0;
 		if(draw_observer) draw_observer->begin(*this, memory);
 		std::vector<Pixel> pixels;
 		for(uint32_t i = 0; i < count && error() == 0; i += 3)
@@ -762,10 +766,11 @@ private:
 					f32 in[18];
 					if(!memory.read(state.address(KVGPU_ST_VERTEX_BASE) + index * 72u, in, 72))
 					{ fail(KVGPU_ERR_BUS, state.w[KVGPU_ST_VERTEX_BASE]); return; }
-					++counters.vertices;
 					found = cache.emplace(index, transform_vertex(state, in)).first;
 				}
 				v[k] = &found->second;
+				uint32_t& number = entered[index];
+				if(number == 0 || misses - number >= 32) { number = ++misses; ++counters.vertices; }
 			}
 			++counters.triangles_in;
 			const std::vector<Vertex> polygon = clip_triangle(*v[0], *v[1], *v[2]);

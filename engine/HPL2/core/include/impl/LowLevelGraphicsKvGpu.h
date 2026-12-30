@@ -253,7 +253,7 @@ namespace hpl {
 
 		bool DrawForward(uint32_t alMesh, const cKvGpuVertex* apVertices,
 			unsigned int alVertexCount, const uint16_t* apIndices,
-			unsigned int alIndexCount);
+			unsigned int alIndexCount, uint32_t alOrderedIndex);
 		void DrawGuiVertices(unsigned int alIndicesPerPrimitive);
 		void AddGuiVertex(float afX, float afY, float afZ, float afU, float afV,
 			const cColor& aColor);

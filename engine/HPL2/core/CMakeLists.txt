@@ -1136,6 +1136,10 @@ AddStandaloneTestTarget(SkinningKernelTest
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/SkinningKernelTest.cpp
 )
 add_test(NAME SkinningKernelTest COMMAND SkinningKernelTest)
+AddStandaloneTestTarget(TriangleOrderTest
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/TriangleOrderTest.cpp
+)
+add_test(NAME TriangleOrderTest COMMAND TriangleOrderTest)
 AddStandaloneTestTarget(DeferredRenderScalePolicyTest
     ${CMAKE_CURRENT_SOURCE_DIR}/tests/DeferredRenderScalePolicyTest.cpp
 )

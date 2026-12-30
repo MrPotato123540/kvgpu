@@ -350,7 +350,7 @@ namespace hpl {
 			if(aCall.mlMesh)
 			{
 				const cMesh& mesh = m_mapMeshes[aCall.mlMesh];
-				pVertices = &mesh.mvVertices[0]; pIndices = &mesh.mvIndices[0]; lVertices = mesh.mvVertices.size();
+				pVertices = &mesh.mvVertices[0]; pIndices = &mesh.mvIndices[aCall.mlFirstIndex]; lVertices = mesh.mvVertices.size();
 			}
 			glBindBuffer(GL_ARRAY_BUFFER, mlVertexBuffer);
 			glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(lVertices * sizeof(cKvGpuVertex)), pVertices, GL_STREAM_DRAW);

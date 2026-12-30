@@ -39,6 +39,9 @@ tb/run.sh                         # lint ve bütün testler
 tb/run.sh random +count=1000      # yalnızca rastgele komut listeleri
 # +count=N : rastgele girdi sayısı
 KVGPU_FROM=400 tb/run.sh random +count=450   # 1000'lik koşunun 400-450 arası, hata ararken
+tb/run.sh load                    # süre ölçümü: gerçek oyun kadar ağır yapay kareler
+# +layers=1    : ekrana tek katman; +vertices=2 : üçgen başına dönüştürülen köşe
+# KVGPU_SIM_LATENCY=250 : bellek gecikmesi, saat olarak
 ```
 
 Testler RTL'i ve modeli aynı girdiyle koşturup çıktıları karşılaştırır. `top` ve `random` bütün GPU'yu `libkvgpu`'nun `verilator` arka ucuyla sürer; bellek yanıtları rastgele geciktirilir ve bekletilir. Aynı arka uç motorda da kullanılabilir: `cmake -DKVGPU_VERILATOR=ON` ve `KVGPU_DEVICE=verilator`.

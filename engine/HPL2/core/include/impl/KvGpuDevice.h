@@ -120,6 +120,7 @@ namespace hpl {
 		uint32_t mlVertexCount;
 		const uint16_t* mpIndices;
 		uint32_t mlIndexCount;
+		uint32_t mlFirstIndex;	// of mlMesh, a multiple of 32
 		uint32_t mvTextures[kMaxTextures];	// 0: none
 		cKvGpuSampler mvSamplers[kMaxTextures];
 		float mvProjection[16];	// row major, column vectors

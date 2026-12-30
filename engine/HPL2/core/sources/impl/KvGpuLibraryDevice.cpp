@@ -481,7 +481,7 @@ namespace hpl {
 				const auto it = m_mapMeshes.find(aCall.mlMesh);
 				if(it == m_mapMeshes.end()) return;
 				d.vertices = it->second.mBuffer.gpu;
-				d.indices = it->second.mBuffer.gpu + it->second.mlIndexOffset;
+				d.indices = it->second.mBuffer.gpu + it->second.mlIndexOffset + aCall.mlFirstIndex * 2;
 				d.vertex_count = it->second.mlVertexCount;
 			}
 			else

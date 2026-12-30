@@ -167,7 +167,7 @@ namespace hpl {
 	class cKvGpuMesh
 	{
 	public:
-		cKvGpuMesh() : mlId(0) {}
+		cKvGpuMesh() : mlId(0), mlOrderedIndex(0) {}
 		bool IsValid() const { return mlId != 0; }
 		bool NeedsRetirement() const { return mlId != 0; }
 		uint32_t GetId() const { return mlId; }
@@ -180,6 +180,7 @@ namespace hpl {
 	private:
 		friend class cLowLevelGraphicsKvGpu;
 		uint32_t mlId;
+		uint32_t mlOrderedIndex;	// where the device keeps the faster order, 0: nowhere
 		std::vector<cKvGpuVertex> mvVertices;
 		std::vector<uint16_t> mvIndices;
 	};

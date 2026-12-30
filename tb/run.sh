@@ -12,7 +12,8 @@ packages=(rtl/kvgpu_pkg.sv rtl/kv_fp_pkg.sv rtl/kv_types_pkg.sv rtl/kv_mini_pkg.
 names=(); options=()
 for a in "$@"; do case $a in +*) options+=("$a") ;; *) names+=("$a") ;; esac; done
 if [[ ${#names[@]} -eq 0 ]]; then
-  names=(lint); for f in tb/tb_*.cpp; do f=${f##*/tb_}; names+=("${f%.cpp}"); done
+  # load measures speed only, it runs when it is named
+  names=(lint); for f in tb/tb_*.cpp; do f=${f##*/tb_}; [[ $f == load.cpp ]] || names+=("${f%.cpp}"); done
 fi
 for name in "${names[@]}"; do
   if [[ $name == lint ]]; then
@@ -33,6 +34,9 @@ for name in "${names[@]}"; do
     top|random)
       top=kvgpu_top; source=rtl/kvgpu_top.sv; flags+=" -DKVGPU_WITH_VERILATOR"
       files+=("${scenes[@]}" "$root/tb/rtl_gpu.cpp") ;;
+    load)
+      top=kvgpu_top; source=rtl/kvgpu_top.sv; flags+=" -DKVGPU_WITH_VERILATOR"
+      files+=("${scenes[@]:0:4}" "$root/tb/rtl_gpu.cpp") ;;
   esac
   verilator --cc --exe --build -j 0 -O3 -Wall -y rtl -y tb rtl/lint.vlt "${packages[@]}" "$source" --top-module "$top" \
     --Mdir "$build/$name" -CFLAGS "$flags" "${files[@]}" > "$build-$name.log" 2>&1 ||

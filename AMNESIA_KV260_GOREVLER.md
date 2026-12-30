@@ -62,7 +62,7 @@ Bu özellikler hız hedefi tutunca F9'da eklenir.
 
 - Handyman'in README'sine göre oyun her platform ve ayarda baştan sona oynanarak denenmedi, ARM64 Linux sürümü deneysel ve Vita'da kare hızı ayarı sürüyor.
 - Shader'ların işlem sayısı ölçüldü (`docs/shader_olcum.md`): tek spot ışıklı ve sisli katı yüzey fragman başına 60 çarpma, 39 toplama, 7 bölme, 3 karekök ve 1 doku okuması yapıyor. Işıma dokusu ve dither açıkken 65 çarpma ve 2 doku okuması. Yalnızca bütün ekran efektleri açıkken 9 doku okuması gerekiyor, o yüzden efektler v1'de ARM'da kalıyor.
-- Oyunun gerçek haritalarında çizim çağrısı, üçgen ve üst üste çizim (overdraw) sayısı bilinmiyor. H2 ve H3 raporları bunları verecek.
+- ~~Oyunun gerçek haritalarında çizim çağrısı, üçgen ve üst üste çizim (overdraw) sayısı bilinmiyor.~~ H3 raporuyla geldi (30 Aralık): ağır karede 630 çizim, 130 bin üçgen, sahnede 14 kata kadar üst üste çizim. Ayrıntısı `docs/DURUM.md` içinde.
 
 ---
 

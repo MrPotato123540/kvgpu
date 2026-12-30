@@ -47,8 +47,8 @@ engine() {
   build=$(realpath -m "$1")
   export HOME=$build/home ALSOFT_DRIVERS=null SDL_VIDEODRIVER=dummy
   mkdir -p "$HOME"
-  KVGPU_GL_REFERENCE=ON tools/build_engine.sh x64 kvgpu "$build" Amnesia SkinningKernelTest
-  "$(find "$build" -maxdepth 3 -name 'SkinningKernelTest.bin*' -type f | head -1)"
+  KVGPU_GL_REFERENCE=ON tools/build_engine.sh x64 kvgpu "$build" Amnesia SkinningKernelTest TriangleOrderTest
+  for test in SkinningKernelTest TriangleOrderTest; do "$(find "$build" -maxdepth 3 -name "$test.bin*" -type f | head -1)"; done
   python3 tools/testgame/make_testgame.py "$build/testgame"
   game=$(realpath "$build"/Amnesia.bin.*)
   (cd "$build/testgame"; for m in maps/*.map; do "$game" -cwd --bench "$m" --frames 1000 --csv "$build/$(basename "$m").csv"; done)

@@ -4,6 +4,27 @@ En yenisi üstte. Sayıların yanında "ölçüm" ya da "tahmin" yazar.
 
 ## 2026-12-30
 
+- **H3 raporu geldi: oyun GPU modelimizle açılıyor ve oynanıyor.** Dört haritalık tur ve elle oynanan bir oturum temiz kapandı, desteklenmeyen çizim yok (ölçüm, sahibin bilgisayarı). Sahip görüntü için "doğru gibiydi" dedi, ama düşük kare hızında net göremedi. Görüntüye kartta (H8) yeniden bakılacak.
+- **Gerçek oyun, test sahnelerimizden çok daha ağır; 7–14 ms tahmini geçerli değil.** Rapordaki sayılarla (çizim, üçgen, piksel) aynı ağırlıkta yapay kareler üretilip RTL simülasyonunda koşuldu (`tb/run.sh load`). Süreler GPU'nun bir kareye harcadığı zaman; 200 MHz ve 100 saat bellek gecikmesi varsayan tahmin:
+
+| Kare | Üçgen | Sahnede piksel | GPU süresi |
+|---|---|---|---|
+| Tur, ortalama | 59 bin | 0,8 milyon | 16 ms |
+| Tur, ağır | 127 bin | 1,3 milyon | 25 ms |
+| Elle oyun, ortalama | 63 bin | 1,4 milyon | 19 ms |
+| Elle oyun, ağır | 112 bin | 3,2 milyon | 33 ms |
+
+  30 FPS'nin sınırı 33 ms, ilk hedef olan 20 FPS'nin sınırı 50 ms. Yani 20 FPS için GPU'da pay var. 30 FPS ortalama karede tutuyor, en ağır karede sınırda. Ekran karartılıp açılırken tam ekran bir katman daha çizildiği için bu sürelere yaklaşık 5 ms ekleniyor. Bellek gecikmesi 250 saat olursa ağır kare 37 ms sürüyor. İşlemcinin süresi bu tabloda yok, onu H2 gösterecek.
+- **GPU aynı üçgenler için daha az köşe hesaplıyor.** GPU son 32 köşeyi aklında tutuyor, unuttuğunu yeniden hesaplıyor ve bu 16 saat sürüyor. Motor artık üçgenleri yüklerken aynı köşeleri art arda kullanacak sıraya koyuyor. Yukarıdaki tablo bu sıralamayla. Oyunun dosyalarındaki sıranın ne kadar kötü olduğunu bilmiyoruz; ağır karede köşe sayısı 1,4 kat olsaydı süre 38 ms olurdu. Kare başına hesaplanan köşe (ölçüm, GPU modeli):
+
+| Sahne | Önce | Sonra |
+|---|---|---|
+| `t02_rooms` | 32.757 | 30.417 (%7 az) |
+| `t04_outdoor` | 61.728 | 34.628 (%44 az) |
+| `t06_stress` | 86.157 | 69.437 (%19 az) |
+
+- **Modelin köşe sayacı düzeltildi.** Model her köşeyi bir kez sayıyordu, donanımın unuttuklarını saymıyordu. H3 raporundaki `vertices` bu yüzden en iyi durumu gösteriyor.
+- **Günlükteki iki "Skeletons in mesh file ... differ" satırı yanlış alarm.** Motorun bu bölümü Handyman'den geldiği gibi duruyor. Fizik gövdesine bağlanan kemikleri listeden siliyor, sonra kalan sayıyı iskeletin tamamıyla karşılaştırıyor. İp ve ceset gibi kemikleri fizikle hareket eden her nesnede yazabilir, bir şeyi bozmaz.
 - **Yocto katmanı (F6.6) CI'da baştan sona geçti; H6 açık.** Sürücü AMD'nin 6.6 çekirdeğine karşı derlendi. Sürücü, öz test, overlay ve oyunun motoru `rpm` ile küçük bir imaja birlikte kuruldu, dosyaların yerinde olduğu denetlendi (ölçüm, koşu 52811203697). Bitstream yerine boş bir dosya kullanıldı, çünkü gerçeği H5'te üretilecek. Bu imaj kartı açmaz: açılış parçaları Vivado'dan gelen donanım tanımını ister, onları PetaLinux H6'da derler. PetaLinux'un kendisiyle henüz denenmedi.
 - **Denetimler kendi makinede koşuyor:** `tools/check_all.sh`. GitHub'daki koşular yalnızca PR'da ve ilgili dosya değişince başlıyor.
 - **Lisans denetimi bitti** (F10.1). `LICENSES.md` içinde belirsiz satır yok ve denetimin sonuçları orada. `engine/` ile kendi kodumuz arasında kopyalanmış parça arayan `tools/check_copying.py` CI'a eklendi. Kendi kodumuzun lisansını repo sahibi henüz seçmedi.

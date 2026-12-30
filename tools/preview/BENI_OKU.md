@@ -23,6 +23,16 @@ Sonra kendi oyun kopyanla:
 
 `--tour` yazmazsan oyun normal menüsüyle açılır ve elle oynayabilirsin.
 
+Görüntüye kare kare, acele etmeden bakmak için:
+
+```sh
+mkdir -p "$HOME/kareler"
+KVGPU_DUMP="$HOME/kareler 10" ./onizleme.sh --game "$HOME/Amnesia The Dark Descent" --tour 60 --out rapor
+# KVGPU_DUMP : her 10. kareyi bu klasöre resim (.ppm) olarak yazar, resim başına 3 MB
+```
+
+Bu resimlerde oyunun görüntüsü vardır, onları kimseye gönderme.
+
 `rapor/` içinde `tur1.json`, `tur2.json` … (elle oynarsan `oyun.json`) oluşur.
 JSON dosyalarında yalnızca sayılar vardır: çizim, üçgen, üst üste çizim
 (overdraw) ve doku istatistikleri. Dosya adı ve görüntü yoktur. Motorun günlüğü

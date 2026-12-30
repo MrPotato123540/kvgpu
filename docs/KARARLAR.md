@@ -2,6 +2,11 @@
 
 Görev belgesiyle kod çeliştiğinde ya da belge bir şeyi açık bıraktığında verilen kararlar. En yenisi üstte.
 
+## 2026-12-31
+
+- **H6'da yeni imaj yerine, çalışan sisteme kurulan paket.** Belge PetaLinux ile imaj derlemeyi istiyordu. Sahibin sanal makinesinde bunun için yer yok ve yeni imaj SD karttaki oyunu silerdi. Kartta zaten aynı sürüm (2024.1) çalışıyor, eksik olan yalnızca bizim dosyalar. Yocto katmanı duruyor, imaj derlemek isteyen onu kullanır.
+- **Paket, çekirdek ayarları birebir aynı değilse kurulmuyor.** Karttaki çekirdekte `CONFIG_MODVERSIONS` kapalı, yani çekirdek uyumsuz bir modülü fark etmez. Bu yalnızca kuramsal bir tehlike değil: AMD'nin açık kaynaktaki ayarlarıyla derlenen ilk modül uymuyordu. PetaLinux `CONFIG_MEMCG` gibi ayarları ayrıca açıyor, bu da bellek sayfası kayıtlarının boyunu değiştiriyor. Modülün başlık dosyalarında adı geçen bütün ayarlar karşılaştırılıyor. Bunların listesini elle tutmuyoruz, derlemenin kendi notlarından çıkarıyoruz.
+
 ## 2026-12-30
 
 - **Ağır kareler için ikinci piksel hattı H4'ten sonra yeniden ele alınacak.** H3 raporundan önce "bir kare 7–14 ms, ikinci hat gerekmez" denmişti. Gerçek oyunun ağır karesi 33 ms (tahmin, simülasyon) ve sürenin çoğu piksellerde: 3,2 milyon sahne pikseli. Bunun büyük bölümü, büyük olasılıkla, üst üste binen saydam çizimler (karede ortalama 114 tane). H4 raporu FPGA'da ne kadar yer kaldığını ve 200 MHz'in tutup tutmadığını gösterecek. Yer varsa ikinci hat, yoksa saydam çizimleri azaltmak denenecek.

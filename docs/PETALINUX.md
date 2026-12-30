@@ -1,8 +1,76 @@
-# PetaLinux imajı (H6) ve kartta kurulum
+# KV260'a kurulum (H6)
 
-Bu belge `yocto/meta-kvgpu` katmanını PetaLinux 2024.1 projesine ekleyip KV260 için imaj üretmeyi anlatır. Yocto, Linux imajını tariflerden (recipe) derleyen sistemdir. PetaLinux, AMD'nin bunun üstüne kurduğu araçtır. Katman (layer), tariflerin durduğu klasördür.
+İki yol var. İkisi de aynı dosyaları kurar.
 
-Katmanın getirdiği paketler:
+- **Hazır sisteme kurmak:** Kartta PetaLinux 2024.1 zaten çalışıyorsa yalnızca bizim dosyaları ekler. PetaLinux derlemesi istemez, SD karttaki dosyalara dokunmaz. Önce bunu dene.
+- **Yeni imaj derlemek:** `yocto/meta-kvgpu` katmanıyla SD kartın bütün içeriğini üretir. Derleme klasörü için AMD en az 50 GB boş yer istiyor.
+
+## Hazır sisteme kurmak
+
+### Paketin içinde ne var
+
+| Dosya | İşi |
+|---|---|
+| `kernel/kvgpu.ko` | Çekirdek sürücüsü. `6.6.10-xilinx-v2024.1-g3af4295e00ef` çekirdeği için derlenmiştir |
+| `kernel/options_*` | Sürücünün derlendiği çekirdek ayarları |
+| `firmware/` | Device tree overlay (GPU'nun adresini Linux'a bildiren dosya) ve `shell.json` |
+| `bin/`, `test/` | Kart öz testi ve sürücü denemesi. Dışarıdan kütüphane istemezler |
+| `kvgpu-oyun/` | Motor ve kütüphaneleri. Oyun verisi içermez |
+| `kur.sh`, `dene.sh`, `kaldir.sh` | Kurar, FPGA olmadan dener, geri alır |
+
+Bitstream pakette yoktur, H5'te ürettiğin `kvgpu.bit.bin` dosyasını sen eklersin.
+
+### Kur ve dene
+
+Paketi SD karttaki `/home/petalinux` klasörüne aç, `kvgpu.bit.bin` dosyasını içindeki `kvgpu-kart` klasörüne koy. Sonra kartta:
+
+```sh
+cd ~/kvgpu-kart
+sudo sh kur.sh
+# Önce çekirdeği denetler, uymuyorsa hiçbir şey kurmadan durur
+
+sudo sh dene.sh
+# Sürücüyü FPGA olmadan, bellekte duran sahte bir GPU ile dener.
+# Sonunda "DRIVER TEST PASSED" yazmalı; ayrıntılar kvgpu-deneme.txt dosyasında
+```
+
+İkisi de geçerse [karta yükleme adımına](#karta-yükle-ve-dene-h7) geç. Geri almak için:
+
+```sh
+sudo sh /opt/kvgpu/kaldir.sh
+# Kurulan her dosyayı siler. Oyuna ve kayıtlarına dokunmaz
+```
+
+### `kur.sh` neden çekirdek ayarlarına bakıyor
+
+Çekirdek modülü, çekirdeğin veri yapılarına doğrudan erişir. Bu yapıların boyu çekirdeğin ayarlarına göre değişir. Örneğin `CONFIG_MEMCG` açılınca her bellek sayfasının kaydı büyür. Bu çekirdekte `CONFIG_MODVERSIONS` kapalıdır, yani uyumsuz bir modülü yüklerken fark etmez ve bellek bozulabilir. Bu yüzden betik, modülün başlık dosyalarında adı geçen bütün ayarları karttaki `/proc/config.gz` ile karşılaştırır.
+
+Fark bulursa kurmaz ve karttaki ayarları `cekirdek-ayarlari.txt` dosyasına yazar. Modül o dosyayla yeniden derlenir.
+
+### Paketi derlemek
+
+```sh
+cp kernel/kv260_2024.1_defconfig /yol/derleme/.config
+# AMD'nin KV260 paketindeki çekirdeğin ayarları. Kart farklı çıkarsa onun yerine
+# kur.sh'ın yazdığı cekirdek-ayarlari.txt dosyasını kopyala.
+
+make -C /yol/linux-xlnx O=/yol/derleme ARCH=arm64 LOCALVERSION=-g3af4295e00ef CROSS_COMPILE=aarch64-linux-gnu- CC=aarch64-linux-gnu-gcc-12 olddefconfig Image
+# -C            : linux-xlnx kaynağı, 3af4295e00ef commit'inde
+# O=            : derleme çıktısının klasörü, .config de burada durur
+# LOCALVERSION= : sürüm adının sonu, karttakiyle aynı olmalı
+# CC=           : PetaLinux 2024.1 gibi GCC 12
+
+CC_ARM64=aarch64-linux-gnu-gcc-12 tools/board_package.sh /yol/derleme kvgpu-oyun.tar.xz kvgpu-kart.zip
+
+kernel/tests/run_board_kernel.sh Image kvgpu-kart.zip busybox
+# Image   : kartın kendi çekirdeği, BSP'de pre-built/linux/images içinde
+# busybox : ARM64 için statik derlenmiş busybox
+# Kurmayı, denemeyi ve kaldırmayı bu çekirdekle sanal makinede koşar
+```
+
+## Yeni imaj derlemek
+
+Yocto, Linux imajını tariflerden (recipe) derleyen sistemdir. PetaLinux, AMD'nin bunun üstüne kurduğu araçtır. Katman (layer), tariflerin durduğu klasördür. `yocto/meta-kvgpu` katmanının getirdiği paketler:
 
 | Paket | İçinde ne var |
 |---|---|
@@ -12,7 +80,7 @@ Katmanın getirdiği paketler:
 | `kvgpu-game` | Motor ve kütüphaneleri, `/opt/kvgpu`. Oyun verisi içermez |
 | `packagegroup-kvgpu` | Hepsini birden kurar |
 
-## 1. İki dosyayı yerine koy
+### 1. İki dosyayı yerine koy
 
 ```sh
 ls build/vivado/kvgpu.bit.bin
@@ -25,24 +93,28 @@ cp kvgpu-oyun.tar.xz build/
 
 Dosyalardan biri yoksa o paket imaja girmez, geri kalanlar derlenir. Böylece bitstream hazır olmadan da imajı deneyebilirsin.
 
-## 2. Projeyi kur
+### 2. Projeyi kur
 
 ```sh
 source /opt/petalinux/2024.1/settings.sh
 # PetaLinux komutlarını bu terminale tanıtır; yolu kendi kurulumuna göre değiştir
 
-petalinux-create -t project -s xilinx-kv260-starterkit-v2024.1-final.bsp -n kv260
-# -t project : yeni proje oluşturur
-# -s         : AMD'nin KV260 başlangıç paketi (BSP); kartın ayarları bundan gelir.
-#              Dosya adı indirdiğin sürüme göre biraz farklı olabilir.
-# -n kv260   : proje klasörünün adı
+petalinux-create project -s xilinx-kv260-starterkit-v2024.1-05230256.bsp -n kv260
+# project : yeni proje oluşturur
+# -s      : AMD'nin KV260 başlangıç paketi (BSP); kartın ayarları bundan gelir
+# -n      : proje klasörünün adı
 
 cd kv260
-petalinux-config
-# Menü açılır: Yocto Settings > User Layers > user layer 0
-# Oraya bu reponun tam yolunu yaz: /ev/yolun/kvgpu/yocto/meta-kvgpu
-# Kaydet ve çık
+sed -i 's|^CONFIG_USER_LAYER_0=.*|CONFIG_USER_LAYER_0="/ev/yolun/kvgpu/yocto/meta-kvgpu"|' project-spec/configs/config
+# CONFIG_USER_LAYER_0 : projeye eklenen ilk katmanın tam yolu
+grep USER_LAYER project-spec/configs/config
+# Yazılan yol görünmeli
+
+petalinux-config --silentconfig
+# --silentconfig : menü açmadan, dosyadaki ayarları projeye uygular
 ```
+
+Menüden yapmak istersen `petalinux-config` çalıştır: Yocto Settings > User Layers > user layer 0.
 
 Katman, kaynak kodunu bulunduğu repodan alır. Bu yüzden `meta-kvgpu` klasörünü tek başına başka yere kopyalama, reponun içinde bırak.
 
@@ -64,7 +136,7 @@ Paketleme bir dosyayı bulamadığını söylerse `ls images/linux` ile gerçek 
 
 Derleme hata verirse ekrandaki son satırları değil, hatada adı geçen `log.do_...` dosyasını gönder.
 
-### `do_package` adımı "Cannot mkdir: Bad address" derse
+#### `do_package` adımı "Cannot mkdir: Bad address" derse
 
 Ubuntu 22.04'ün güvenlik güncellemesi almış `tar` programı, dosya açmak için `openat2` adlı yeni bir çekirdek çağrısı kullanıyor. PetaLinux 2024.1'in içindeki `pseudo` bu çağrıyı tanımıyor. `pseudo`, derlemeyi yönetici yetkisi varmış gibi çalıştıran yardımcı programdır. Hatayı Ubuntu 22.04'te Yocto ile gördük (ölçüm). PetaLinux kendi `tar` programını kullanıyorsa sende hiç çıkmaz, bunu henüz deneyemedik.
 
@@ -89,7 +161,7 @@ rm build/tmp/hosttools/tar
 #             kez kurulur; tar kısayolunu silince yenisi eski tar'a bağlanır.
 ```
 
-## 3. Karta yükle ve dene (H7)
+## Karta yükle ve dene (H7)
 
 ```sh
 sudo xmutil unloadapp

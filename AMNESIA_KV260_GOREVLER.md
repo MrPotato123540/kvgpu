@@ -298,7 +298,7 @@ Hedef: Vivado 2024.1, `xck26-sfvc784-2LV-c`. Vivado Windows'ta kurulu olabilir, 
   - **Kabul:** AMD'nin `kria-vitis-platforms` örnekleriyle karşılaştırıldı, farklar belgelendi.
 - [x] **F5.3 `tools/read_reports.py`.** Raporlardan LUT, FF, DSP, BRAM, URAM, WNS, TNS ve en kötü 10 yolu çıkarır, Bölüm 4.7 sınırlarıyla karşılaştırır.
   - **Kabul:** örnek rapor üzerinde doğru sonuç veriyor.
-- [ ] **F5.4 Zamanlama döngüsü.** H4 ve H5 raporlarına göre RTL'i düzelt, simülasyonu yeniden koş. *(H4 bölümü bitti, H5 raporu bekleniyor.)*
+- [x] **F5.4 Zamanlama döngüsü.** H4 ve H5 raporlarına göre RTL'i düzelt, simülasyonu yeniden koş. *(H5: WNS +0,184 ns, LUT %39,9, URAM %93,8.)*
   - **Kabul:** 200 MHz'de WNS sıfır veya üstü, kaynaklar sınırların içinde.
 
 ### F6. Linux
@@ -382,7 +382,7 @@ Aşağıdaki komut ve dosya adlarını Duet **aynen bu haliyle** çalışır hal
 | **H3** PC önizleme | F3.8 bitince | JSON raporu ve "görüntü doğru mu" yorumu |
 | **H4** Modül sentezi | F5.1 bitince | `reports/ooc/` |
 | **H5** Tam bitstream | F5.2 bitince, H3 onayından sonra | `reports/impl/`, bitstream repoya girmez |
-| **H6** PetaLinux imajı | F6.6 bitince | Hata varsa derleme günlüğü |
+| **H6** Karta kurulum (`docs/PETALINUX.md`) | F6.6 bitince | `kvgpu-deneme.txt`, ya da imaj derlenirse hata günlüğü |
 | **H7** Kart öz testi | H5 ve H6 bitince | `reports/board/` |
 | **H8** Oyunu kartta çalıştırma | T5 geçince | Günlük ve ölçüm dosyası |
 

@@ -36,4 +36,6 @@ kernel/tests/run_qemu.sh /yol/linux-derleme
 # denetimleri açıktır (tests/kernel.config); onların uyarısı da testi düşürür.
 ```
 
+`run_board_kernel.sh` aynı denemeyi kartın kendi çekirdeği ve kurulum paketiyle yapar, bkz. [`docs/PETALINUX.md`](../docs/PETALINUX.md).
+
 `check_fuzz` rastgele listeleri denetimden geçirir, kabul edilenleri GPU modelinde çalıştırır ve tampon dışına tek bir erişim bile olmadığını doğrular. CI'da koşar.

@@ -2,6 +2,21 @@
 
 En yenisi üstte. Sayıların yanında "ölçüm" ya da "tahmin" yazar.
 
+## 2026-12-31
+
+- **H5 bitti: GPU'nun bitstream'i üretildi ve 200 MHz'e yetişiyor.** Yerleştirme ve bağlamadan sonra en dar yolun payı 0,184 ns (WNS), hiçbir yol geç kalmıyor (TNS 0) ve bağlanmamış sinyal yok (ölçüm, Vivado 2024.1). `af60515` commit'inin RTL'i ile üretildi:
+
+| Kaynak | H4, yalnızca sentez | H5, bütün tasarım |
+|---|---|---|
+| LUT | 45.148 (%38,5) | 46.724 (%39,9) |
+| FF | 38.372 (%16,4) | 42.119 (%18,0) |
+| DSP | 169 (%13,5) | 165 (%13,2) |
+| BRAM | 26,5 (%18,4) | 26,5 (%18,4) |
+| URAM | 60 (%93,8) | 60 (%93,8) |
+
+  Güç tahmini 4,4 W (Vivado'nun hesabı). En dar yolların hepsi uzun teller: gecikmenin 0,11 ns'si mantık, 4–5 ns'si yol. İki yazmaçtan çıkıyorlar, komut okuyucunun durum verisi ve sıfırlama sinyali. İkisi de GPU'nun her yanına gidiyor. Büyük sürümden önce bu iki yazmaç çoğaltılacak. F5.4 kapandı.
+- **H6 için PetaLinux derlemek gerekmiyor.** Kartta çalışan sisteme kurulan bir paket hazırlandı: `tools/board_package.sh` derler, `kur.sh` kurar, `dene.sh` FPGA olmadan dener, `kaldir.sh` geri alır. Adımlar `docs/PETALINUX.md` içinde. Sürücü, AMD'nin KV260 paketindeki çekirdeğin ayarlarıyla derlendi. O çekirdeğin kendisi (`Image`, `6.6.10-xilinx-v2024.1-g3af4295e00ef`) sanal bir ZynqMP'de (QEMU) açıldı. Kurma, sürücü denemesi ve kaldırma orada geçti, çekirdek günlüğünde uyarı yok (ölçüm). Overlay de aynı paketteki `system.dtb` üzerine sorunsuz uygulanıyor. Sanal makinede FPGA ve `xmutil` yok, onları H7 gösterecek.
+
 ## 2026-12-30
 
 - **H2 raporu geldi: kartın işlemcisi yetiyor, plan aynen sürüyor.** Oyun gerçek KV260'ta grafik kapalı ölçüldü (4 çekirdek Cortex-A53, 1333 MHz, Linux 6.6.10, PetaLinux 2024.1). Karar tablosundaki sınır 25 ms (ölçüm):

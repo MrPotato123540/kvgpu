@@ -4,7 +4,7 @@ En yenisi üstte. Sayıların yanında "ölçüm" ya da "tahmin" yazar.
 
 ## 2026-12-30
 
-- **Yocto derlemesi (F6.6) henüz doğrulanmadı.** CI'daki deneme yanlış bir ayar yüzünden başlamadan 350 dakika bekleyip kesildi. Ayar düzeltildi; Actions dakikası 1 Ocak'ta yenilenince tekrar denenecek. Tarifler ayrıştırılıyor. Sürücü ile öz test Yocto olmadan, aynı çekirdek sürümüne karşı derleniyor ve QEMU'da çalışıyor (ölçüm).
+- **Yocto derlemesi (F6.6) henüz doğrulanmadı.** CI'daki ilk deneme yanlış bir ayar yüzünden başlamadan bekledi, ayar düzeltildi. İkinci deneme derleyiciyi kurarken durdu: Ubuntu 22.04'ün güncel `tar` programı bu Yocto sürümünün `pseudo` programıyla uyuşmuyor. Hata küçük bir örnekle yeniden üretildi ve eski `tar` ile geçtiği görüldü (ölçüm); yeni deneme sürüyor. Sürücü ile öz test Yocto olmadan, aynı çekirdek sürümüne karşı derleniyor ve QEMU'da çalışıyor (ölçüm).
 - **Denetimler kendi makinede koşuyor:** `tools/check_all.sh`. GitHub'daki koşular yalnızca PR'da ve ilgili dosya değişince başlıyor.
 - **Lisans denetimi bitti** (F10.1). `LICENSES.md` içinde belirsiz satır yok ve denetimin sonuçları orada. `engine/` ile kendi kodumuz arasında kopyalanmış parça arayan `tools/check_copying.py` CI'a eklendi. Kendi kodumuzun lisansını repo sahibi henüz seçmedi.
 

@@ -64,6 +64,26 @@ Paketleme bir dosyayı bulamadığını söylerse `ls images/linux` ile gerçek 
 
 Derleme hata verirse ekrandaki son satırları değil, hatada adı geçen `log.do_...` dosyasını gönder.
 
+### `do_package` adımı "Cannot mkdir: Bad address" derse
+
+Ubuntu 22.04'ün güvenlik güncellemesi almış `tar` programı, dosya açmak için `openat2` adlı yeni bir çekirdek çağrısı kullanıyor. PetaLinux 2024.1'in içindeki `pseudo` bu çağrıyı tanımıyor. `pseudo`, derlemeyi yönetici yetkisi varmış gibi çalıştıran yardımcı programdır. Hatayı Ubuntu 22.04'te Yocto ile gördük (ölçüm). PetaLinux kendi `tar` programını kullanıyorsa sende hiç çıkmaz, bunu henüz deneyemedik.
+
+Çıkarsa Ubuntu 22.04'ün ilk `tar` sürümünü ayrı bir klasöre koy. Sistemindeki `tar` değişmez:
+
+```sh
+mkdir -p ~/eski-tar && cd ~/eski-tar
+apt-get download tar=1.34+dfsg-1build3
+# download : paketi kurmaz, yalnızca bu klasöre indirir
+# tar=...  : istenen sürüm; Ubuntu 22.04'ün ilk günkü paketi
+
+dpkg -x tar_*.deb .
+# -x : paketin içindekileri kurmadan bu klasöre (.) açar
+
+export PATH="$HOME/eski-tar/bin:$PATH"
+# PATH : komutların arandığı klasörler; başa eklenen önce bulunur.
+#        Yalnızca bu terminal için geçerlidir, aynı terminalde petalinux-build çalıştır.
+```
+
 ## 3. Karta yükle ve dene (H7)
 
 ```sh

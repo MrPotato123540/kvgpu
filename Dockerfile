@@ -25,6 +25,7 @@ RUN --mount=type=secret,id=ca,target=/run/ca.crt,mode=0444 \
     KVGPU_JOBS="${JOBS}" /opt/kvgpu-setup/install_tools.sh /opt/kvgpu sv2v verilator
 RUN --mount=type=secret,id=ca,target=/run/ca.crt,mode=0444 \
     KVGPU_JOBS="${JOBS}" /opt/kvgpu-setup/install_tools.sh /opt/kvgpu yosys
+COPY tools/dev/toolchain-aarch64.cmake /opt/kvgpu-setup/
 RUN --mount=type=secret,id=ca,target=/run/ca.crt,mode=0444 \
     KVGPU_JOBS="${JOBS}" /opt/kvgpu-setup/install_tools.sh /opt/kvgpu shaderc-x64 shaderc-arm64
 COPY tools/dev /opt/kvgpu-setup

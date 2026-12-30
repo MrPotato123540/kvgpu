@@ -32,6 +32,7 @@ namespace hpl {
 		ePerfZone_DrawPrep,		// Renderer work that turns objects into draws
 		ePerfZone_Gui,
 		ePerfZone_Backend,		// Inside the graphics backend
+		ePerfZone_Idle,			// Nothing to do before the next logic step
 		ePerfZone_LastEnum
 	};
 

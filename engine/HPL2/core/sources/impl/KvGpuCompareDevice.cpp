@@ -80,6 +80,7 @@ namespace hpl {
 			void CopyTarget(uint32_t alTexture, const cKvGpuRect& a, int x, int y, bool abPresented) override
 			{ for(size_t i = 0; i < mvDevices.size(); ++i) mvDevices[i]->CopyTarget(Texture(alTexture, i), a, x, y, abPresented); }
 			bool ReadPresented(unsigned char* apRgba, const cKvGpuRect& a) override { return mvDevices[0]->ReadPresented(apRgba, a); }
+			void Flush() override { for(size_t i = 0; i < mvDevices.size(); ++i) mvDevices[i]->Flush(); }
 			void Present() override
 			{
 				++mlFrame;

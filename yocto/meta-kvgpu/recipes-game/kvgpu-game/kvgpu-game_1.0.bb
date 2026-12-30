@@ -20,8 +20,9 @@ do_install() {
     install -d ${D}/opt/kvgpu ${D}${bindir}
     cp -R --no-dereference --preserve=mode,links ${S}/. ${D}/opt/kvgpu/
     ln -s /opt/kvgpu/kvgpu-oyun.sh ${D}${bindir}/kvgpu-oyun
+    ln -s /opt/kvgpu/kvgpu-dayaniklilik.sh ${D}${bindir}/kvgpu-dayaniklilik
 }
-FILES:${PN} = "/opt/kvgpu ${bindir}/kvgpu-oyun"
+FILES:${PN} = "/opt/kvgpu ${bindir}/kvgpu-oyun ${bindir}/kvgpu-dayaniklilik"
 # Finished and stripped, and it brings its own libraries.
 INSANE_SKIP:${PN} += "already-stripped ldflags file-rdeps libdir dev-so"
 EXCLUDE_FROM_SHLIBS = "1"

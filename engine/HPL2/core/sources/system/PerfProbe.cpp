@@ -42,7 +42,7 @@ namespace hpl {
 	{
 		static const char* vNames[ePerfZone_LastEnum] = {
 			"other", "logic", "physics", "skeleton", "particles", "sound",
-			"visibility", "lights", "draw_prep", "gui", "backend" };
+			"visibility", "lights", "draw_prep", "gui", "backend", "idle" };
 		return aZone >= 0 && aZone < ePerfZone_LastEnum ? vNames[aZone] : "";
 	}
 

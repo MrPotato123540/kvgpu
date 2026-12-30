@@ -1,6 +1,7 @@
 #include "kvgpu.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstring>
 
@@ -35,9 +36,31 @@ size_t stored_bytes(const TextureDesc& desc, int level)
 }
 int levels_log2(int v) { int n = 0; while(v >>= 1) ++n; return n; }
 
+// Adds the time that a call takes to a sum of microseconds.
+class Stopwatch
+{
+public:
+	explicit Stopwatch(uint64_t& sum) : sum_(sum), start_(std::chrono::steady_clock::now()) {}
+	~Stopwatch()
+	{
+		sum_ += static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - start_).count());
+	}
+	Stopwatch(const Stopwatch&) = delete;
+	Stopwatch& operator=(const Stopwatch&) = delete;
+
+private:
+	uint64_t& sum_;
+	const std::chrono::steady_clock::time_point start_;
+};
+
 const int kTileWidth = 640, kTileHeight = 360;
 
 } // namespace
+
+void Backend::read_counters(uint32_t* values)
+{
+	for(int i = 0; i < kCounters; ++i) values[i] = read_register(static_cast<uint32_t>(KVGPU_REG_PERF_CYCLES + 4 * i));
+}
 
 Draw::Draw()
 {
@@ -538,6 +561,18 @@ void Context::draw(const Draw& d)
 	++statistics_.draws;
 }
 
+bool Context::wait_gpu(uint32_t fence)
+{
+	const Stopwatch watch(statistics_.gpu_wait_us);
+	return backend_.wait(fence);
+}
+
+bool Context::wait_screen()
+{
+	const Stopwatch watch(statistics_.screen_wait_us);
+	return screen_->wait();
+}
+
 bool Context::flush()
 {
 	end_target();
@@ -546,7 +581,7 @@ bool Context::flush()
 	statistics_.commands += commands_.size();
 	// Two pictures: until the last change has happened, the one that these
 	// commands draw is still on the monitor.
-	if(screen_) screen_->wait();
+	if(screen_) wait_screen();
 	const uint32_t fence = backend_.submit(&commands_[0], commands_.size());
 	last_.swap(commands_);
 	commands_.clear();
@@ -581,7 +616,7 @@ bool Context::present()
 	// Keep the CPU at most two frames ahead.
 	current_stream_ = (current_stream_ + 1) % 3;
 	Stream& s = streams_[current_stream_];
-	if(s.fence) backend_.wait(s.fence);
+	if(s.fence) wait_gpu(s.fence);
 	s.used = 0;
 	for(Buffer& b : s.retired) backend_.release(b);
 	s.retired.clear();
@@ -590,7 +625,7 @@ bool Context::present()
 
 bool Context::wait_idle()
 {
-	const bool ok = last_fence_ == 0 || backend_.wait(last_fence_);
+	const bool ok = last_fence_ == 0 || wait_gpu(last_fence_);
 	for(auto& g : garbage_) backend_.release(g.second);
 	garbage_.clear();
 	return ok;

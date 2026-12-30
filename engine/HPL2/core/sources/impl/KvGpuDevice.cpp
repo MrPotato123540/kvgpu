@@ -95,6 +95,9 @@ namespace hpl {
 				"texture_upload_bytes,mesh_uploads,mesh_upload_bytes,transient_vertices";
 			for(int i = eKvGpuProgram_Solid; i < eKvGpuProgram_Count; ++i)
 				sHeader += std::string(",draws_") + KvGpuProgramName(static_cast<eKvGpuProgram>(i));
+			sHeader += ",frame_us,gpu_wait_us,screen_wait_us,gpu_cycles,gpu_busy,gpu_vertices,gpu_tri_in,"
+				"gpu_tri_setup,gpu_raster,gpu_fragments,gpu_shaded,gpu_written,gpu_texels,gpu_tex_miss,"
+				"gpu_stall_tex,gpu_stall_geom,gpu_axi_read,gpu_axi_write";
 		}
 		return sHeader.c_str();
 	}
@@ -108,6 +111,8 @@ namespace hpl {
 			s.mlMeshUploads, (unsigned long long)s.mlMeshUploadBytes, s.mlTransientVertices);
 		for(int i = eKvGpuProgram_Solid; i < eKvGpuProgram_Count; ++i)
 			fprintf(apFile, ",%u", s.mvProgramDraws[i]);
+		fprintf(apFile, ",%u,%u,%u", s.mlFrameTime, s.mlGpuWait, s.mlScreenWait);
+		for(int i = 0; i < cKvGpuTimes::kCounters; ++i) fprintf(apFile, ",%u", s.mvCounters[i]);
 	}
 
 	iKvGpuDevice* CreateKvGpuNullDevice() { return new cNullDevice(); }

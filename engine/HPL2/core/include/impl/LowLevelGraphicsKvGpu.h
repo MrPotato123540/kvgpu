@@ -16,6 +16,7 @@
 #include "impl/KvGpuDevice.h"
 #include "impl/ResourcesKvGpu.h"
 
+#include <chrono>
 #include <stdio.h>
 #include <vector>
 
@@ -263,6 +264,7 @@ namespace hpl {
 		void FillState(cKvGpuPipelineState& aState) const;
 		bool GetGuiClipRect(cKvGpuRect& aRect);
 		cVector2l GetTargetSize() const;
+		void MeasureTimes();
 		void WriteStats();
 		void DumpFrame();
 		void ShowInWindow();
@@ -298,6 +300,8 @@ namespace hpl {
 		std::vector<uint16_t> mvScratchIndices;
 
 		cKvGpuFrameStats mStats, mLastStats;
+		cKvGpuTimes mLastTimes = {};
+		std::chrono::steady_clock::time_point mLastPresent = std::chrono::steady_clock::now();
 		cKvGpuPipelineState mLastState;
 		eKvGpuProgram mLastProgram;
 		uint32_t mvLastTextures[cKvGpuDrawCall::kMaxTextures];

@@ -4,6 +4,10 @@ En yenisi üstte. Sayıların yanında "ölçüm" ya da "tahmin" yazar.
 
 ## 2026-12-30
 
+- **Profil ve dayanıklılık araçları hazır, kartta denenmeyi bekliyor** (F8.1 ve F8.5'in yazılabilen kısmı). `kvgpu-oyun` artık her karenin süresini motorun bölümlerine, GPU'yu beklemeye ve ekranı beklemeye ayırıp GPU sayaçlarıyla birlikte yazıyor. `tools/read_frames.py` bundan darboğazı söylüyor. `kvgpu-dayaniklilik` bütün haritaları yüklüyor, çökeni adıyla yazıp devam ediyor, sonra 30 dakika koşup sıcaklık ve bellek kaydediyor. PC'de grafiksiz denendi (ölçüm): bir dakikada 1833 harita yüklemesi, çökme yok; kasıtlı bozuk harita adıyla raporlandı. Bellek yükleme başına yaklaşık 0,1 MB büyüyor; 33 haritada önemsiz.
+- **Oyunu ölçerken yavaşlatan bir ayar kaldırıldı.** Kart paketi, GPU'yu her adımda bekleten ayrıntılı sayımı hep açık tutuyordu, CPU ile GPU hiç aynı anda çalışmıyordu. Sayım artık yalnızca `--count` ile açılıyor.
+- **Resim GPU'ya bir oyun adımı daha erken gidiyor.** Motor resmi hazırladıktan sonra önce oyun mantığını çalıştırıp sonra GPU'ya gönderiyordu. Şimdi GPU bu sırada çiziyor. Yapacak iş yokken de CPU boş döngü yerine uyuyor. Kazanç kartta ölçülecek.
+
 - **İkinci harita yüklemesi çok daha hızlı** (ölçüm, geliştirme makinesi, kendi test sahnelerimiz). Haritanın birleştirilmiş üçgenleri, çarpışma verisi ve modelleri ilk yüklemede `~/.cache/hpl2` altına yazılıyor, sonrakiler oradan okunuyor.
 
 | Sahne | İlk yükleme | İkinci yükleme |

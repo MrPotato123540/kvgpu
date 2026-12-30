@@ -82,11 +82,12 @@ sudo kvgpu-selftest --all --out rapor && tar -czf rapor.tar.gz rapor
 | Belirti | Olası neden | Gönderilecek |
 |---|---|---|
 | Harita yüklenirken bellek hatası | CMA dolu | `grep -i cma /proc/meminfo`, `rapor/oyun.log` |
-| Düşük kare hızı | CPU ya da GPU darboğazı; rapor ayırır | `kvgpu-oyun --bench` çıktısı: `rapor/kareler.csv`, `rapor/oyun.json` |
+| Düşük kare hızı | CPU ya da GPU darboğazı; `tools/read_frames.py` ayırır | `kvgpu-oyun --bench ... --no-screen` çıktısı: `rapor/kareler.csv` |
+| Uzun oynayınca donma, çökme ya da yavaşlama | Isınma, bellek sızıntısı ya da belirli bir harita | `kvgpu-dayaniklilik` çıktısı: `sonuc.txt`, `sicaklik.csv` ve çöken haritanın klasörü |
 | Yüzeyler titriyor | Derinlik kapsamı ya da bellek sırası | Hangi nesne, ne zaman; `rapor/oyun.json` |
 | Belirli bir yüzey siyah ya da parlak | Bir malzeme türü yanlış çevriliyor | Yüzeyin tarifi ve `rapor/oyun.json` |
 
-Oyundan ekran görüntüsü gönderme. Tarif ve sayıları içeren `oyun.json` yeterli; o dosyada dosya adı, metin ya da görüntü yoktur.
+Oyundan ekran görüntüsü gönderme. Tarif ve sayıları içeren `oyun.json` yeterli (`--count` seçeneği yazar); o dosyada dosya adı, metin ya da görüntü yoktur.
 
 ## Motoru başka aygıtla karşılaştırma
 

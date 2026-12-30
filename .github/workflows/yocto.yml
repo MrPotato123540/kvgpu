@@ -33,8 +33,27 @@ jobs:
           path: /mnt/yocto/sstate
           key: yocto-sstate-${{ github.run_id }}
           restore-keys: yocto-sstate-
-      - run: yocto/check.sh /mnt/yocto ${{ inputs.what }}
-        timeout-minutes: 300
+      - name: Parse the recipes, order the tasks
+        run: yocto/check.sh /mnt/yocto parse
+        timeout-minutes: 20
+      # In steps, because GitHub shows the log of a job only after its end. A
+      # small program first: when nothing can be fetched, this step says so.
+      - name: Build one small program
+        if: inputs.what == 'build'
+        run: yocto/check.sh /mnt/yocto build quilt-native
+        timeout-minutes: 30
+      - name: Build the compiler
+        if: inputs.what == 'build'
+        run: yocto/check.sh /mnt/yocto build virtual/aarch64-poky-linux-gcc
+        timeout-minutes: 150
+      - name: Build the self test
+        if: inputs.what == 'build'
+        run: yocto/check.sh /mnt/yocto build kvgpu-tools
+        timeout-minutes: 90
+      - name: Build kernel and driver
+        if: inputs.what == 'build'
+        run: yocto/check.sh /mnt/yocto build && df -h /mnt
+        timeout-minutes: 150
       - uses: actions/cache/save@v4
         if: always() && inputs.what == 'build'
         with:

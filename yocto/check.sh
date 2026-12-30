@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Checks the layer against the layers of PetaLinux 2024.1, without PetaLinux.
 #
-# usage: check.sh WORK [parse|build]
+# usage: check.sh WORK [parse|build [RECIPE ...]]
 #   WORK   gets the layers and the build
 #   parse  every recipe is understood and all its tasks can be ordered (minutes)
 #   build  also compiles driver and self test for the KV260, from the compiler
-#          up when no prebuilt parts are offered (hours, 50 GB)
+#          up when no prebuilt parts are offered (hours, 50 GB). With names it
+#          builds only those recipes.
 set -euo pipefail
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 work=$1 what=${2:-parse}
@@ -68,7 +69,10 @@ done
 bitbake -n --quiet kvgpu-mod kvgpu-tools kvgpu kvgpu-game packagegroup-kvgpu
 echo "All recipes parsed, all tasks ordered."
 [[ $what == build ]] || exit 0
-# One small program first: when nothing can be fetched or started, say so now.
-timeout 30m bitbake quilt-native || { echo "bitbake cannot build even a small program" >&2; exit 1; }
+shift 2
+if [[ $# -gt 0 ]]; then
+  bitbake "$@"
+  exit
+fi
 bitbake kvgpu-mod kvgpu-tools
 find tmp/deploy/ipk tmp/deploy/rpm -name 'kvgpu-selftest*' -o -name 'kernel-module-kvgpu*' 2>/dev/null

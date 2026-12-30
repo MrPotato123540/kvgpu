@@ -82,6 +82,11 @@ dpkg -x tar_*.deb .
 export PATH="$HOME/eski-tar/bin:$PATH"
 # PATH : komutların arandığı klasörler; başa eklenen önce bulunur.
 #        Yalnızca bu terminal için geçerlidir, aynı terminalde petalinux-build çalıştır.
+
+cd /ev/yolun/kv260
+rm build/tmp/hosttools/tar
+# hosttools : derlemenin kullandığı programların kısayolları. İlk derlemede bir
+#             kez kurulur; tar kısayolunu silince yenisi eski tar'a bağlanır.
 ```
 
 ## 3. Karta yükle ve dene (H7)

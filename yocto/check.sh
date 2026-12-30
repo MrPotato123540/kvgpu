@@ -16,6 +16,19 @@ layer yoctoproject/poky langdale
 layer Xilinx/meta-xilinx rel-v2024.1
 layer Xilinx/meta-kria rel-v2024.1
 
+# The security updates of tar in Ubuntu 22.04 call openat2(), which the pseudo of
+# this Yocto release does not know: do_package then ends with "Cannot mkdir: Bad
+# address". The tar that Ubuntu 22.04 came with does not call it. It stays inside
+# the work directory, the system keeps its own. For parse as well, because the
+# first run of bitbake links the programs that all later runs use.
+if grep -q '^VERSION_ID="22.04"' /etc/os-release; then
+  if [[ ! -x tar/bin/tar ]]; then
+    apt-get download -qq tar=1.34+dfsg-1build3
+    dpkg -x tar_1.34+dfsg-1build3_*.deb tar
+  fi
+  export PATH="$work/tar/bin:$PATH"
+fi
+
 # Recipes that wait for a file get an empty one.
 mkdir -p made board/conf
 : > made/kvgpu.bit.bin
@@ -55,17 +68,6 @@ BB_SIGNATURE_HANDLER = "OEBasicHash"
 BB_HASHSERVE = ""
 SSTATE_MIRRORS = "file://.* http://sstate.yoctoproject.org/all/PATH;downloadfilename=PATH"
 EOF
-  # The security updates of tar in Ubuntu 22.04 call openat2(), which the pseudo
-  # of this Yocto release does not know: do_package then ends with "Cannot
-  # mkdir: Bad address". The tar that Ubuntu 22.04 came with does not call it.
-  # It stays inside the work directory, the system keeps its own.
-  if grep -q '^VERSION_ID="22.04"' /etc/os-release; then
-    if [[ ! -x tar/bin/tar ]]; then
-      apt-get download -qq tar=1.34+dfsg-1build3
-      dpkg -x tar_1.34+dfsg-1build3_*.deb tar
-    fi
-    export PATH="$work/tar/bin:$PATH"
-  fi
 fi
 set +eu
 # shellcheck disable=SC1091

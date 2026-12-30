@@ -9,6 +9,7 @@ tools/asset_allowlist.txt.
   check_assets.py             files tracked in the working tree
   check_assets.py --staged    the index (used by the pre-commit hook)
   check_assets.py --history   every blob in the history of the current commit
+  check_assets.py --all       every blob in the history of every branch and tag
 """
 import argparse
 import hashlib
@@ -86,8 +87,8 @@ def load_allowlist():
 
 def blobs(mode):
     """Yield (path, bytes) for the files of the chosen mode."""
-    if mode == "history":
-        entries = [line.split(b" ", 1) for line in git("rev-list", "--objects", "HEAD").splitlines() if b" " in line]
+    if mode in ("history", "all"):
+        entries = [line.split(b" ", 1) for line in git("rev-list", "--objects", "--all" if mode == "all" else "HEAD").splitlines() if b" " in line]
     else:
         entries = []
         for line in git("ls-files", "-s", "-z").split(b"\0"):
@@ -119,6 +120,7 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--staged", dest="mode", action="store_const", const="staged")
     group.add_argument("--history", dest="mode", action="store_const", const="history")
+    group.add_argument("--all", dest="mode", action="store_const", const="all")
     parser.set_defaults(mode="tree")
     mode = parser.parse_args().mode
     allowed = load_allowlist()

@@ -362,7 +362,7 @@ Yalnızca T7 en az 30 FPS verince başla. Her maddeyi tek tek ekle, ölç, yava�
 
 ### F10. Kapanış
 
-- [ ] **F10.1 Lisans denetimi.** Bölüm 8'deki listeyi dosya dosya doğrula.
+- [x] **F10.1 Lisans denetimi.** Bölüm 8'deki listeyi dosya dosya doğrula.
   - **Kabul:** `LICENSES.md` eksiksiz, "BELİRSİZ" satır yok.
 - [ ] **F10.2 README.** Kurulum, bilinen eksikler, ölçüm sonuçları. Oyun görüntüsü içermesin.
   - **Kabul:** temiz bir makinede yalnızca README izlenerek PC önizlemesi derleniyor.

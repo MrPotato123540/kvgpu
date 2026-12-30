@@ -64,4 +64,7 @@ done < <(find "$dest/usr/lib" -type l -lname '/*')
 # What the skipped maintainer scripts would have set up.
 [[ -e $dest/usr/bin/sh ]] || ln -s dash "$dest/usr/bin/sh"
 [[ -e $dest/usr/bin/awk ]] || ln -s gawk "$dest/usr/bin/awk"
+for library in "$dest"/usr/lib/*/{blas/libblas,lapack/liblapack}.so.3; do # for numpy
+  [[ ! -e $library ]] || ln -sf "${library#"$(dirname "$(dirname "$library")")"/}" "$(dirname "$(dirname "$library")")/"
+done
 echo "$distro $suite $arch: $(wc -l < "$dest/.packages") packages in $dest"

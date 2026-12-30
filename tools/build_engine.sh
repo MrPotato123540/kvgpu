@@ -5,6 +5,7 @@
 set -euo pipefail
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 arch=$1 backend=$2 build=$3; shift 3
+mkdir -p "$build"
 flags=(-G Ninja -DCMAKE_BUILD_TYPE=Release -DUSERDIR_RESOURCES=ON
   -DHPL2_BUILD_LEGACY_DEPENDENCIES=ON -DHPL2_USE_SYSTEM_LIBRARIES=ON -DHPL2_USE_SYSTEM_SDL2=ON
   -DHPL2_BUILD_TOOLS=OFF -DHPL2_BUILD_LAUNCHER=OFF)

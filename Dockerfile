@@ -19,13 +19,16 @@ ENV KVGPU_ARM64_SYSROOT=/opt/sysroot-arm64
 # The "packages" stage above is enough to build the engine; CI uses it alone.
 FROM packages
 ARG JOBS=
-COPY tools/dev /opt/kvgpu-setup
+# Only what the builds below read: other changes in tools/dev keep their layers.
+COPY tools/dev/install_tools.sh tools/dev/versions.env /opt/kvgpu-setup/
 RUN --mount=type=secret,id=ca,target=/run/ca.crt,mode=0444 \
     KVGPU_JOBS="${JOBS}" /opt/kvgpu-setup/install_tools.sh /opt/kvgpu sv2v verilator
 RUN --mount=type=secret,id=ca,target=/run/ca.crt,mode=0444 \
     KVGPU_JOBS="${JOBS}" /opt/kvgpu-setup/install_tools.sh /opt/kvgpu yosys
+COPY tools/dev/toolchain-aarch64.cmake /opt/kvgpu-setup/
 RUN --mount=type=secret,id=ca,target=/run/ca.crt,mode=0444 \
     KVGPU_JOBS="${JOBS}" /opt/kvgpu-setup/install_tools.sh /opt/kvgpu shaderc-x64 shaderc-arm64
+COPY tools/dev /opt/kvgpu-setup
 ENV PATH=/opt/kvgpu/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 RUN /opt/kvgpu-setup/check_env.sh
 WORKDIR /work

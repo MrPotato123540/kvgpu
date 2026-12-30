@@ -206,9 +206,9 @@ Bu tablo doku önbelleği kaçırmalarını ve boru hattı beklemelerini içerme
   - **Kabul:** repo private görünüyor, `docs/UPSTREAM.md` kaynak adresini, commit'i ve bizim değişikliklerimizi listeliyor.
 - [x] **F0.2 Varlık bekçisi.** `tools/check_assets.py` oyun dosyası uzantılarını (`.dds .dae .msh .map .ent .mat .hps .ogg .lang .ps` ve benzerleri) `scenes/` dışında reddetsin. `engine/` içindeki meşru dosyalar için beyaz liste kullan. Hem pre-commit hem CI'da çalışsın.
   - **Kabul:** kasıtlı eklenen sahte bir `.dds` CI'ı kırıyor.
-- [ ] **F0.3 Geliştirme ortamı.** Sürümleri sabitlenmiş Dockerfile ve root gerektirmeyen kurulum betiği: Debian 12 tabanı, Verilator 5.x, Yosys, sv2v, aarch64 çapraz derleyici, qemu-user, Mesa llvmpipe.
+- [x] **F0.3 Geliştirme ortamı.** Sürümleri sabitlenmiş Dockerfile ve root gerektirmeyen kurulum betiği: Debian 12 tabanı, Verilator 5.x, Yosys, sv2v, aarch64 çapraz derleyici, qemu-user, Mesa llvmpipe.
   - **Kabul:** temiz makinede tek komutla kuruluyor.
-- [ ] **F0.4 CI.** Lint, birim testleri, ARM64 derlemesi ve varlık bekçisi. Private repolarda Actions süresi sınırlı olduğu için uzun simülasyonları kendi bilgisayarında koş.
+- [x] **F0.4 CI.** Lint, birim testleri, ARM64 derlemesi ve varlık bekçisi. Private repolarda Actions süresi sınırlı olduğu için uzun simülasyonları kendi bilgisayarında koş.
   - **Kabul:** boş bir PR yeşil dönüyor.
 - [x] **F0.5 Kayıt dosyaları.** `docs/DURUM.md`, `docs/KARARLAR.md` ve kökte `LICENSES.md`.
   - **Kabul:** üçü de ilk içerikleriyle repoda.

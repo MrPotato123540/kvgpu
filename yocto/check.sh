@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Checks the layer against the layers of PetaLinux 2024.1, without PetaLinux.
 #
-# usage: check.sh WORK [parse|build [RECIPE ...]]
+# usage: check.sh WORK [parse|build [RECIPE ...]|image]
 #   WORK   gets the layers and the build
 #   parse  every recipe is understood and all its tasks can be ordered (minutes)
 #   build  also compiles driver and self test for the KV260, from the compiler
 #          up when no prebuilt parts are offered (hours, 50 GB). With names it
 #          builds only those recipes.
+#   image  installs all packages of the layer into a small image and looks for
+#          their files in it. KVGPU_GAME_PACKAGE names the game package to use;
+#          without it an empty stand-in is made.
 set -euo pipefail
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 work=$1 what=${2:-parse}
@@ -32,7 +35,14 @@ fi
 # Recipes that wait for a file get an empty one.
 mkdir -p made board/conf
 : > made/kvgpu.bit.bin
-tar -cJf made/kvgpu-oyun.tar.xz -T /dev/null
+if [[ -n ${KVGPU_GAME_PACKAGE:-} ]]; then
+  cp "$KVGPU_GAME_PACKAGE" made/kvgpu-oyun.tar.xz
+else
+  rm -rf made/kvgpu-oyun; mkdir -p made/kvgpu-oyun/{bin,licenses}
+  cp "$repo/engine/LICENSE" made/kvgpu-oyun/licenses/engine-GPL-3.0.txt
+  touch made/kvgpu-oyun/{bin/kvgpu-game,kvgpu-oyun.sh,kvgpu-dayaniklilik.sh}
+  tar -cJf made/kvgpu-oyun.tar.xz -C made kvgpu-oyun
+fi
 cat > board/conf/bblayers.conf <<EOF
 POKY_BBLAYERS_CONF_VERSION = "2"
 BBPATH = "\${TOPDIR}"
@@ -59,8 +69,15 @@ XILINX_VER_UPDATE = "release"
 BB_DANGLINGAPPENDS_WARNONLY = "1"
 # Boot files that petalinux-build makes from the hardware description.
 ASSUME_PROVIDED += "virtual/dtb virtual/fsbl virtual/pmu-firmware virtual/boot-bin"
+# The image is only a set of installed packages, it does not start a board.
+CORE_IMAGE_EXTRA_INSTALL = "packagegroup-kvgpu"
+IMAGE_FSTYPES:forcevariable = "tar.gz"
+IMAGE_BOOT_FILES:forcevariable = ""
+EXTRA_IMAGEDEPENDS:forcevariable = ""
+MACHINE_ESSENTIAL_EXTRA_RDEPENDS:forcevariable = ""
+MACHINE_ESSENTIAL_EXTRA_RRECOMMENDS:forcevariable = ""
 EOF
-if [[ $what == build ]]; then
+if [[ $what != parse ]]; then
   # The public server for equivalent hashes does not answer everywhere, and
   # bitbake then waits for it without end. The mirror alone gives fewer hits.
   cat >> board/conf/local.conf <<'EOF'
@@ -79,13 +96,24 @@ echo "The package group installs: $made"
 for package in kvgpu-mod kvgpu-selftest kvgpu kvgpu-game; do
   [[ " $made " == *" $package "* ]] || { echo "$package is missing" >&2; exit 1; }
 done
-bitbake -n --quiet kvgpu-mod kvgpu-tools kvgpu kvgpu-game packagegroup-kvgpu
+bitbake -n --quiet kvgpu-mod kvgpu-tools kvgpu kvgpu-game packagegroup-kvgpu core-image-minimal
 echo "All recipes parsed, all tasks ordered."
-[[ $what == build ]] || exit 0
-shift 2
-if [[ $# -gt 0 ]]; then
-  bitbake "$@"
-  exit
-fi
-bitbake kvgpu-mod kvgpu-tools
-find tmp/deploy/ipk tmp/deploy/rpm -name 'kvgpu-selftest*' -o -name 'kernel-module-kvgpu*' 2>/dev/null
+case $what in
+parse) ;;
+build)
+  shift $(($# < 2 ? $# : 2))
+  if [[ $# -gt 0 ]]; then
+    bitbake "$@"
+  else
+    bitbake kvgpu-mod kvgpu-tools
+    find tmp/deploy/ipk tmp/deploy/rpm -name 'kvgpu-selftest*' -o -name 'kernel-module-kvgpu*' 2>/dev/null
+  fi ;;
+image)
+  bitbake core-image-minimal
+  tar -tzf tmp/deploy/images/k26-smk-kv/core-image-minimal-k26-smk-kv.tar.gz > image-files.txt
+  for file in /kvgpu.ko firmware/xilinx/kvgpu/{kvgpu.bit.bin,kvgpu.dtbo,shell.json} bin/kvgpu-selftest \
+    bin/kvgpu-oyun opt/kvgpu/bin/kvgpu-game; do
+    grep "$file\(\.xz\|\.gz\)\?$" image-files.txt || { echo "$file is not in the image" >&2; exit 1; }
+  done ;;
+*) echo "unknown: $what" >&2; exit 2 ;;
+esac

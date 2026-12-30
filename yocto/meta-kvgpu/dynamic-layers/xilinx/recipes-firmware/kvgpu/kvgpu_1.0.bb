@@ -15,7 +15,10 @@ python __anonymous() {
     if not path.endswith("/kvgpu.bit.bin"):
         raise bb.parse.SkipRecipe("KVGPU_BITSTREAM must name a file kvgpu.bit.bin, the overlay asks for that name")
 }
-SRC_URI += "file://${KVGPU_BITSTREAM}"
+# By its name alone: with a path, the file is unpacked into the same path below
+# WORKDIR, where the class does not find it.
+FILESEXTRAPATHS:prepend := "${@os.path.dirname(d.getVar('KVGPU_BITSTREAM'))}:"
+SRC_URI += "file://kvgpu.bit.bin"
 
 inherit dfx_user_dts
 

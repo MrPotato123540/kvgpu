@@ -313,9 +313,8 @@ Hedef: Vivado 2024.1, `xck26-sfvc784-2LV-c`. Vivado Windows'ta kurulu olabilir, 
   - **Kabul:** yükleme, 1000 ayırma ve bırakma, kaldırma hatasız.
 - [x] **F6.5 Ekrana verme.** DRM/KMS ile 1280×720 çift tampon, vsync, PRIME ile kopyasız paylaşım.
   - **Kabul:** `vkms` veya benzeri sanal ekranda sayfa çevirme çalışıyor.
-- [ ] **F6.6 `meta-kvgpu`.** Yocto langdale uyumlu katman: çekirdek modülü, `dfx_user_dts` ile PL paketi, `libkvgpu`, öz test ve oyunun motoru. Oyun verisi içermez. Kurulum adımları `docs/PETALINUX.md` içinde, her komutun seçenekleri açıklanmış olsun. **H6'yı açar.**
+- [x] **F6.6 `meta-kvgpu`.** Yocto langdale uyumlu katman: çekirdek modülü, `dfx_user_dts` ile PL paketi, `libkvgpu`, öz test ve oyunun motoru. Oyun verisi içermez. Kurulum adımları `docs/PETALINUX.md` içinde, her komutun seçenekleri açıklanmış olsun. **H6'yı açar.**
   - **Kabul:** tarifler ayrıştırılıyor ve en az çekirdek modülü ile öz test derleniyor.
-  - `ENGEL:` Derleme CI'da henüz bitmedi. İlk deneme yanlış bir ayar yüzünden başlamadan bekledi, ikincisi Ubuntu 22.04'ün güncel `tar` programına takıldı. İkisi de düzeltildi, deneme sürüyor.
 - [x] **F6.7 `kvgpu-selftest`.** Kimlik yazmacından ışıklı sahneye kadar T0–T5 adımları (F7). Her adım PASS veya FAIL yazar, çıktının CRC'sini model sonucuyla karşılaştırır.
   - **Kabul:** verilator arka ucunda bütün adımlar PASS.
 

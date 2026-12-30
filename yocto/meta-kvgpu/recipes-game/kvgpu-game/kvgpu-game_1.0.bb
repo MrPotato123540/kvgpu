@@ -26,4 +26,6 @@ FILES:${PN} = "/opt/kvgpu ${bindir}/kvgpu-oyun ${bindir}/kvgpu-dayaniklilik"
 # Finished and stripped, and it brings its own libraries.
 INSANE_SKIP:${PN} += "already-stripped ldflags file-rdeps libdir dev-so"
 EXCLUDE_FROM_SHLIBS = "1"
+# Without this, rpm offers these libraries to all other packages of the image.
+SKIP_FILEDEPS:${PN} = "1"
 RDEPENDS:${PN} += "kvgpu-mod"

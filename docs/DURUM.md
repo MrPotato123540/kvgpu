@@ -4,7 +4,7 @@ En yenisi üstte. Sayıların yanında "ölçüm" ya da "tahmin" yazar.
 
 ## 2026-12-30
 
-- **Yocto derlemesi (F6.6) henüz doğrulanmadı.** CI'daki ilk deneme yanlış bir ayar yüzünden başlamadan bekledi, ayar düzeltildi. İkinci deneme derleyiciyi kurarken durdu: Ubuntu 22.04'ün güncel `tar` programı bu Yocto sürümünün `pseudo` programıyla uyuşmuyor. Hata küçük bir örnekle yeniden üretildi ve eski `tar` ile geçtiği görüldü (ölçüm); yeni deneme sürüyor. Sürücü ile öz test Yocto olmadan, aynı çekirdek sürümüne karşı derleniyor ve QEMU'da çalışıyor (ölçüm).
+- **Yocto katmanı (F6.6) derleniyor.** `kvgpu-mod` AMD'nin 6.6 çekirdeğine karşı, `kvgpu-tools` (öz test) ise Yocto'nun derleyicisiyle CI'da derlendi, kalite denetiminden (QA) geçti ve `rpm` paketi oldu (ölçüm, koşu 52776934994). Aynı koşu sonunda kırmızı bitti: bizim paketlerin kullanmadığı U-Boot, kartın cihaz ağacı olmadan derlenemedi. Deneme ayarı düzeltildi. Bu sırada `kvgpu` tarifinde bir hata bulundu: bitstream yanlış klasöre açılıyordu ve H6'da imaj derlemesi dururdu. Düzeltildi. Bütün paketleri küçük bir imaja kuran deneme (`yocto/check.sh ... image`) henüz bitmedi.
 - **Denetimler kendi makinede koşuyor:** `tools/check_all.sh`. GitHub'daki koşular yalnızca PR'da ve ilgili dosya değişince başlıyor.
 - **Lisans denetimi bitti** (F10.1). `LICENSES.md` içinde belirsiz satır yok ve denetimin sonuçları orada. `engine/` ile kendi kodumuz arasında kopyalanmış parça arayan `tools/check_copying.py` CI'a eklendi. Kendi kodumuzun lisansını repo sahibi henüz seçmedi.
 
@@ -66,7 +66,7 @@ En yenisi üstte. Sayıların yanında "ölçüm" ya da "tahmin" yazar.
 - 3 milyon rastgele komut listesinin 583.152'si sürücünün denetiminden geçti, hiçbiri tampon dışına erişmedi (ölçüm, model üzerinde).
 - **Ekrana verme çalışıyor.** Sanal ekranda (`vkms`) 60 sayfa çevirme 65–70 dikey boşluk sürdü; ekranın hesapladığı sağlama toplamları GPU belleğindeki görüntüyle aynı, yani kopya yok (ölçüm).
 - **Kart öz testi simülasyondaki RTL'de T0–T5'in hepsini geçti**, CRC'ler modelle aynı (ölçüm).
-- Yocto katmanı AMD'nin açık katmanlarıyla `k26-smk-kv` makinesi için ayrıştırılıyor ve bütün görevleri sıralanıyor (ölçüm). Derleme denemesi sırada.
+- Yocto katmanı AMD'nin açık katmanlarıyla `k26-smk-kv` makinesi için ayrıştırılıyor ve bütün görevleri sıralanıyor (ölçüm).
 - CI'da görülen 40,7 dB'lik kare farkı GPU'dan değilmiş: deneme sahnelerimizdeki lekelerin (decal) köşeleri dört yerine üç sayıyla yazılıyordu, motor da kalanı rastgele bellekten okuyordu. Düzeltince fark kalktı.
 - **GPU'nun RTL'i bitti ve modelle bit bit aynı.** Altı test sahnesinin hepsinde RTL ile `kvmodel` arasında 921.600 pikselde 0 fark var, performans sayaçları da aynı (ölçüm). 4000 rastgele komut listesinin bellek içeriği, fence'leri, hata kodları ve sayaçları modelle aynı, kilitlenme yok (ölçüm).
 - Sahnelerin karesi simülasyonda 1,9–3,3 milyon saat sürüyor (ölçüm, 1280×720, dört karo). 200 MHz'de bu 9–17 ms eder (tahmin). Gerçek süre DDR4 gecikmesine bağlı.

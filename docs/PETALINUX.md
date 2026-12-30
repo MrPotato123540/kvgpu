@@ -183,4 +183,8 @@ yocto/check.sh /genis/bir/klasor parse
 
 yocto/check.sh /genis/bir/klasor build
 # Ek olarak sürücüyü ve öz testi derler; derleyici de baştan derlendiği için saatler sürer
+
+yocto/check.sh /genis/bir/klasor image
+# Bütün paketleri küçük bir imaja kurar, dosyaların yerinde olduğuna bakar.
+# Bu imaj kartı açmaz, yalnızca paketlerin birlikte kurulabildiğini gösterir.
 ```

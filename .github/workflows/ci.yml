@@ -1,8 +1,10 @@
-# Minutes are limited in a private repository. A pull request is the only
-# automatic run: its result is what lands on main. Documents start nothing.
+# The checks of tools/check_all.sh. Changes to documents alone start nothing.
 name: CI
 on:
   pull_request:
+    paths-ignore: ['**.md', 'docs/**', 'reports/**']
+  push:
+    branches: [main]
     paths-ignore: ['**.md', 'docs/**', 'reports/**']
   workflow_dispatch:
 concurrency:

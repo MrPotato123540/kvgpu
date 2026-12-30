@@ -33,7 +33,7 @@ Sisteme hiçbir şey kurmaz; kaldırmak için dizini silmek yeter.
 
 ## Denetimleri kendi makinende koşmak
 
-GitHub'ın koştuğu denetimler tek betikte. Private repoda Actions dakikası sınırlı olduğu için PR açmadan önce burada koşulur.
+GitHub'ın koştuğu denetimler tek betikte. `main` dalına push'lamadan önce burada koşulur.
 
 ```bash
 tools/check_all.sh

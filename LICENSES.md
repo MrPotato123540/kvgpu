@@ -14,7 +14,7 @@
 | `kernel/` | GPL-2.0-only | GPL-3.0 koddan kopyalanmaz. `kvgpu_drm.h` kullanıcı programlarının da okuduğu arayüz olduğu için Linux'un `Linux-syscall-note` istisnasını taşır, böylece GPL-3.0'lı motor onu kullanabilir. |
 | `scenes/` | CC0-1.0 | Kodla üretilen kendi içeriğimiz. |
 | `yocto/` | SEÇİLMEDİ | Tarifler. `rtl/` ile birlikte seçilecek. |
-| `rtl/`, `tb/`, `spec/`, `model/`, `libkvgpu/`, `vivado/`, `tools/`, `docs/`, `reports/`, `.github/`, `.githooks/` ve kökteki dosyalar | SEÇİLMEDİ | Public yapmadan önce repo sahibi seçecek. `engine/` içinden kod kopyalanmaz, `tools/check_copying.py` bunu CI'da denetler. `libkvgpu/` ve `model/` GPL-3.0'lı motora bağlandığı için seçilecek lisans GPL-3.0 ile uyumlu olmalı (örneğin MIT, Apache-2.0 veya GPL-3.0-or-later). |
+| `rtl/`, `tb/`, `spec/`, `model/`, `libkvgpu/`, `vivado/`, `tools/`, `docs/`, `reports/`, `.github/`, `.githooks/` ve kökteki dosyalar | SEÇİLMEDİ | Repo sahibi henüz seçmedi. Lisans seçilene kadar bu dosyaları okuyabilirsin, ama kopyalama, değiştirme ve dağıtma izni verilmiş değil. `engine/` içinden kod kopyalanmaz, `tools/check_copying.py` bunu CI'da denetler. `libkvgpu/` ve `model/` GPL-3.0'lı motora bağlandığı için seçilecek lisans GPL-3.0 ile uyumlu olmalı (örneğin MIT, Apache-2.0 veya GPL-3.0-or-later). |
 
 ## Derlemede kullanılan, repoda durmayan parçalar
 
@@ -39,6 +39,6 @@
 | `engine/` içinde GPL bildirimi taşımayan dosyalar | Gruplanıp yukarıdaki tabloya yazıldı |
 | `tools/check_copying.py`: `rtl/ model/ libkvgpu/ kernel/ tb/ spec/` ile `engine/` arasında 24 eşit sözcüklük parça | 122 dosya 1842 dosyayla karşılaştırıldı, ortak parça yok |
 | Işık ve sis denklemleri | Elle karşılaştırıldı. Shader mesafe ve sis eğrisini formülle hesaplıyor, bizimki `docs/SPEC.md` içindeki tablo okumayı yapıyor. Satır satır çeviri değil |
-| `tools/check_assets.py --all`: bütün dalların geçmişi | 2582 dosya. Tek ret, bekçinin çalıştığını gösteren `test-guard-must-fail` dalındaki 1 satırlık sahte `docs/fake.dds`. Dal, repo herkese açılmadan önce silinmeli |
+| `tools/check_assets.py --all`: bütün dalların geçmişi | 2582 dosya. Tek ret, bekçinin çalıştığını gösteren `test-guard-must-fail` dalındaki 1 satırlık sahte `docs/fake.dds`. Oyun içeriği değil, 52 baytlık bir metin |
 
 Lisansı netleşmeyen bir parça çıkarsa bu tabloya `BELİRSİZ` diye yazılır ve kullanılmadan önce seçenek önerilir.

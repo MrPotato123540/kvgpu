@@ -4,6 +4,10 @@ on:
   pull_request:
     paths: ['engine/**', 'model/**', 'libkvgpu/**', 'spec/**', 'tools/**', '!tools/dev/**', '!tools/check_*.py', '!**.md',
       CMakeLists.txt, .github/workflows/engine.yml]
+  push:
+    branches: [main]
+    paths: ['engine/**', 'model/**', 'libkvgpu/**', 'spec/**', 'tools/**', '!tools/dev/**', '!tools/check_*.py', '!**.md',
+      CMakeLists.txt, .github/workflows/engine.yml]
   # By hand, because each costs minutes of its own:
   #   tests     what a pull request runs; on main it also refreshes the caches
   #   packages  the archives for the board and the PC

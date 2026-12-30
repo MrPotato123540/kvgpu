@@ -4,6 +4,10 @@ on:
   pull_request:
     paths: ['rtl/**', 'tb/**', 'model/**', 'spec/**', 'libkvgpu/**', tools/gen_geom.py, tools/dev/versions.env,
       .github/workflows/rtl.yml, '!**.md']
+  push:
+    branches: [main]
+    paths: ['rtl/**', 'tb/**', 'model/**', 'spec/**', 'libkvgpu/**', tools/gen_geom.py, tools/dev/versions.env,
+      .github/workflows/rtl.yml, '!**.md']
   workflow_dispatch:
 concurrency:
   group: rtl-${{ github.ref }}

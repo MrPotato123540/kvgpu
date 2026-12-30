@@ -17,7 +17,7 @@ Bir görev, yalnızca **Kabul** satırındaki koşul sağlanınca `[x]` yapılı
 
 1. **Bütün işi kendi görevlerinde yap.** Claude Code veya Cowork oturumu başlatma, Fast mode kullanma. Bunlar Duet kredisinden değil, repo sahibinin plan limitinden düşer.
 2. **Kart gerektirmeyen işi öne al.** Duet promosyon kredisi 8 Ocak 2027 23:59 PT'de (Türkiye saatiyle 9 Ocak 10:59) bitiyor. Kullanılmayan kısım her haftalık sıfırlamada siliniyor ve hesapta 24 saatlik bir üst sınır da olabilir. Öncelik sırası Bölüm 6'nın başında. **Kredi bittikten sonra iş plan limitinden düşer.** Kredinin bittiğini görürsen veya 8 Ocak geçtiyse dur, devam etmeden önce repo sahibine sor.
-3. **Repo private kalacak.** GitHub'da public bir reponun fork'u da public olur ve görünürlüğü ayrıca değiştirilemez. Bu yüzden Fork düğmesini kullanma. Yeni bir private repo aç, kaynak kodu oraya aktar.
+3. **Repo private kalacak.** GitHub'da public bir reponun fork'u da public olur ve görünürlüğü ayrıca değiştirilemez. Bu yüzden Fork düğmesini kullanma. Yeni bir private repo aç, kaynak kodu oraya aktar. *(30 Aralık 2026'da değişti: repo sahibi repoyu herkese açtı.)*
 4. **Oyun dosyası kullanma.** Model, doku, ses, harita, script, yazı tipi, shader, ekran görüntüsü veya gerçek oyundan alınmış kayıt (trace) repoya girmez. Bunları indirme, repo sahibinden isteme, Steam hesabı bilgisi de isteme. Bu kural repo private iken de geçerli. Testler için F1.5'teki özgün sahneleri kullan.
 5. **Commit'lerin yazarı repo sahibi olsun.** `Co-Authored-By`, `Claude-Session` gibi satırlar ekleme. Dosyalara gerçek ad, okul veya e-posta yazma.
 6. **Her görev ayrı dal ve ayrı PR.** CI yeşilse kendin birleştir, onay bekleme. *(30 Aralık 2026'da değişti: PR açılmıyor. Bütün denetimler yerelde geçince iş doğrudan `main` dalına push'lanır, sonuçlar commit metnine yazılır.)*
@@ -367,7 +367,7 @@ Yalnızca T7 en az 30 FPS verince başla. Her maddeyi tek tek ekle, ölç, yava�
   - **Kabul:** `LICENSES.md` eksiksiz, "BELİRSİZ" satır yok.
 - [ ] **F10.2 README.** Kurulum, bilinen eksikler, ölçüm sonuçları. Oyun görüntüsü içermesin.
   - **Kabul:** temiz bir makinede yalnızca README izlenerek PC önizlemesi derleniyor.
-- [ ] **F10.3 Public kararı.** Repo sahibine tek sayfalık özet sun. Karar onun, repoyu kendin public yapma.
+- [x] **F10.3 Public kararı.** Repo sahibine tek sayfalık özet sun. Karar onun, repoyu kendin public yapma. *(Kararı repo sahibi 30 Aralık 2026'da verdi ve repoyu açtı.)*
   - **Kabul:** özet teslim edildi, repo hâlâ private.
 
 ---

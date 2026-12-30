@@ -50,8 +50,11 @@ jobs:
           restore-keys: ccache-${{ matrix.name }}-
       - name: Build
         run: |
-          $RUN tools/build_engine.sh ${{ matrix.arch }} kvgpu /build Amnesia
+          $RUN tools/build_engine.sh ${{ matrix.arch }} kvgpu /build Amnesia ${{ matrix.arch == 'x64' && 'SkinningKernelTest' || '' }}
           $RUN ccache -s
+      - if: matrix.arch == 'x64'
+        name: Skinning kernels agree
+        run: $RUN sh -c '$(find /build -maxdepth 3 -name "SkinningKernelTest.bin*" -type f)'
       - if: matrix.name == 'x64 tests'
         name: Generate the test scenes
         run: $RUN python3 tools/testgame/make_testgame.py /build/testgame

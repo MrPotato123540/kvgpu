@@ -1,20 +1,24 @@
 // Finds the pixels of a triangle. The walker tests eight neighbouring pixels
 // per clock with the edge functions, row by row, and leaves a row behind the
-// last covered span. The emitter turns the spans into one pixel per clock with
-// its depth and edge values. A mark with `last` follows each triangle.
+// last covered span. An emitter per pixel pipeline turns the spans into one
+// pixel per clock with its depth and edge values. A mark with `last` follows
+// each triangle in every pipeline. Of two pipelines the first owns the columns
+// 0, 1, 4, 5, ... and the second the others, like the banks of the tile memory.
 module kv_raster
   import kv_types_pkg::*;
-(
+#(
+  parameter int PIPES = 1
+) (
   input  logic              clk,
   input  logic              rst,
   input  logic              tri_valid,
   output logic              tri_ready,
   input  edges_t            edges,
   input  slot_t             tri_slot,
-  output logic              out_valid,
-  input  logic              out_ready,
-  output pixel_t            out,
-  output logic [2:0][42:0]  out_e,     // edge functions, not negative
+  output logic   [PIPES-1:0]            out_valid,
+  input  logic   [PIPES-1:0]            out_ready,
+  output pixel_t [PIPES-1:0]            out,
+  output logic   [PIPES-1:0][2:0][42:0] out_e,     // edge functions, not negative
   output logic              walking
 );
   // The low 8 bits of an edge function are the same for all pixels. The sign
@@ -22,15 +26,6 @@ module kv_raster
   // and the low bits are zero.
   typedef logic signed [35:0] edge_t;
   typedef logic signed [20:0] slope_t;
-  typedef struct packed {
-    logic last;
-    slot_t slot;
-    logic [6:0] sx;
-    logic [8:0] y;
-    logic [7:0] mask;
-    logic [2:0][35:0] e;
-    logic [55:0] z;
-  } span_t;
 
   logic [2:0] lower;
   always_comb for (int i = 0; i < 3; i++) lower[i] = edges.open[i] && edges.e[i][7:0] == 8'd0;
@@ -133,84 +128,21 @@ module kv_raster
   end
 
   //--------------------------------------------------------------------
-  // Emitter
+  // Emitters
   //--------------------------------------------------------------------
-  span_t head;
-  logic head_valid, head_done, emit;
-  logic [4:0] waiting;
-  kv_fifo #(.W($bits(span_t)), .LOG2(4)) fifo (
-    .clk, .rst, .in_valid(span_valid), .in_ready(span_ready), .in_data(span),
-    .out_valid(head_valid), .out_ready(head_done), .out_data(head)
-  );
-  logic [7:0] taken, left, pick;
-  logic [2:0] k;
-  assign left = head.mask & ~taken;
-  assign pick = left & (~left + 8'd1);
-  always_comb begin
-    k = '0;
-    for (int i = 0; i < 8; i++) if (pick[i]) k |= 3'(i);
-  end
-  assign emit = head_valid && waiting < 5'd12;
-  assign head_done = emit && (head.last || (left & ~pick) == 8'd0);
-  always_ff @(posedge clk)
-    if (rst) taken <= '0;
-    else if (emit) taken <= head_done ? '0 : taken | pick;
-
-  // Values of the pixel's triangle, then value + k * slope in two additions.
-  typedef struct packed {
-    logic [2:0] lower;
-    logic [2:0][7:0] low;
-    logic [2:0][20:0] dy;
-    logic [55:0] zx;
-  } fixed_t;
-  fixed_t fixed_in, fixed_q, f1, f2, f3;
-  assign fixed_in = {lower, edges.e[2][7:0], edges.e[1][7:0], edges.e[0][7:0], edges.dy, edges.zx};
-  kv_slots #(.W($bits(fixed_t))) slots (
-    .clk, .we(tri_valid && tri_ready), .waddr(tri_slot), .d(fixed_in), .raddr(head.slot), .q(fixed_q)
-  );
-  pixel_t p1, p2, p3;
-  logic v1, v2, v3;
-  logic [2:0] k1;
-  edge_t e1[3], ea2[3], eb2[3], e3[3];
-  logic [55:0] z1, za2, zb2, z3;
-  always_ff @(posedge clk) begin
-    p1 <= {head.last, head.slot, head.sx, k, head.y, 24'd0};
-    k1 <= k;
-    f1 <= fixed_q;
-    for (int i = 0; i < 3; i++) e1[i] <= head.e[i];
-    z1 <= head.z;
-
-    p2 <= p1;
-    f2 <= f1;
-    for (int i = 0; i < 3; i++) begin
-      ea2[i] <= e1[i] - (k1[2] ? wide(f1.dy[i]) <<< 2 : 36'sd0);
-      eb2[i] <= (k1[0] ? wide(f1.dy[i]) : 36'sd0) + (k1[1] ? wide(f1.dy[i]) <<< 1 : 36'sd0) - 36'(f1.lower[i]);
+  logic [PIPES-1:0] ready;
+  assign span_ready = &ready;
+  for (genvar p = 0; p < PIPES; p++) begin : g_pipe
+    localparam logic [7:0] OWN = PIPES == 1 ? 8'hff : p == 0 ? 8'h33 : 8'hcc;
+    span_t part;
+    always_comb begin
+      part = span;
+      part.mask = span.mask & OWN;
     end
-    za2 <= z1 + (k1[2] ? {f1.zx[53:0], 2'b0} : 56'd0);
-    zb2 <= (k1[0] ? f1.zx : 56'd0) + (k1[1] ? {f1.zx[54:0], 1'b0} : 56'd0);
-
-    p3 <= p2;
-    f3 <= f2;
-    for (int i = 0; i < 3; i++) e3[i] <= ea2[i] - eb2[i];
-    z3 <= za2 + zb2;
-    if (rst) {v1, v2, v3} <= '0;
-    else {v1, v2, v3} <= {emit, v1, v2};
+    kv_emit emitter (
+      .clk, .rst, .tri_enter(tri_valid && tri_ready), .edges, .lower, .tri_slot,
+      .in_valid(span_valid && span_ready && (part.last || part.mask != 8'd0)), .in_ready(ready[p]), .in(part),
+      .out_valid(out_valid[p]), .out_ready(out_ready[p]), .out(out[p]), .out_e(out_e[p])
+    );
   end
-
-  pixel_t done;
-  logic [2:0][42:0] done_e;
-  always_comb begin
-    done = p3;
-    done.z = z3[55] ? 24'd0 : z3[54:40] != 15'd0 ? 24'hffffff : z3[39:16];
-    for (int i = 0; i < 3; i++) done_e[i] = {e3[i][34:0], f3.low[i]};
-  end
-  logic unused_ready;
-  kv_fifo #(.W($bits(pixel_t) + 129), .LOG2(4)) pixels (
-    .clk, .rst, .in_valid(v3), .in_ready(unused_ready), .in_data({done, done_e}),
-    .out_valid, .out_ready, .out_data({out, out_e})
-  );
-  // Pixels between `emit` and the output.
-  always_ff @(posedge clk)
-    if (rst) waiting <= '0;
-    else waiting <= waiting + 5'(emit) - 5'(out_valid && out_ready);
 endmodule

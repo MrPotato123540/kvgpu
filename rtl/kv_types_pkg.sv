@@ -86,6 +86,18 @@ package kv_types_pkg;
     logic [8:0] y1;
   } screen_triangle_t;
 
+  // Up to eight covered pixels side by side: the edge functions without their
+  // low 8 bits and the depth belong to the first one.
+  typedef struct packed {
+    logic last;
+    slot_t slot;
+    logic [6:0] sx;
+    logic [8:0] y;
+    logic [7:0] mask;
+    logic [2:0][35:0] e;
+    logic [55:0] z;
+  } span_t;
+
   // A covered pixel, or with `last` the mark behind a triangle's pixels.
   typedef struct packed {
     logic last;

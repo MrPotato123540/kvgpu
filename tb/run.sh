@@ -3,6 +3,7 @@
 #
 # usage: tb/run.sh [lint|BENCH ...] [+count=N]     without names: all of them
 #   KVGPU_TB_BUILD   build folder, default build/tb
+#   KVGPU_PIPES=2    whole GPU (top, random, load) with two pixel pipelines
 set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 build=${KVGPU_TB_BUILD:-$root/build/tb}
@@ -22,10 +23,11 @@ for name in "${names[@]}"; do
       [[ $module == *_pkg ]] && continue
       verilator --lint-only -Wall --timing -y rtl rtl/lint.vlt "${packages[@]}" "$f" --top-module "$module" > /dev/null
     done
+    verilator --lint-only -Wall --timing -y rtl rtl/lint.vlt "${packages[@]}" rtl/kvgpu_top.sv --top-module kvgpu_top -GPIPES=2 > /dev/null
     echo "lint: clean"
     continue
   fi
-  mkdir -p "$build/$name"
+  folder=$build/$name; parameters=()
   top=tb_$name; source=tb/tb_$name.sv; flags="-O2 -std=c++17 -I$root -I$root/libkvgpu -I$root/spec/gen"
   files=("$root/tb/tb_$name.cpp" "$root/model/gpu.cpp" "$root/model/kvmodel.cpp")
   scenes=("$root/model/refgpu.cpp" "$root"/libkvgpu/{kvgpu,effects,backend_model}.cpp "$root/libkvgpu/tests/scenes.cpp")
@@ -38,8 +40,10 @@ for name in "${names[@]}"; do
       top=kvgpu_top; source=rtl/kvgpu_top.sv; flags+=" -DKVGPU_WITH_VERILATOR"
       files+=("${scenes[@]:0:4}" "$root/tb/rtl_gpu.cpp") ;;
   esac
+  if [[ $top == kvgpu_top && ${KVGPU_PIPES:-1} != 1 ]]; then folder+=$KVGPU_PIPES; parameters=("-GPIPES=$KVGPU_PIPES"); fi
+  mkdir -p "$folder"
   verilator --cc --exe --build -j 0 -O3 -Wall -y rtl -y tb rtl/lint.vlt "${packages[@]}" "$source" --top-module "$top" \
-    --Mdir "$build/$name" -CFLAGS "$flags" "${files[@]}" > "$build-$name.log" 2>&1 ||
-    { grep -A5 -E '%|error' "$build-$name.log" >&2; exit 1; }
-  "$build/$name/V$top" ${options[@]+"${options[@]}"}
+    ${parameters[@]+"${parameters[@]}"} --Mdir "$folder" -CFLAGS "$flags" "${files[@]}" > "$folder.log" 2>&1 ||
+    { grep -A5 -E '%|error' "$folder.log" >&2; exit 1; }
+  "$folder/V$top" ${options[@]+"${options[@]}"}
 done

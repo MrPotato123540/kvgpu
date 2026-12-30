@@ -80,6 +80,10 @@ module kvgpu_top
   //--------------------------------------------------------------------
   logic rst, core_rst, soft_reset, stopping, no_bus, read_idle, write_idle, tile_busy, tile_stores;
   logic [3:0] rst_count;
+  // Copies for the units, so that no wire has to cross the whole chip. They come
+  // one clock later than core_rst, which holds the bus and the errors back.
+  (* dont_touch = "true" *) logic cmd_rst, geometry_rst, pixel_rst, tile_rst;
+  always_ff @(posedge clk) {cmd_rst, geometry_rst, pixel_rst, tile_rst} <= {4{core_rst}};
   assign no_bus = stopping || rst_count != '0 || core_rst;  // no gap before the units are reset
   always_ff @(posedge clk) begin
     rst <= !rst_n;
@@ -135,7 +139,7 @@ module kvgpu_top
   logic [31:0] cmd_info, read_error_addr, write_error_addr;
   logic [15:0] error_index;
   kv_cmd cmd (
-    .clk, .rst(core_rst), .reset_head(rst || soft_reset), .enable(enable && !stopping), .halted(error), .ring_base, .ring_size, .tail, .timeout,
+    .clk, .rst(cmd_rst), .reset_head(rst || soft_reset), .enable(enable && !stopping), .halted(error), .ring_base, .ring_size, .tail, .timeout,
     .head, .busy(cmd_busy), .fence_we, .fence_value, .fence_irq, .error(cmd_error), .error_code(cmd_code), .error_info(cmd_info),
     .req_valid(req_valid[CMD]), .req_ready(req_ready[CMD]), .req_addr(req_addr[CMD]), .req_len(req_len[CMD]),
     .rsp_valid(rsp_valid[CMD]), .rsp_data, .st, .state_we, .state_addr, .state_data, .lut_we, .lut_table, .lut_addr, .lut_data,
@@ -172,7 +176,7 @@ module kvgpu_top
     assign req_len[TEXTURE+p] = {2'b0, tex_len[p]};
   end
   kv_geom #(.UNITS(UNITS)) geometry (
-    .clk, .rst(core_rst), .st, .state_we, .state_addr, .state_data, .forget(flush), .start(draw), .start_ready(draw_ready),
+    .clk, .rst(geometry_rst), .st, .state_we, .state_addr, .state_data, .forget(flush), .start(draw), .start_ready(draw_ready),
     .start_count(draw_count), .index_error, .error_index, .idle(draw_idle),
     .index_req_valid(req_valid[INDEX]), .index_req_ready(req_ready[INDEX]), .index_req_addr(req_addr[INDEX]),
     .index_req_len(req_len[INDEX][1:0]), .index_rsp_valid(rsp_valid[INDEX]),
@@ -192,7 +196,7 @@ module kvgpu_top
   logic [PIPES-1:0][127:0] p_color_wdata, color_rdata;
   logic [PIPES-1:0][95:0] p_depth_wdata, depth_rdata;
   kv_pixel #(.PIPES(PIPES)) pixels (
-    .clk, .rst(core_rst), .st, .lut_we, .lut_table, .lut_addr, .lut_data, .flush, .flushing, .values, .tri_valid, .tri_ready, .edges,
+    .clk, .rst(pixel_rst), .st, .lut_we, .lut_table, .lut_addr, .lut_data, .flush, .flushing, .values, .tri_valid, .tri_ready, .edges,
     .tri_slot, .free, .color_re(p_color_re), .color_raddr(p_color_raddr), .color_rdata, .color_we(p_color_we),
     .color_waddr(p_color_waddr), .color_wdata(p_color_wdata), .depth_re(p_depth_re), .depth_raddr(p_depth_raddr), .depth_rdata,
     .depth_we(p_depth_we), .depth_waddr(p_depth_waddr), .depth_wdata(p_depth_wdata),
@@ -206,7 +210,7 @@ module kvgpu_top
   logic [3:0] write_len;
   logic [127:0] write_data;
   kv_tile tiles (
-    .clk, .rst(core_rst), .st, .start(tile), .kind(tile_kind), .do_color(tile_flags[0]), .do_depth(tile_flags[1]), .linear(tile_flags[2]),
+    .clk, .rst(tile_rst), .st, .start(tile), .kind(tile_kind), .do_color(tile_flags[0]), .do_depth(tile_flags[1]), .linear(tile_flags[2]),
     .swap_rb(tile_flags[3]), .busy(tile_busy), .stores(tile_stores), .color_re(t_color_re), .depth_re(t_depth_re), .raddr(t_raddr),
     .color_rdata({color_rdata[PIPES-1][127:64], color_rdata[0][63:0]}), .depth_rdata({depth_rdata[PIPES-1][95:48], depth_rdata[0][47:0]}),
     .color_we(t_color_we), .depth_we(t_depth_we), .waddr(t_waddr), .color_wdata(t_color_wdata),

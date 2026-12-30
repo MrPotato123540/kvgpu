@@ -9,12 +9,12 @@ module kv_pipe
   import kv_types_pkg::*, kvgpu_pkg::*;
 (
   input  logic               clk,
-  input  logic               rst,
+  input  logic               reset,
   input  logic [127:0][31:0] st,        // constant unless idle
-  input  logic               lut_we,
-  input  lut_e               lut_table,
-  input  logic [9:0]         lut_addr,
-  input  logic [31:0]        lut_data,
+  input  logic               lut_write,
+  input  lut_e               lut_write_table,
+  input  logic [9:0]         lut_write_addr,
+  input  logic [31:0]        lut_write_data,
   input  logic               flush,     // forget textures
   output logic               flushing,
   input  values_bus_t        values,    // of a triangle, before its edges
@@ -51,6 +51,18 @@ module kv_pipe
   output logic               count_miss,
   output logic               count_stall_tex
 );
+  // Own copies of what comes from the other end of the chip. A curve table is
+  // written many clocks before a pixel can ask for it.
+  (* dont_touch = "true" *) logic rst, tex_rst;
+  logic lut_we;
+  lut_e lut_table;
+  logic [9:0] lut_addr;
+  logic [31:0] lut_data;
+  always_ff @(posedge clk) begin
+    {rst, tex_rst} <= {2{reset}};
+    {lut_we, lut_table, lut_addr, lut_data} <= {lut_write, lut_write_table, lut_write_addr, lut_write_data};
+  end
+
   raster_t raster;
   shade_t shade;
   tile_pos_t tile_pos;
@@ -119,7 +131,7 @@ module kv_pipe
   logic texel_valid, go;
   logic [3:0][12:0] t0, t1;
   kv_tex textures (
-    .clk, .rst, .st, .flush, .flushing, .values,
+    .clk, .rst(tex_rst), .st, .flush, .flushing, .values,
     .in_valid(v2 && !p2.last && textured), .in_slot(p2.slot), .in_v(x2[4:0]), .in_lod(lod2), .taken(tex_taken),
     .out_valid(texel_valid), .out_ready(go && textured && !p3.last), .out_t0(t0), .out_t1(t1), .count_texel, .count_miss,
     .req_valid, .req_ready, .req_addr, .req_len, .rsp_valid, .rsp_data

@@ -62,7 +62,8 @@ module kv_pixel
 
   for (genvar p = 0; p < PIPES; p++) begin : g_pipe
     kv_pipe pipe (
-      .clk, .rst, .st, .lut_we, .lut_table, .lut_addr, .lut_data, .flush, .flushing(pipe_flushing[p]), .values,
+      .clk, .reset(rst), .st, .lut_write(lut_we), .lut_write_table(lut_table), .lut_write_addr(lut_addr), .lut_write_data(lut_data),
+      .flush, .flushing(pipe_flushing[p]), .values,
       .in_valid(pixel_valid[p]), .in_ready(pixel_ready[p]), .in(pixel[p]), .in_e(pixel_e[p]), .free(pipe_free[p]),
       .color_re(color_re[p]), .color_raddr(color_raddr[p]), .color_rdata(color_rdata[p]), .color_we(color_we[p]),
       .color_waddr(color_waddr[p]), .color_wdata(color_wdata[p]), .depth_re(depth_re[p]), .depth_raddr(depth_raddr[p]),

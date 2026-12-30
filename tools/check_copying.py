@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Look for code copied between engine/ and the parts under other licences.
+
+engine/ is GPL-3.0. kernel/ is GPL-2.0-only and the licence of rtl/, model/,
+libkvgpu/, tb/ and spec/ is still open, so none of them may hold code from it.
+The check compares the files as rows of tokens, without comments and layout,
+and reports every row of 24 equal tokens. It cannot see a renamed variable.
+"""
+import pathlib
+import re
+import subprocess
+import sys
+
+LENGTH = 24
+OURS = ("rtl", "model", "libkvgpu", "kernel", "tb", "spec")
+SUFFIXES = (".c", ".cpp", ".h", ".hpp", ".inl", ".sv", ".v", ".py", ".frag", ".vert")
+TOKEN = re.compile(r"[A-Za-z_]\w*|\d\w*|[^\s\w]")
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+def tokens(path):
+    text = (ROOT / path).read_text(errors="replace")
+    text = re.sub(r"/\*.*?\*/|//[^\n]*|^\s*#\s*include[^\n]*", "", text, flags=re.S | re.M)
+    return TOKEN.findall(text.replace("\\n", " ").replace('"', " ")) # shaders are strings in the engine
+
+
+def rows(path):
+    t = tokens(path)
+    for i in range(len(t) - LENGTH + 1):
+        row = tuple(t[i:i + LENGTH])
+        if sum(x[0].isalpha() for x in row) > 2: # not a table of numbers
+            yield row
+
+
+def main():
+    files = subprocess.run(["git", "-C", str(ROOT), "ls-files"], capture_output=True, text=True, check=True).stdout.split("\n")
+    files = [f for f in files if f.endswith(SUFFIXES)]
+    ours = [f for f in files if f.split("/")[0] in OURS]
+    # Our own back end in the engine may look like our own library.
+    engine = [f for f in files if f.startswith("engine/") and "KvGpu" not in f]
+    seen = {}
+    for f in ours:
+        for row in rows(f):
+            seen.setdefault(row, f)
+    found = {}
+    for f in engine:
+        for row in rows(f):
+            if row in seen:
+                found.setdefault((seen[row], f), " ".join(row))
+    for (a, b), row in sorted(found.items()):
+        print(f"{a} and {b} share: {row}")
+    print(f"copy check: {len(ours)} files against {len(engine)} in engine/, {len(found)} pairs share {LENGTH} tokens")
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

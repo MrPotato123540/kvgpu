@@ -4,6 +4,8 @@ En yenisi üstte. Sayıların yanında "ölçüm" ya da "tahmin" yazar.
 
 ## 2026-12-30
 
+- **Lisans denetimi bitti** (F10.1). `LICENSES.md` içinde belirsiz satır yok ve denetimin sonuçları orada. `engine/` ile kendi kodumuz arasında kopyalanmış parça arayan `tools/check_copying.py` CI'a eklendi. Kendi kodumuzun lisansını repo herkese açılmadan önce sahibi seçecek.
+
 - **CPU için ilk hızlandırmalar** (F8.2, ölçüm, x86 geliştirme makinesi, `--bench`). İskelete bağlı köşelerin yerini hesaplayan döngü vektör komutlarıyla yazıldı; kartta aynı kod NEON'a derleniyor. Süreler kare başına, üç tekrarın ortalaması:
 
 | Sahne | İskelet, önce | sonra |

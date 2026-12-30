@@ -91,14 +91,14 @@ void formats(Context& context)
 	for(int i = 0; i < 64; ++i) plain.push_back(static_cast<uint8_t>(i * 37 + 11));
 	one_block(context, "RGBA8", KVGPU_FORMAT_RGBA8, plain, plain);
 
-	// Codes 0 1 2 3 in every row are the byte 0xe4. Red f800, green 07e0,
-	// blue 001f, white ffff, low byte first.
-	one_block(context, "BC1, four colors", KVGPU_FORMAT_BC1, { 0x00, 0xf8, 0xe0, 0x07, 0xe4, 0xe4, 0xe4, 0xe4 },
-		rows({ 255, 0, 0, 255, 0, 255, 0, 255, 170, 85, 0, 255, 85, 170, 0, 255 }));
+	// Codes 3 2 1 0 in every row are the byte 0x1b, codes 0 1 2 3 are 0xe4.
+	// White ffff, red f800, blue 001f, low byte first.
+	one_block(context, "BC1, four colors", KVGPU_FORMAT_BC1, { 0xff, 0xff, 0x00, 0xf8, 0x1b, 0x1b, 0x1b, 0x1b },
+		rows({ 255, 85, 85, 255, 255, 170, 170, 255, 255, 0, 0, 255, 255, 255, 255, 255 }));
 	one_block(context, "BC1, three colors", KVGPU_FORMAT_BC1, { 0x1f, 0x00, 0xff, 0xff, 0xe4, 0xe4, 0xe4, 0xe4 },
 		rows({ 0, 0, 255, 255, 255, 255, 255, 255, 128, 128, 255, 255, 0, 0, 0, 0 }));
-	one_block(context, "BC2", KVGPU_FORMAT_BC2, { 0x50, 0xfa, 0x50, 0xfa, 0x50, 0xfa, 0x50, 0xfa, 0x00, 0xf8, 0xe0, 0x07, 0xe4, 0xe4, 0xe4, 0xe4 },
-		rows({ 255, 0, 0, 0, 0, 255, 0, 85, 170, 85, 0, 170, 85, 170, 0, 255 }));
+	one_block(context, "BC2", KVGPU_FORMAT_BC2, { 0x10, 0xf7, 0x10, 0xf7, 0x10, 0xf7, 0x10, 0xf7, 0xff, 0xff, 0x00, 0xf8, 0x1b, 0x1b, 0x1b, 0x1b },
+		rows({ 255, 85, 85, 0, 255, 170, 170, 17, 255, 0, 0, 119, 255, 255, 255, 255 }));
 	// Alpha codes 0 to 7, twice: 3 bits each, lowest first.
 	const Bytes codes = { 0x88, 0xc6, 0xfa, 0x88, 0xc6, 0xfa };
 	for(int order = 0; order < 2; ++order)

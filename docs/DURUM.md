@@ -4,7 +4,7 @@ En yenisi üstte. Sayıların yanında "ölçüm" ya da "tahmin" yazar.
 
 ## 2026-12-30
 
-- **Yocto katmanı (F6.6) derleniyor.** `kvgpu-mod` AMD'nin 6.6 çekirdeğine karşı, `kvgpu-tools` (öz test) ise Yocto'nun derleyicisiyle CI'da derlendi, kalite denetiminden (QA) geçti ve `rpm` paketi oldu (ölçüm, koşu 52776934994). Aynı koşu sonunda kırmızı bitti: bizim paketlerin kullanmadığı U-Boot, kartın cihaz ağacı olmadan derlenemedi. Deneme ayarı düzeltildi. Bu sırada `kvgpu` tarifinde bir hata bulundu: bitstream yanlış klasöre açılıyordu ve H6'da imaj derlemesi dururdu. Düzeltildi. Bütün paketleri küçük bir imaja kuran deneme (`yocto/check.sh ... image`) henüz bitmedi.
+- **Yocto katmanı (F6.6) CI'da baştan sona geçti; H6 açık.** Sürücü AMD'nin 6.6 çekirdeğine karşı derlendi. Sürücü, öz test, overlay ve oyunun motoru `rpm` ile küçük bir imaja birlikte kuruldu, dosyaların yerinde olduğu denetlendi (ölçüm, koşu 52811203697). Bitstream yerine boş bir dosya kullanıldı, çünkü gerçeği H5'te üretilecek. Bu imaj kartı açmaz: açılış parçaları Vivado'dan gelen donanım tanımını ister, onları PetaLinux H6'da derler. PetaLinux'un kendisiyle henüz denenmedi.
 - **Denetimler kendi makinede koşuyor:** `tools/check_all.sh`. GitHub'daki koşular yalnızca PR'da ve ilgili dosya değişince başlıyor.
 - **Lisans denetimi bitti** (F10.1). `LICENSES.md` içinde belirsiz satır yok ve denetimin sonuçları orada. `engine/` ile kendi kodumuz arasında kopyalanmış parça arayan `tools/check_copying.py` CI'a eklendi. Kendi kodumuzun lisansını repo sahibi henüz seçmedi.
 

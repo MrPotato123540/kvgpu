@@ -19,7 +19,8 @@ ls build/vivado/kvgpu.bit.bin
 # H5'te üretilen bitstream. Vivado başka bir bilgisayardaysa dosyayı bu yola kopyala.
 
 cp kvgpu-oyun.tar.xz build/
-# Oyunun motor paketi. CI'daki "board package" çıktısında durur.
+# Oyunun motor paketi. GitHub'da Actions > Engine > Run workflow > packages ile
+# derlenir ve "board package" çıktısında durur.
 ```
 
 Dosyalardan biri yoksa o paket imaja girmez, geri kalanlar derlenir. Böylece bitstream hazır olmadan da imajı deneyebilirsin.

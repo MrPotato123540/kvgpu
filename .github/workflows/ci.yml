@@ -1,74 +1,32 @@
+# Minutes are limited in a private repository. A pull request is the only
+# automatic run: its result is what lands on main. Documents start nothing.
 name: CI
 on:
   pull_request:
-  push:
-    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'reports/**']
+  workflow_dispatch:
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: read
 jobs:
-  assets:
-    name: Asset guard
+  checks:
+    name: Asset guard and lint
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
-      - run: python3 tools/check_assets.py
-      - run: python3 tools/check_assets.py --history
-      - run: python3 tools/check_copying.py
-      - run: python3 -m unittest discover -s tools/tests -v
-  lint:
-    name: Lint
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v5
-      - run: shellcheck $(git ls-files '*.sh' ':!engine') .githooks/pre-commit
-      - run: python3 -m compileall -q tools
-      - run: python3 tools/gen_spec.py --check
-      - name: Vivado scripts with stand-ins for Vivado, device tree overlay
-        run: |
+      - run: |
           sudo apt-get update -qq && sudo apt-get install -qq -y tcl device-tree-compiler > /dev/null
-          tclsh vivado/tests/test_scripts.tcl
-          make -C kernel/overlay
-      - name: No attribution lines or personal mail addresses outside engine/
-        run: |
-          ! git grep -nE '(Co-Authored-By|Claude-Session):|@(gmail|hotmail|outlook)\.' -- . ':!engine' ':!AMNESIA_KV260_GOREVLER.md' ':!.github'
-  rtl:
-    name: RTL
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/cache@v4
-        id: tools
-        with:
-          path: ~/verilator
-          key: verilator-${{ hashFiles('tools/dev/versions.env') }}
-      - if: steps.tools.outputs.cache-hit != 'true'
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -qq -y flex bison libfl-dev help2man autoconf > /dev/null
-          tools/dev/install_tools.sh ~/verilator verilator
-      - run: python3 tools/gen_geom.py --check
-      # The long runs are done before a pull request, see rtl/README.md.
-      - name: Lint and test benches, short
-        run: |
-          export PATH=~/verilator/bin:$PATH
-          tb/run.sh lint math raster interp rop texmath tex frag setup geom +count=20000
-          tb/run.sh random +count=50
+          tools/check_all.sh checks
   models:
     name: GPU models and libkvgpu
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
-      - run: cmake -S . -B build -G Ninja && cmake --build build
-      - run: ctest --test-dir build --output-on-failure
-      - name: Screen effects with NEON
-        run: |
+      - run: |
           sudo apt-get update -qq && sudo apt-get install -qq -y g++-aarch64-linux-gnu qemu-user > /dev/null
-          aarch64-linux-gnu-g++ -static -O2 -std=c++17 -ffp-contract=off libkvgpu/effects.cpp libkvgpu/tests/effects_test.cpp -o effects_arm64
-          qemu-aarch64 ./effects_arm64
+          tools/check_all.sh models

@@ -1,0 +1,29 @@
+# The RTL against the bit-exact model, only when one of them changes.
+name: RTL
+on:
+  pull_request:
+    paths: ['rtl/**', 'tb/**', 'model/**', 'spec/**', 'libkvgpu/**', tools/gen_geom.py, tools/dev/versions.env,
+      .github/workflows/rtl.yml, '!**.md']
+  workflow_dispatch:
+concurrency:
+  group: rtl-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  rtl:
+    name: RTL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        id: tools
+        with:
+          path: ~/verilator
+          key: verilator-${{ hashFiles('tools/dev/versions.env') }}
+      - if: steps.tools.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -qq -y flex bison libfl-dev help2man autoconf > /dev/null
+          tools/dev/install_tools.sh ~/verilator verilator
+      - run: PATH=~/verilator/bin:$PATH tools/check_all.sh rtl

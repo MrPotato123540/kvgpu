@@ -1,10 +1,12 @@
 # The Yocto layer with the public layers of PetaLinux 2024.1.
 name: Yocto
+# By hand: `parse` takes ten minutes, `build` compiles driver and self test from
+# the compiler up, which takes hours. A build that runs out of time continues
+# from its cache when it is started again.
 on:
-  pull_request:
-    paths: ['yocto/**', .github/workflows/yocto.yml]
-  # Also compiles driver and self test, which takes hours.
   workflow_dispatch:
+    inputs:
+      what: { type: choice, options: [parse, build], default: parse }
 concurrency:
   group: yocto-${{ github.ref }}
   cancel-in-progress: true
@@ -15,7 +17,7 @@ jobs:
     name: meta-kvgpu
     # The last Ubuntu that this release of Yocto supports.
     runs-on: ubuntu-22.04
-    timeout-minutes: 350
+    timeout-minutes: 340
     steps:
       - uses: actions/checkout@v5
       - name: Tools and disk space
@@ -25,4 +27,16 @@ jobs:
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/local/share/boost
           sudo mkdir -p /mnt/yocto && sudo chown "$USER" /mnt/yocto
           df -h / /mnt
-      - run: yocto/check.sh /mnt/yocto ${{ github.event_name == 'workflow_dispatch' && 'build' || 'parse' }}
+      - uses: actions/cache/restore@v4
+        if: inputs.what == 'build'
+        with:
+          path: /mnt/yocto/sstate
+          key: yocto-sstate-${{ github.run_id }}
+          restore-keys: yocto-sstate-
+      - run: yocto/check.sh /mnt/yocto ${{ inputs.what }}
+        timeout-minutes: 300
+      - uses: actions/cache/save@v4
+        if: always() && inputs.what == 'build'
+        with:
+          path: /mnt/yocto/sstate
+          key: yocto-sstate-${{ github.run_id }}

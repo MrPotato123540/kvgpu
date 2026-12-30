@@ -47,8 +47,11 @@ BB_DANGLINGAPPENDS_WARNONLY = "1"
 ASSUME_PROVIDED += "virtual/dtb virtual/fsbl virtual/pmu-firmware virtual/boot-bin"
 EOF
 if [[ $what == build ]]; then
+  # The public server for equivalent hashes does not answer everywhere, and
+  # bitbake then waits for it without end. The mirror alone gives fewer hits.
   cat >> board/conf/local.conf <<'EOF'
-BB_HASHSERVE_UPSTREAM = "hashserv.yocto.io:8687"
+BB_SIGNATURE_HANDLER = "OEBasicHash"
+BB_HASHSERVE = ""
 SSTATE_MIRRORS = "file://.* http://sstate.yoctoproject.org/all/PATH;downloadfilename=PATH"
 EOF
 fi
@@ -65,5 +68,7 @@ done
 bitbake -n --quiet kvgpu-mod kvgpu-tools kvgpu kvgpu-game packagegroup-kvgpu
 echo "All recipes parsed, all tasks ordered."
 [[ $what == build ]] || exit 0
+# One small program first: when nothing can be fetched or started, say so now.
+timeout 30m bitbake quilt-native || { echo "bitbake cannot build even a small program" >&2; exit 1; }
 bitbake kvgpu-mod kvgpu-tools
 find tmp/deploy/ipk tmp/deploy/rpm -name 'kvgpu-selftest*' -o -name 'kernel-module-kvgpu*' 2>/dev/null

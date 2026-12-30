@@ -1,13 +1,9 @@
-# Build the complete Debian 12 development image. Slow, so only when its own
-# inputs change; layers are kept in the Actions cache. A merge only refreshes
-# the packages, which the engine jobs share: the pull request built the rest.
+# Build the complete Debian 12 development image and check it. Started by hand
+# after a change to its inputs, because the tools take long to compile. Layers
+# are kept in the Actions cache; the engine jobs share the packages.
 name: Development image
 on:
-  pull_request:
-    paths: [Dockerfile, .dockerignore, 'tools/dev/**', .github/workflows/dev-image.yml]
-  push:
-    branches: [main]
-    paths: [Dockerfile, .dockerignore, 'tools/dev/**', .github/workflows/dev-image.yml]
+  workflow_dispatch:
 concurrency:
   group: dev-image-${{ github.ref }}
   cancel-in-progress: true
@@ -27,8 +23,7 @@ jobs:
           target: packages
           cache-from: type=gha,scope=packages
           cache-to: type=gha,scope=packages,mode=max
-      - if: github.event_name == 'pull_request'
-        uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v6
         with:
           context: .
           load: true
@@ -37,5 +32,4 @@ jobs:
             type=gha,scope=packages
             type=gha,scope=tools
           cache-to: type=gha,scope=tools,mode=max
-      - if: github.event_name == 'pull_request'
-        run: docker run --rm kvgpu-dev /opt/kvgpu-setup/check_env.sh
+      - run: docker run --rm kvgpu-dev /opt/kvgpu-setup/check_env.sh

@@ -31,6 +31,28 @@ Bu yol paketleri indirip bir dizine açar ve kullanıcı ad alanı (user
 namespace, root yetkisi gerektirmeyen yalıtım) ile o dizinin içinde çalışır.
 Sisteme hiçbir şey kurmaz; kaldırmak için dizini silmek yeter.
 
+## Denetimleri kendi makinende koşmak
+
+GitHub'ın koştuğu denetimler tek betikte. Private repoda Actions dakikası sınırlı olduğu için PR açmadan önce burada koşulur.
+
+```bash
+tools/check_all.sh
+# Seçeneksiz: oyun dosyası, kopya kod, betik ve birim testleri ile kısa RTL testleri
+
+tools/check_all.sh engine build/motor
+# engine      : motoru derler, test sahnelerini çizdirip modelleri karşılaştırır
+# build/motor : derleme klasörü, yoksa oluşturulur
+```
+
+GitHub'da elle başlatılan işler, Actions sayfasındaki "Run workflow" düğmesiyle seçilir:
+
+| İş akışı | Seçenek | Ne yapar |
+|---|---|---|
+| Engine | `packages` | Kart ve PC paketlerini derler |
+| Engine | `desktop` | Değiştirilmemiş masaüstü çizicisini ve 86 birim testini derler, yaklaşık iki saat |
+| Yocto | `parse`, `build` | Tarifleri denetler, ya da sürücüyü ve öz testi derler (saatler) |
+| Development image | | Geliştirme imajını baştan derler |
+
 ## İçinde ne var
 
 | Araç | Ne için |

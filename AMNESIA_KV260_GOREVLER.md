@@ -315,6 +315,7 @@ Hedef: Vivado 2024.1, `xck26-sfvc784-2LV-c`. Vivado Windows'ta kurulu olabilir, 
   - **Kabul:** `vkms` veya benzeri sanal ekranda sayfa çevirme çalışıyor.
 - [ ] **F6.6 `meta-kvgpu`.** Yocto langdale uyumlu katman: çekirdek modülü, `dfx_user_dts` ile PL paketi, `libkvgpu`, öz test ve oyunun motoru. Oyun verisi içermez. Kurulum adımları `docs/PETALINUX.md` içinde, her komutun seçenekleri açıklanmış olsun. **H6'yı açar.**
   - **Kabul:** tarifler ayrıştırılıyor ve en az çekirdek modülü ile öz test derleniyor.
+  - `ENGEL:` GitHub Actions dakikası bitti, 1 Ocak'ta yenileniyor. Tarifler ayrıştırılıyor. Derleme denemesi yanlış bir ayar yüzünden başlamadan bekledi, ayar düzeltildi, deneme o tarihten sonra tekrarlanacak.
 - [x] **F6.7 `kvgpu-selftest`.** Kimlik yazmacından ışıklı sahneye kadar T0–T5 adımları (F7). Her adım PASS veya FAIL yazar, çıktının CRC'sini model sonucuyla karşılaştırır.
   - **Kabul:** verilator arka ucunda bütün adımlar PASS.
 

@@ -2,12 +2,15 @@
 name: Engine
 on:
   pull_request:
-    paths: ['engine/**', 'model/**', 'libkvgpu/**', 'spec/**', 'tools/**', '!tools/dev/**', CMakeLists.txt, .github/workflows/engine.yml]
-  push:
-    branches: [main]
-    paths: ['engine/**', 'model/**', 'libkvgpu/**', 'spec/**', 'tools/**', '!tools/dev/**', CMakeLists.txt, .github/workflows/engine.yml]
-  # Also builds the unmodified desktop renderer with its unit tests, which takes long.
+    paths: ['engine/**', 'model/**', 'libkvgpu/**', 'spec/**', 'tools/**', '!tools/dev/**', '!tools/check_*.py', '!**.md',
+      CMakeLists.txt, .github/workflows/engine.yml]
+  # By hand, because each costs minutes of its own:
+  #   tests     what a pull request runs; on main it also refreshes the caches
+  #   packages  the archives for the board and the PC
+  #   desktop   the unmodified desktop renderer with its unit tests, two hours
   workflow_dispatch:
+    inputs:
+      what: { type: choice, options: [tests, packages, desktop], default: tests }
 concurrency:
   group: engine-${{ github.ref }}
   cancel-in-progress: true
@@ -20,15 +23,16 @@ env:
 jobs:
   kvgpu:
     name: ${{ matrix.name }}
+    if: inputs.what != 'desktop'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: x64 tests, arch: x64, base: '', cache: packages, reference: 'ON' }
-          - { name: board package, arch: arm64, base: '', cache: packages, reference: 'OFF' }
-          - { name: PC package, arch: x64, base: 'ubuntu:22.04', cache: packages-jammy, reference: 'OFF' }
+        include: ${{ fromJSON(inputs.what == 'packages' &&
+          '[{"name":"board package","arch":"arm64","base":"","cache":"packages","reference":"OFF"},
+          {"name":"PC package","arch":"x64","base":"ubuntu:22.04","cache":"packages-jammy","reference":"OFF"}]' ||
+          '[{"name":"x64 tests","arch":"x64","base":"","cache":"packages","reference":"ON"}]') }}
     env:
       KVGPU_GL_REFERENCE: ${{ matrix.reference }}
     steps:
@@ -105,7 +109,7 @@ jobs:
           compression-level: 0
   desktop:
     name: ${{ matrix.arch }} desktop
-    if: github.event_name == 'workflow_dispatch'
+    if: inputs.what == 'desktop'
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     strategy:

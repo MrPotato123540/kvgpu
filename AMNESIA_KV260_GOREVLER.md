@@ -20,7 +20,7 @@ Bir görev, yalnızca **Kabul** satırındaki koşul sağlanınca `[x]` yapılı
 3. **Repo private kalacak.** GitHub'da public bir reponun fork'u da public olur ve görünürlüğü ayrıca değiştirilemez. Bu yüzden Fork düğmesini kullanma. Yeni bir private repo aç, kaynak kodu oraya aktar.
 4. **Oyun dosyası kullanma.** Model, doku, ses, harita, script, yazı tipi, shader, ekran görüntüsü veya gerçek oyundan alınmış kayıt (trace) repoya girmez. Bunları indirme, repo sahibinden isteme, Steam hesabı bilgisi de isteme. Bu kural repo private iken de geçerli. Testler için F1.5'teki özgün sahneleri kullan.
 5. **Commit'lerin yazarı repo sahibi olsun.** `Co-Authored-By`, `Claude-Session` gibi satırlar ekleme. Dosyalara gerçek ad, okul veya e-posta yazma.
-6. **Her görev ayrı dal ve ayrı PR.** CI yeşilse kendin birleştir, onay bekleme.
+6. **Her görev ayrı dal ve ayrı PR.** CI yeşilse kendin birleştir, onay bekleme. *(30 Aralık 2026'da değişti: PR açılmıyor. Bütün denetimler yerelde geçince iş doğrudan `main` dalına push'lanır, sonuçlar commit metnine yazılır.)*
 7. **Kanıtsız "tamam" yok.** Görevi kapatırken çalıştırdığın komutu ve sonucunu PR'a yaz. Çalıştırmadığın testi geçmiş gösterme. Her sayının yanına "ölçüm" veya "tahmin" yaz.
 8. **Sonucu erken paylaş.** Uzun işlerde ilk sonucu hemen `docs/DURUM.md` dosyasına ekle. Repo sahibinden bir şey bekliyorsan durma, bağımsız sıradaki göreve geç.
 9. **Belge ile kod çelişirse koda güven.** Farkı tarih ve gerekçeyle `docs/KARARLAR.md` dosyasına yaz, sonra bu dosyayı güncelle.

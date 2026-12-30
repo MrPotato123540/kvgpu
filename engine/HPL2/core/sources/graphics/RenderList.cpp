@@ -38,6 +38,9 @@
 #include "math/Frustum.h"
 
 #include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
 
 namespace hpl {
 
@@ -137,10 +140,18 @@ namespace hpl {
 			vIntersectionPos = cMath::MatrixMul(mpFrustum->GetViewMatrix(), vIntersectionPos);
 			apObject->SetViewSpaceZ(vIntersectionPos.z);
 		}
-#if !defined(HPL2_FORWARD_RENDERER)
+#if !defined(HPL2_FORWARD_RENDERER) || !defined(HPL2_VITA)
 		else
 		{
 			cVector3f vCameraPos = cMath::MatrixMul(mpFrustum->GetViewMatrix(), apObject->GetBoundingVolume()->GetWorldCenter());
+#if defined(HPL2_FORWARD_RENDERER)
+			// The far end of the box: walls and floors around the camera then come
+			// after the objects that stand in front of them.
+			const cMatrixf& mtxView = mpFrustum->GetViewMatrix();
+			const cVector3f vHalf = apObject->GetBoundingVolume()->GetSize() * 0.5f;
+			vCameraPos.z -= fabsf(mtxView.m[2][0]) * vHalf.x + fabsf(mtxView.m[2][1]) * vHalf.y +
+							fabsf(mtxView.m[2][2]) * vHalf.z;
+#endif
 			apObject->SetViewSpaceZ(vCameraPos.z);
 		}
 #endif
@@ -462,6 +473,22 @@ namespace hpl {
 
 	typedef bool (*tSortRenderableFunc)(iRenderable*,iRenderable*); 
 
+#if defined(HPL2_FORWARD_RENDERER) && !defined(HPL2_VITA)
+	static bool SortFunc_FrontToBack(iRenderable* apObjectA, iRenderable *apObjectB)
+	{
+		// Objects with holes test their depth late, so solid ones go first.
+		const eMaterialAlphaMode lAlphaA = apObjectA->GetMaterial()->GetAlphaMode();
+		const eMaterialAlphaMode lAlphaB = apObjectB->GetMaterial()->GetAlphaMode();
+		if(lAlphaA != lAlphaB) return lAlphaA < lAlphaB;
+
+		const float fZA = apObjectA->GetViewSpaceZ(), fZB = apObjectB->GetViewSpaceZ();
+		if(fZA != fZB) return fZA > fZB;
+		return apObjectA < apObjectB;
+	}
+#endif
+
+	//-----------------------------------------------------------------------
+
 	static tSortRenderableFunc vSortFunctions[eRenderListType_LastEnum] = {SortFunc_Z,SortFunc_Diffuse,SortFunc_Translucent,SortFunc_Decal,SortFunc_Illumination};
 
 	//-----------------------------------------------------------------------
@@ -543,6 +570,18 @@ namespace hpl {
 #if defined(HPL2_FORWARD_RENDERER)
 		if(aType == eRenderListType_Diffuse)
 		{
+#if !defined(HPL2_VITA)
+			// Changing state costs this GPU next to nothing, while a pixel that is
+			// drawn over later has already been through the texture unit.
+			static const char* pOrder = getenv("KVGPU_SORT");
+			static const bool bByState = pOrder && strcmp(pOrder, "state") == 0;
+			if(!bByState)
+			{
+				mvSortedArrays[aType] = mvSolidObjects;
+				std::sort(mvSortedArrays[aType].begin(), mvSortedArrays[aType].end(), SortFunc_FrontToBack);
+				return;
+			}
+#endif
 			CompileVitaDiffuseArray();
 			return;
 		}

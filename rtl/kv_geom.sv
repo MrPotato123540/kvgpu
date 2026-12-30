@@ -48,7 +48,7 @@ module kv_geom
   //--------------------------------------------------------------------
   typedef enum logic [1:0] {IDLE, UNITS, SLOPE, FETCH} state_e;
   state_e state;
-  logic [23:0] indices_left;   // not looked up yet
+  logic [23:0] indices_left;   // not unpacked yet
   logic [20:0] words_left;     // not requested yet, 16 byte words
   logic [34:0] next_word;
   logic const_we;
@@ -67,8 +67,8 @@ module kv_geom
   logic raw_valid, raw_done, unused_ready0, ask;
   logic [127:0] raw;
   logic [2:0] place_;
-  logic look, have, blocked;
-  logic [15:0] index;
+  logic unpack, look, have, blocked;
+  logic [15:0] index;     // looked up now, valid with `have`
   assign index_req_valid = state == FETCH && words_left != '0 && raw_used <= 6'd28;
   assign index_req_addr = {next_word[33:0], 2'b0};
   assign index_req_len = words_left >= 21'd4 ? 2'd3 : 2'(words_left - 21'd1);
@@ -77,18 +77,18 @@ module kv_geom
     .clk, .rst, .in_valid(index_rsp_valid), .in_ready(unused_ready0), .in_data(rsp_data),
     .out_valid(raw_valid), .out_ready(raw_done), .out_data(raw)
   );
-  assign have = state == FETCH && raw_valid && indices_left != '0;
-  assign index = raw[16*place_+:16];
+  assign unpack = state == FETCH && raw_valid && indices_left != '0 && (!have || look);
   assign look = have && !blocked;
-  assign raw_done = look && (place_ == 3'd7 || indices_left == 24'd1);
+  assign raw_done = unpack && (place_ == 3'd7 || indices_left == 24'd1);
   assign start_ready = state == IDLE;
   always_ff @(posedge clk) begin
+    if (unpack) index <= raw[16*place_+:16];
     if (state == IDLE) begin
       indices_left <= start_count;
       words_left <= 21'((25'(start_count) + 25'd7) >> 3);
       next_word <= {3'b0, st[ST_INDEX_BASE]};
     end else begin
-      if (look) indices_left <= indices_left - 24'd1;
+      if (unpack) indices_left <= indices_left - 24'd1;
       if (ask) begin
         next_word <= next_word + 35'd1;
         words_left <= words_left >= 21'd4 ? words_left - 21'd4 : 21'd0;
@@ -96,6 +96,7 @@ module kv_geom
     end
     if (rst) begin
       state <= IDLE;
+      have <= 1'b0;
       raw_used <= '0;
       place_ <= '0;
     end else begin
@@ -103,10 +104,11 @@ module kv_geom
         IDLE: if (start) state <= UNITS;
         UNITS: state <= SLOPE;
         SLOPE: state <= FETCH;
-        default: if (indices_left == '0) state <= IDLE;
+        default: if (indices_left == '0 && !have) state <= IDLE;
       endcase
+      have <= unpack || (have && !look);
       raw_used <= raw_used + (ask ? 6'(index_req_len) + 6'd1 : 6'd0) - 6'(raw_done);
-      if (look) place_ <= raw_done ? 3'd0 : place_ + 3'd1;
+      if (unpack) place_ <= raw_done ? 3'd0 : place_ + 3'd1;
     end
   end
 

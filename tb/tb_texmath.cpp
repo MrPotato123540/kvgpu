@@ -41,7 +41,7 @@ int main(int argc, char** argv)
 			kv::cube_coordinates(t, f, face, u, v);
 			tb::check(top.face == face && top.u == u && top.v == v, "cube", i);
 			uint8_t rgba[16][4];
-			kv::decode_block(line[3].format, line[3].block, rgba);
+			kv::decode_block(line[5].format, line[5].block, rgba);
 			tb::check(memcmp(rgba, &top.rgba[0], 64) == 0, "block", i);
 			const In& s = line[6];
 			const kv::Texel e = kv::filter_texels(s.t[0], s.t[1], s.t[2], s.t[3], s.wu, s.wv);

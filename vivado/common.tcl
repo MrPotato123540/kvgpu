@@ -57,4 +57,9 @@ proc write_reports {folder} {
   report_utilization -hierarchical -hierarchical_depth 6 -file [file join $folder utilization_hierarchical.rpt]
   report_timing_summary -max_paths 10 -report_unconstrained -file [file join $folder timing_summary.rpt]
   report_timing -setup -max_paths 10 -nworst 1 -path_type full -file [file join $folder timing_paths.rpt]
+  # One line per path, enough of them to see the places behind the worst one.
+  # Extra information only: a design must not fail for it.
+  if {[catch {report_timing -setup -max_paths 300 -nworst 1 -path_type summary -file [file join $folder timing_list.rpt]} message]} {
+    puts "WARNING: no timing_list.rpt: $message"
+  }
 }

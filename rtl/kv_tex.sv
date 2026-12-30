@@ -428,12 +428,12 @@ module kv_tex
     else raw_used <= raw_used + (want_ready ? 7'(req_len) + 7'd1 : 7'd0) - 7'(raw_valid && raw_ready);
 
   // Four words of RGBA8 or one compressed block, then the decoder.
-  logic [511:0] joined, joined4, decoded, fill_in, fill;
+  logic [511:0] joined, joined_late, decoded, fill_in, fill;
   logic [1:0] word;
-  logic whole, whole4, fill_valid, fill_ready, unused_ready3;
-  format_e joined_format, format4;
-  logic [3:0] fill_used;
-  assign raw_ready = raw_valid && info_valid && (fill_used < 4'd8 || word != 2'd0);
+  logic whole, whole_late, fill_valid, fill_ready, unused_ready3;
+  format_e joined_format, format_late;
+  logic [4:0] fill_used;
+  assign raw_ready = raw_valid && info_valid && (fill_used < 5'd16 || word != 2'd0);
   assign info_done = raw_ready && (info_format != FORMAT_RGBA8 || word == 2'd3);
   always_ff @(posedge clk) begin
     if (raw_ready) begin
@@ -448,15 +448,15 @@ module kv_tex
     end else begin
       if (raw_ready) word <= info_done ? 2'd0 : word + 2'd1;
       whole <= info_done;
-      fill_used <= fill_used + 4'(raw_ready && word == 2'd0) - 4'(fill_valid && fill_ready);
+      fill_used <= fill_used + 5'(raw_ready && word == 2'd0) - 5'(fill_valid && fill_ready);
     end
   end
   kv_bcdec bcdec (.clk, .format(joined_format), .block(joined[127:0]), .rgba(decoded));
-  kv_delay #(.W(514), .N(3)) d_joined (.clk, .d({joined_format, joined}), .q({format4, joined4}));
-  kv_valid #(.N(3)) d_whole (.clk, .rst, .d(whole), .q(whole4));
-  assign fill_in = format4 == FORMAT_RGBA8 ? joined4 : decoded;
-  kv_fifo #(.W(512), .LOG2(3)) fills (
-    .clk, .rst, .in_valid(whole4), .in_ready(unused_ready3), .in_data(fill_in),
+  kv_delay #(.W(514), .N(BCDEC_LAT)) d_joined (.clk, .d({joined_format, joined}), .q({format_late, joined_late}));
+  kv_valid #(.N(BCDEC_LAT)) d_whole (.clk, .rst, .d(whole), .q(whole_late));
+  assign fill_in = format_late == FORMAT_RGBA8 ? joined_late : decoded;
+  kv_fifo #(.W(512), .LOG2(4)) fills (
+    .clk, .rst, .in_valid(whole_late), .in_ready(unused_ready3), .in_data(fill_in),
     .out_valid(fill_valid), .out_ready(fill_ready), .out_data(fill)
   );
 

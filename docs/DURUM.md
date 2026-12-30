@@ -4,6 +4,16 @@ En yenisi üstte. Sayıların yanında "ölçüm" ya da "tahmin" yazar.
 
 ## 2026-12-30
 
+- **H4 raporu geldi: GPU çipe sığıyor ve sentezde 200 MHz'e yetişiyor.** 14 modülün hepsi 5 ns'lik saat süresinin içinde. Bütün GPU 45.148 LUT (%38,5), 38.372 FF (%16,4), 169 DSP (%13,5), 26,5 BRAM (%18,4) ve 60 URAM (%93,8) kullanıyor (ölçüm, Vivado 2024.1 sentezi). Süreler yerleştirmeden önceki hesaptır, kesin sonucu H5 verir.
+- **Üç dar yer gevşetildi (F5.4).** Sinyalin iki yazmaç (register) arasındaki yolu uzunsa araya bir yazmaç daha konur, böylece iş iki saate bölünür. Payı en az olan üç yol:
+
+| Yol | H4'teki pay | Yapılan |
+|---|---|---|
+| Sıkıştırılmış doku bloğunun saydamlık hesabı | 0,05 ns | Bölme işlemi ayrı saatlere bölündü, çözücü 3 yerine 5 saat sürüyor |
+| Karo belleğinin okunması | 0,33 ns | Sekiz URAM'lik zincir yerine her URAM'in kendi çıkış yazmacı var, seçim iki saatte yapılıyor; toplam yine 5 saat |
+| Köşe önbelleğinde arama | 1,22 ns | İndeks önce bir yazmaca alınıyor |
+
+  Resimler modelle bit bit aynı kaldı: 8 sahnede 0 fark, 800 rastgele komut listesinde 0 fark (ölçüm, simülasyon). Kare süresi uzamadı. Yeni payı Vivado gösterecek, elimizde henüz ölçüm yok. F5.4, H5 raporuna kadar açık.
 - **H3 raporu geldi: oyun GPU modelimizle açılıyor ve oynanıyor.** Dört haritalık tur ve elle oynanan bir oturum temiz kapandı, desteklenmeyen çizim yok (ölçüm, sahibin bilgisayarı). Sahip görüntü için "doğru gibiydi" dedi, ama düşük kare hızında net göremedi. Görüntüye kartta (H8) yeniden bakılacak.
 - **Gerçek oyun, test sahnelerimizden çok daha ağır; 7–14 ms tahmini geçerli değil.** Rapordaki sayılarla (çizim, üçgen, piksel) aynı ağırlıkta yapay kareler üretilip RTL simülasyonunda koşuldu (`tb/run.sh load`). Süreler GPU'nun bir kareye harcadığı zaman; 200 MHz ve 100 saat bellek gecikmesi varsayan tahmin:
 

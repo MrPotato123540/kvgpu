@@ -15,7 +15,7 @@ vivado -mode batch -source vivado/ooc.tcl -tclargs kv_tex kv_frag -route
 # -route : yerleştirme ve yönlendirme (place and route) de yapar; daha uzun sürer, ama süreler gerçek olur
 ```
 
-Her modül için `reports/ooc/MODÜL/` altına kaynak ve zamanlama raporları, `reports/ooc/summary.txt` içine tek satırlık özet yazılır.
+Her modül için `reports/ooc/MODÜL/` altına kaynak ve zamanlama raporları (`timing_list.rpt` en yavaş 300 yolu birer satırla yazar), `reports/ooc/summary.txt` içine tek satırlık özet yazılır.
 
 "Out-of-context" (OOC), modülün pinler ve işlemci olmadan tek başına sentezlenmesi demektir. Hangi modülün çok büyük ya da çok yavaş olduğunu bütün tasarımı beklemeden gösterir.
 

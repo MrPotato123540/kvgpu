@@ -12,6 +12,7 @@ package kv_types_pkg;
   // Fixed latency pipelines: clocks from input to output.
   localparam int INTERP_LAT = 48;
   localparam int CUBE_LAT = 16;
+  localparam int BCDEC_LAT = 5;
   localparam int TEXFILTER_LAT = 6;
   localparam int FRAG_LAT = 69;
 

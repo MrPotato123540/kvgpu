@@ -298,7 +298,7 @@ Hedef: Vivado 2024.1, `xck26-sfvc784-2LV-c`. Vivado Windows'ta kurulu olabilir, 
   - **Kabul:** AMD'nin `kria-vitis-platforms` örnekleriyle karşılaştırıldı, farklar belgelendi.
 - [x] **F5.3 `tools/read_reports.py`.** Raporlardan LUT, FF, DSP, BRAM, URAM, WNS, TNS ve en kötü 10 yolu çıkarır, Bölüm 4.7 sınırlarıyla karşılaştırır.
   - **Kabul:** örnek rapor üzerinde doğru sonuç veriyor.
-- [ ] **F5.4 Zamanlama döngüsü.** H4 ve H5 raporlarına göre RTL'i düzelt, simülasyonu yeniden koş.
+- [ ] **F5.4 Zamanlama döngüsü.** H4 ve H5 raporlarına göre RTL'i düzelt, simülasyonu yeniden koş. *(H4 bölümü bitti, H5 raporu bekleniyor.)*
   - **Kabul:** 200 MHz'de WNS sıfır veya üstü, kaynaklar sınırların içinde.
 
 ### F6. Linux

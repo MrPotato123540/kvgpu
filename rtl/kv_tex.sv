@@ -232,8 +232,10 @@ module kv_tex
   logic unit12;
   assign made12.addr = addr12;
   assign made12.unit = unit12;
+  // A row of 256 blocks fills every set once: pixels come in rows as wide as the
+  // tile, and the next row must still find the blocks of this one.
   function automatic logic [6:0] set_of(logic [9:0] bx, logic [9:0] by, logic [6:0] hash);
-    return {by[3:1], bx[4:1]} ^ hash;
+    return {by[3:1] ^ bx[7:5], bx[4:1]} ^ hash;
   endfunction
   always_ff @(posedge clk) begin
     logic [1:0] split;

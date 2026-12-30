@@ -4,6 +4,7 @@ Görev belgesiyle kod çeliştiğinde ya da belge bir şeyi açık bıraktığı
 
 ## 2026-12-30
 
+- **F8.3'ün önbellek adımı kart ölçümünden önce yapıldı.** Sıra profile (F8.1) göre belirlenecekti, ama simülasyondaki sayaçlar son büyütme adımının her bloğu yaklaşık sekiz kez okuduğunu gösterdi. Düzeltme üç XOR kapısı ve sonucu simülasyonda doğrulanabiliyor. İkinci piksel hattı, 250 MHz ve önbelleği büyütmek kart ölçümünü bekliyor.
 - **Handyman'in Vita harita önbelleği yerine motorun kendi önbelleği kullanıldı.** Vita biçimi 128 MB sınırı ve Sony belleği için yazılmış. Motorun kendi biçimi Linux'ta zaten çalışıyordu, yalnızca yanlış yere yazıyordu. Dosya adı kaynağın yolunu, boyutunu ve değişme zamanını içerir, kaynak değişince eski kayıt kullanılmaz. Doku önbelleği gerekmedi, çünkü dokular zaten sıkıştırılmış hâlde okunuyor.
 
 ## 2026-12-29

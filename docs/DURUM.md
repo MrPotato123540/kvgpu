@@ -14,15 +14,21 @@ En yenisi üstte. Sayıların yanında "ölçüm" ya da "tahmin" yazar.
 
 - **Düzeltilen hata:** motor bu önbelleği (`.map_cache_n231`) daha önce oyunun `maps/` klasörüne yazıyordu. Var olan dosyalara dokunmuyordu ama 29 Aralık'ta verilen H2 ve H3 paketleri oyun klasörüne yeni dosya ekliyordu. Artık oyun klasörüne hiçbir şey yazılmıyor (ölçüm: yüklemeden önceki ve sonraki dosya listesi aynı). Paketler yenilendi.
 
-- **Yavaş belleğin GPU'ya etkisi** (ölçüm, simülasyon, 1280×720; süreler 200 MHz'e çevrilmiş tahmin). Bellek gecikmesi (latency), adres istendikten sonra ilk verinin gelmesine kadar geçen saat sayısıdır. Resimler her gecikmede modelle bit bit aynı.
+- **Doku önbelleği (cache) bellekten yaklaşık 8 kat az veri okuyor** (F8.3'ün ilk adımı; ölçüm, simülasyon, 1280×720). GPU pikselleri karonun genişliği boyunca satır satır çiziyor. Önbellek ise satırda yalnızca 32 blok tutabiliyordu, bu yüzden son büyütme adımında aynı blokları her satırda yeniden okuyordu. Blokların önbellekteki yerini seçen formüle üç XOR kapısı eklendi, artık 256 blokluk bir satır çakışmadan sığıyor. Kaynak kullanımı pratikte aynı, resimler modelle hâlâ bit bit aynı.
 
-| Sahne | 40 saat | 120 saat | 250 saat |
-|---|---|---|---|
-| `triangle` (neredeyse yalnızca tam ekran büyütme) | 7,9 ms | 8,6 ms | 13,3 ms |
-| `triangles` | 16,6 ms | 17,3 ms | 22,0 ms |
-| `room` | 10,3 ms | 11,1 ms | 15,8 ms |
+| Sahne | Kareye okunan veri, önce | sonra |
+|---|---|---|
+| `triangle` | 8,1 MB | 1,0 MB |
+| `room` | 8,2 MB | 1,1 MB |
+| `interface` | 8,5 MB | 1,4 MB |
 
-  Gecikme 120 saate kadar önemsiz, 250 saatte sahne başına yaklaşık 5,5 ms ekleniyor. Eklenen süre dokuya bekleme ve hemen hemen her sahnede aynı, çünkü çoğu son adımdan, yani 640×360 resmin 1280×720'ye büyütülmesinden geliyor. Karttaki gecikme H7'de ölçülünce önden getirmenin (prefetch, F8.3) gerekip gerekmediği belli olacak.
+  Bellek yavaşladığında fark büyüyor. Bellek gecikmesi (latency), adres istendikten sonra ilk verinin gelmesine kadar geçen saat sayısıdır. Süreler 200 MHz'e çevrilmiş tahmin:
+
+| Sahne | 40 saat, önce | sonra | 250 saat, önce | sonra |
+|---|---|---|---|---|
+| `triangle` | 7,9 ms | 7,3 ms | 13,3 ms | 7,9 ms |
+| `room` | 10,3 ms | 9,8 ms | 15,8 ms | 10,5 ms |
+| `interface` | 13,6 ms | 13,1 ms | 19,2 ms | 13,8 ms |
 
 - **Lisansların ilk taraması** (F10.1). `engine/` altında GPL bildirimi taşımayan bütün dosyalar tek tek gruplandı, `LICENSES.md` içinde eksik kalan SDL (zlib) ve RetroArch (MIT) parçaları eklendi, bildirimi değiştirmeye açıkça izin vermeyen `glut.h` silindi. "BELİRSİZ" satır yok. Kendi kodumuzun lisansı (`rtl/`, `model/`, `libkvgpu/` ve diğerleri) hâlâ seçilmedi; bu, repo herkese açılmadan önce sahibinin kararı. Son denetim F10'da yapılacak.
 

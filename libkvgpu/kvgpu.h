@@ -24,6 +24,8 @@ struct Buffer
 	uint32_t handle = 0;
 };
 
+const int kCounters = 15; // PERF_CYCLES to PERF_AXI_WRITE
+
 // Where command lists go: the software models, the simulated RTL or the board.
 class Backend
 {
@@ -45,6 +47,8 @@ public:
 	// possible with this backend.
 	virtual int share(const Buffer&) { return -1; }
 	virtual uint32_t read_register(uint32_t offset) = 0;
+	// The kCounters registers from PERF_CYCLES on, without waiting.
+	virtual void read_counters(uint32_t* values);
 	virtual void clear_counters() = 0;
 	virtual std::string error() const = 0;
 };
@@ -117,6 +121,7 @@ struct Statistics
 {
 	uint64_t commands = 0; // words sent
 	uint64_t draws = 0, state_words = 0, loads = 0, stores = 0;
+	uint64_t gpu_wait_us = 0, screen_wait_us = 0; // time in which the CPU could do nothing else
 };
 
 class Context
@@ -168,6 +173,8 @@ public:
 
 private:
 	struct Stream { Buffer memory; size_t used = 0; uint32_t fence = 0; std::vector<Buffer> retired; };
+	bool wait_gpu(uint32_t fence);
+	bool wait_screen();
 	void emit_state(const uint32_t* words, uint64_t mask_low, uint64_t mask_high);
 	void begin_target();
 	void define_display(bool covered);

@@ -557,6 +557,7 @@ namespace hpl {
 					const SceUInt64 lLogicUpdateStart =
 						sceKernelGetSystemTimeWide();
 #endif
+					cPerfScope perfScope(ePerfZone_Logic);
 					/////////////////////////////////////////////
 					// Run Update callback in updater
 					mpUpdater->RunMessage(eUpdateableMessage_PreUpdate, GetStepSize());
@@ -846,6 +847,13 @@ namespace hpl {
 					}
 #endif
 				}
+			}
+#else
+			// 2026-12-30 kvgpu: sleep instead of asking for the time in a loop.
+			else if(!bPausedThisIteration && !bLegacyRenderDue)
+			{
+				cPerfScope perfScope(ePerfZone_Idle);
+				cPlatform::Sleep(1);
 			}
 #endif
 

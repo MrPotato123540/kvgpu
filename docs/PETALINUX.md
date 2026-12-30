@@ -133,7 +133,17 @@ kvgpu-oyun --game "/home/petalinux/Amnesia The Dark Descent" --out rapor
 kvgpu-oyun --game "/home/petalinux/Amnesia The Dark Descent" --bench maps/main/HARITA.map --frames 900
 # --bench  : oynamadan bir haritayı ölçer
 # --frames : ölçülecek kare sayısı
+
+kvgpu-oyun --game "/home/petalinux/Amnesia The Dark Descent" --out sayim --count
+# --count : üçgen, piksel ve doku sayılarını da oyun.json dosyasına yazar;
+#           her adımdan sonra GPU'yu beklediği için oyun yavaşlar
+
+kvgpu-dayaniklilik --game "/home/petalinux/Amnesia The Dark Descent" --out dayaniklilik --minutes 30
+# Bütün haritaları sırayla yükler, sonra 30 dakika boyunca haritadan haritaya geçer
+# --minutes : uzun koşunun süresi; 0 yazarsan yalnızca yüklemeleri dener
 ```
+
+İki komut da sayıları `kareler.csv` dosyasına yazar: her karenin süresi motorun hangi bölümüne, GPU'yu beklemeye ya da ekranı beklemeye gitmiş. Dayanıklılık koşusu ayrıca `sonuc.txt` (hangi harita yüklendi, kaç ms sürdü, bellek ne kadar) ve `sicaklik.csv` (beş saniyede bir sıcaklık, saat hızı ve bellek) üretir. Harita adları bu dosyalarda geçer, oyunun içeriği geçmez.
 
 İlk harita yüklemesi uzun sürer, sonrakiler `~/.local/share/kvgpu-oyun/.cache` altındaki hazır dosyaları kullanır.
 

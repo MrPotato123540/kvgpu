@@ -59,7 +59,8 @@ jobs:
         name: Benchmark the scenes, 1000 frames each
         run: |
           $RUN sh -c 'export HOME=/tmp ALSOFT_DRIVERS=null SDL_VIDEODRIVER=dummy; cd /build/testgame
-            for m in maps/*.map; do ../Amnesia.bin.* -cwd --bench "$m" --frames 1000 --csv "/build/$(basename "$m").csv" || exit 1; done'
+            for m in maps/*.map; do ../Amnesia.bin.* -cwd --bench "$m" --frames 1000 --csv "/build/$(basename "$m").csv" || exit 1; done
+            ../Amnesia.bin.* -cwd --bench "$(ls maps/*.map | tr "\n" ",")" --frames 30 --seconds 20 --csv /build/all.csv | grep -c "^bench: map="'
       - if: matrix.name == 'x64 tests'
         name: Models against the engine's own shaders
         run: |

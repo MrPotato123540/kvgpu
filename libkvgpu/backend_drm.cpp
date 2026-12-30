@@ -124,6 +124,13 @@ public:
 		if(offset < KVGPU_REG_PERF_CYCLES || counter >= KVGPU_COUNTERS || call(fd_, DRM_IOCTL_KVGPU_COUNTERS, &c)) return 0;
 		return c.values[counter];
 	}
+	void read_counters(uint32_t* values) override
+	{
+		static_assert(kCounters == KVGPU_COUNTERS, "counters of library and driver");
+		drm_kvgpu_counters c = {};
+		call(fd_, DRM_IOCTL_KVGPU_COUNTERS, &c);
+		memcpy(values, c.values, sizeof(c.values));
+	}
 	void clear_counters() override
 	{
 		drm_kvgpu_counters c = {};

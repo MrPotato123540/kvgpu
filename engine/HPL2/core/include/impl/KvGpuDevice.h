@@ -133,6 +133,15 @@ namespace hpl {
 		uint64_t mlVertices, mlTrianglesIn, mlTrianglesDrawn, mlFragments, mlShaded, mlWritten, mlTexels, mlCommandWords;
 	};
 
+	// Where the time goes. All values count up from the start; the counters of
+	// the GPU wrap at 32 bits.
+	struct cKvGpuTimes
+	{
+		static const int kCounters = 15;	// PERF_CYCLES to PERF_AXI_WRITE
+		uint64_t mlGpuWait, mlScreenWait;	// microseconds the CPU was blocked
+		uint32_t mvCounters[kCounters];
+	};
+
 	// Everything below the engine's abstract graphics classes. Implementations:
 	// the null device (counts only) and the kvgpu device (libkvgpu).
 	class iKvGpuDevice
@@ -164,10 +173,14 @@ namespace hpl {
 			int alDestX, int alDestY, bool abPresented) = 0;
 		virtual bool ReadPresented(unsigned char* apRgba,
 			const cKvGpuRect& aSource) = 0;
+		// Starts the work recorded so far; Present() does it as well.
+		virtual void Flush() {}
 		virtual void Present() = 0;
 		virtual void WaitIdle() = 0;
 		// Finishes all work first. False: this device does not count.
 		virtual bool TakeCounters(cKvGpuCounters&) { return false; }
+		// Costs almost nothing and waits for nothing. False: no times.
+		virtual bool GetTimes(cKvGpuTimes&) { return false; }
 		// Part of the current target, for looking into differences. False: the
 		// target is the display or smaller.
 		virtual bool ReadTarget(unsigned char*, const cKvGpuRect&) { return false; }
@@ -187,6 +200,11 @@ namespace hpl {
 		uint32_t mlTextureUploads, mlMeshUploads, mlTransientVertices;
 		uint64_t mlTextureUploadBytes, mlMeshUploadBytes;
 		uint32_t mvProgramDraws[eKvGpuProgram_Count];
+		// Microseconds between two pictures and those of them spent waiting. A
+		// picture's work runs on the GPU while the CPU prepares the next one, so
+		// the counters belong to the time, not to exactly this picture.
+		uint32_t mlFrameTime, mlGpuWait, mlScreenWait;
+		uint32_t mvCounters[cKvGpuTimes::kCounters];
 	};
 
 	const char* KvGpuProgramName(eKvGpuProgram aProgram);

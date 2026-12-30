@@ -124,6 +124,7 @@ namespace hpl {
 			}
 			void CopyTarget(uint32_t alTexture, const cKvGpuRect& a, int x, int y, bool abPresented) override { mpDevice->CopyTarget(alTexture, a, x, y, abPresented); }
 			bool ReadPresented(unsigned char* apRgba, const cKvGpuRect& a) override { return mpDevice->ReadPresented(apRgba, a); }
+			void Flush() override { mpDevice->Flush(); }
 			void Present() override
 			{
 				mpDevice->Present();

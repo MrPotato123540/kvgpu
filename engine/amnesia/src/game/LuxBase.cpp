@@ -1115,12 +1115,12 @@ bool cLuxBase::Init(const tString &asCommandline)
 		//By using "" user config values are used.
 		if(mpBenchSettings)
 		{
-			const size_t lSlash = mpBenchSettings->msMap.rfind('/');
+			const tString& sMap = mpBenchSettings->mvMaps[0];
+			const size_t lSlash = sMap.rfind('/');
 			if(lSlash == tString::npos)
-				StartGame(mpBenchSettings->msMap, "", "");
+				StartGame(sMap, "", "");
 			else
-				StartGame(mpBenchSettings->msMap.substr(lSlash + 1),
-					mpBenchSettings->msMap.substr(0, lSlash + 1), "");
+				StartGame(sMap.substr(lSlash + 1), sMap.substr(0, lSlash + 1), "");
 		}
 		else
 		{

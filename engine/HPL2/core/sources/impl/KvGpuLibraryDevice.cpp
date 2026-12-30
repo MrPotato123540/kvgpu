@@ -221,6 +221,7 @@ namespace hpl {
 				mpContext->read_texture(pTexture, ToRect(a), apRgba, a.w * 4);
 				return true;
 			}
+			void Flush() override { mpContext->flush(); }
 			void Present() override
 			{
 				if(!mpContext->present()) Error("[kvgpu] %s\n", mpBackend->error().c_str());
@@ -239,6 +240,14 @@ namespace hpl {
 				a.mlCommandWords = mpContext->statistics().commands - mlCommandsCounted;
 				mlCommandsCounted = mpContext->statistics().commands;
 				mpBackend->clear_counters();
+				return true;
+			}
+			bool GetTimes(cKvGpuTimes& a) override
+			{
+				static_assert(cKvGpuTimes::kCounters == kvgpu::kCounters, "counters of engine and library");
+				a.mlGpuWait = mpContext->statistics().gpu_wait_us;
+				a.mlScreenWait = mpContext->statistics().screen_wait_us;
+				mpBackend->read_counters(a.mvCounters);
 				return true;
 			}
 

@@ -39,7 +39,7 @@ Why things are the way they are, newest first.
 - **With `KILL` on, hidden pixels read their texture too.** The hardware must do the depth test last in that case, and the model follows it.
 - **No separate mode for vertices transformed on the CPU.** An identity matrix does the same.
 - **No 2×2 pixel groups.** They would only serve to choose the mip level. We compute it from the triangle's plane equations, so no helper pixels are wasted at the edges.
-- **Screen effects run on the CPU at 640×360,** together with gamma. Directions are computed for every fourth pixel. The limit for the effects scene is 35 dB instead of 45 dB, because image trails write 8-bit pictures over themselves and rounding adds up.
+- **Screen effects are ordinary draws at 640×360.** A grid with one node every 8 pixels carries the distortion in its texture coordinates, three added draws make the blur, and one draw per color channel with its own gamma table makes the sepia tone. Before 31 December the CPU did this, but it had to wait for the GPU first and then needed about 20 ms. The limit for the effects scene is 35 dB instead of 45 dB, because image trails write 8-bit pictures over themselves and rounding adds up.
 - **Every new frame starts black.** The tile memory still holds the previous tile, which showed through in menus. A draw that covers the screen skips the clear.
 - **PC packages are built on Ubuntu 22.04, board packages on Debian 12.** That matches the oldest glibc of each (2.35 and 2.36).
 - **The class is still called `cRendererVitaForward`.** Renaming it would make updates from Handyman harder.

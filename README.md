@@ -82,7 +82,6 @@ tools/dev/run.sh tb/run.sh +count=20000
 
 - One light per object. No shadows, normal maps, specular, bloom or water reflections.
 - Bilinear filtering, no blending between mip levels.
-- Full screen effects run on the CPU.
 - The GPU uses physical addresses. The driver checks every command list before it runs.
 
 ## Licence

@@ -8,7 +8,7 @@ Last change: 31 December 2026. "Measured" and "estimated" say where a number com
 | Bitstream (small GPU) | Built, meets 200 MHz |
 | Driver and install package | Installed on the board, the driver test passes |
 | Self test on the board | Passes: all 8 scenes are the same as the model's |
-| Game on the board | Next |
+| Game on the board | Runs. Maps of the first chapter take 27 to 85 ms per frame, with faster software to be measured |
 | Larger GPU (two pixel pipelines, two vertex units) | Done in simulation, not yet through Vivado |
 
 ## Timing and size
@@ -51,7 +51,26 @@ Measured on the KV260 (4 × Cortex-A53, 1333 MHz, PetaLinux 2024.1) with graphic
 | `15_prison_south` | 10.7 ms | 9.9 ms | 17.3 ms |
 | `23_torture_transept` | 11.1 ms | 10.3 ms | 17.0 ms |
 
-Physics (2.6–6.5 ms) and game logic (2.3–4.3 ms) are the largest parts. CPU and GPU work at the same time, so the longer of the two sets the frame time. Not included: screen effects on the CPU, the driver's check of the command lists, and both sharing the memory.
+Physics (2.6–6.5 ms) and game logic (2.3–4.3 ms) are the largest parts. CPU and GPU work at the same time, so the longer of the two sets the frame time. Not included: preparing the draws, the driver's check of the command lists, and both sharing the memory.
+
+## Game on the board
+
+Measured on 31 December 2026 with the small GPU, commit `bc0f078`, a 60 Hz monitor and no sound. Means per frame:
+
+| Map | Frame | GPU busy | Draws | Triangles |
+|---|---|---|---|---|
+| `00_rainy_hall` | 41.9 ms (35.2 without monitor) | 25.8 ms | 262 | 57,100 |
+| `01_old_archives` | 30.7 ms | 21.6 ms | 274 | 57,300 |
+| `02_entrance_hall` | 26.8 ms | 19.3 ms | 195 | 55,400 |
+| `03_archives` | 85.3 ms | 36.6 ms | 651 | 163,600 |
+| `04_wine_cellar_lab` | 60.5 ms | 27.4 ms | 109 | 84,400 |
+
+The frames were much longer than the GPU's part for two reasons:
+
+- Screen effects ran on the CPU, which had to wait for the GPU first. Now the GPU draws them. On a PC the graphics part of the effects scene fell from 7.6 to 0.4 ms (measured without drawing).
+- Every draw compared parameter names and curve tables, about 26 µs per draw on the board (estimated from the numbers above). The same part is now more than three times faster on a PC (measured).
+
+The gain on the board is not measured yet.
 
 ## Self test on the board
 

@@ -53,7 +53,8 @@ public:
 	virtual void clear_counters() = 0;
 	virtual std::string error() const = 0;
 };
-// "model" (exact), "ref" (double precision), "verilator" or "drm". Null when
+// "model" (exact), "ref" (double precision), "dry" (draws nothing),
+// "verilator" or "drm". Null when
 // the backend is not part of this build or no device answers.
 std::unique_ptr<Backend> create_backend(const std::string& name, size_t memory_bytes = 256u << 20);
 
@@ -112,7 +113,11 @@ struct Draw
 };
 
 // 256 linear segments through f(i / 256), f within 0..1.
-typedef std::vector<uint32_t> Table;
+struct Table
+{
+	std::vector<uint32_t> words;
+	uint64_t id = 0; // equal for equal contents, never 0 in a table from make_table
+};
 Table make_table(const std::function<double(double)>& f);
 
 // The state words of a draw without tile and target. words has 128 entries.
@@ -140,8 +145,9 @@ public:
 	// Level 0 of a texture as pixels, decoded once.
 	const Image* image(Texture* texture);
 	// Applies full screen effects to a finished target. The result has the
-	// same size and stays valid until the next call.
-	Texture* apply_effects(const Texture* scene, const EffectParameters& parameters);
+	// same size and stays valid until the next call. curved: the result already
+	// went through parameters.curve, which only the sepia tone does.
+	const Texture* apply_effects(const Texture* scene, const EffectParameters& parameters, bool& curved);
 	Buffer create_buffer(const void* data, size_t bytes);
 	void destroy_buffer(const Buffer& buffer);
 	// Memory for this frame only.
@@ -181,6 +187,8 @@ private:
 	void define_display(bool covered);
 	void end_target();
 	void replay_display();
+	Texture* effect_target(int which, const TextureDesc& size);
+	void draw_effect(const Texture* from, Texture* to, const EffectParameters& parameters, bool on_grid, bool tone);
 	void set_tile(int x, int y, int w, int h);
 	void set_words(int first, const uint32_t* words, int count);
 	std::vector<uint32_t>& list() { return target_ ? commands_ : display_list_; }
@@ -197,9 +205,13 @@ private:
 	std::vector<uint32_t> commands_, display_list_, last_;
 	uint32_t shadow_[128];
 	uint64_t known_[2] = {};       // which shadow words the GPU has
-	std::vector<uint32_t> tables_[4];
+	uint64_t tables_[4][4] = {}; // the ids of what the GPU holds
 	Stream streams_[3];
-	Texture* effect_ = nullptr;
+	std::unique_ptr<EffectGrid> grid_;
+	std::vector<EffectGrid::Vertex> grid_vertices_;
+	Buffer grid_indices_;
+	uint32_t grid_count_ = 0;
+	Texture* effect_[2] = {};
 	int current_stream_ = 0;
 	uint32_t last_fence_ = 0;
 	std::vector<std::pair<uint32_t, Buffer>> garbage_;

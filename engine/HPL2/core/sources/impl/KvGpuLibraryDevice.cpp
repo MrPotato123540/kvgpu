@@ -32,22 +32,17 @@ namespace hpl {
 		class cUniforms
 		{
 		public:
-			explicit cUniforms(const tKvGpuUniformVec* apUniforms) : mpUniforms(apUniforms) {}
-			const float* Find(const char* apName) const
+			explicit cUniforms(const tKvGpuUniformVec* apUniforms) : mvValues()
 			{
-				if(mpUniforms)
-					for(size_t i = 0; i < mpUniforms->size(); ++i)
-						if((*mpUniforms)[i].msName == apName) return (*mpUniforms)[i].mvValue;
-				return NULL;
+				if(apUniforms)
+					for(const cKvGpuUniform& u : *apUniforms) mvValues[u.mPlace] = u.mvValue;
 			}
-			float Get(const char* apName, float afDefault = 0.0f, int alIndex = 0) const
-			{
-				const float* p = Find(apName);
-				return p ? p[alIndex] : afDefault;
-			}
-			bool On(const char* apName) const { return Get(apName) > 0.5f; }
+			const float* Find(eKvGpuUniform aPlace) const { return mvValues[aPlace]; }
+			float Get(eKvGpuUniform aPlace, float afDefault = 0.0f, int alIndex = 0) const
+			{ return mvValues[aPlace] ? mvValues[aPlace][alIndex] : afDefault; }
+			bool On(eKvGpuUniform aPlace) const { return Get(aPlace) > 0.5f; }
 		private:
-			const tKvGpuUniformVec* mpUniforms;
+			const float* mvValues[eKvGpuUniform_Count + 1];
 		};
 
 		// The three falloff curves of the forward programs. The curve number
@@ -117,7 +112,7 @@ namespace hpl {
 		{
 		public:
 			explicit cLibraryDevice(std::unique_ptr<kvgpu::Backend> apBackend, const char* apName)
-				: mpBackend(std::move(apBackend)), msName(apName), mlNextId(1), mlTarget(0), mlNextFogBank(0)
+				: mpBackend(std::move(apBackend)), msName(apName), mlNextId(1), mlTarget(0), mlNextFogBank(0), mfGammaExponent(1), mbGammaFast(false)
 			{
 				for(int i = 0; i < 4; ++i) mvFogBanks[i][0] = mvFogBanks[i][1] = -1;
 			}
@@ -298,19 +293,22 @@ namespace hpl {
 			float mvFogBanks[4][2];	// exponent and opacity of each loaded curve
 			kvgpu::Table mvFogTables[4];
 			int mlNextFogBank;
+			kvgpu::Table mGammaTable;
+			double mfGammaExponent;
+			bool mbGammaFast;
 		};
 
 		void cLibraryDevice::SetFog(kvgpu::Draw& aDraw, const cUniforms& aUniforms, const float* apModelView)
 		{
-			aDraw.fog = aUniforms.On("uFogEnabled");
+			aDraw.fog = aUniforms.On(eKvGpuUniform_FogEnabled);
 			if(!aDraw.fog) return;
-			const float fStart = aUniforms.Get("uFogStartLength", 0, 0);
-			const float fInverseLength = 1.0f / std::max(aUniforms.Get("uFogStartLength", 1, 1), 0.0001f);
+			const float fStart = aUniforms.Get(eKvGpuUniform_FogStartLength, 0, 0);
+			const float fInverseLength = 1.0f / std::max(aUniforms.Get(eKvGpuUniform_FogStartLength, 1, 1), 0.0001f);
 			for(int i = 0; i < 4; ++i) aDraw.fog_row[i] = -apModelView[8 + i] * fInverseLength;
 			aDraw.fog_row[3] -= fStart * fInverseLength;
-			for(int i = 0; i < 3; ++i) aDraw.fog_color[i] = aUniforms.Get("uFogColor", 0, i);
+			for(int i = 0; i < 3; ++i) aDraw.fog_color[i] = aUniforms.Get(eKvGpuUniform_FogColor, 0, i);
 
-			const float fExponent = std::max(aUniforms.Get("uFogFalloff", 1), 0.0001f), fOpacity = aUniforms.Get("uFogColor", 1, 3);
+			const float fExponent = std::max(aUniforms.Get(eKvGpuUniform_FogFalloff, 1), 0.0001f), fOpacity = aUniforms.Get(eKvGpuUniform_FogColor, 1, 3);
 			int lBank = -1;
 			for(int i = 0; i < 4; ++i) if(mvFogBanks[i][0] == fExponent && mvFogBanks[i][1] == fOpacity) lBank = i;
 			if(lBank < 0)
@@ -328,8 +326,14 @@ namespace hpl {
 		void cLibraryDevice::SetGamma(kvgpu::Draw& aDraw, double afExponent, bool abFast)
 		{
 			aDraw.gamma = std::fabs(afExponent - 1) > 0.0001;
-			if(aDraw.gamma) mpContext->set_table(KVGPU_LUT_GAMMA, 0, kvgpu::make_table([afExponent, abFast](double x) {
-				return abFast ? FastGamma(x, afExponent) : std::pow(x, afExponent); }));
+			if(!aDraw.gamma) return;
+			if(mGammaTable.words.empty() || mfGammaExponent != afExponent || mbGammaFast != abFast)
+			{
+				mfGammaExponent = afExponent;
+				mbGammaFast = abFast;
+				mGammaTable = kvgpu::make_table([afExponent, abFast](double x) { return abFast ? FastGamma(x, afExponent) : std::pow(x, afExponent); });
+			}
+			mpContext->set_table(KVGPU_LUT_GAMMA, 0, mGammaTable);
 		}
 
 		void cLibraryDevice::Draw(const cKvGpuDrawCall& aCall)
@@ -365,7 +369,7 @@ namespace hpl {
 				d.sampler[alUnit].nearest = s.mbNearest; d.sampler[alUnit].mipmaps = s.mbMipMaps;
 			};
 			auto SetCoverage = [&]() {
-				d.coverage = uniforms.Get("uCoverage", 1);
+				d.coverage = uniforms.Get(eKvGpuUniform_Coverage, 1);
 				d.dither = d.coverage < 0.999f;
 			};
 
@@ -375,47 +379,47 @@ namespace hpl {
 			case eKvGpuProgram_LitDecal:
 			{
 				d.mode = KVGPU_MODE_LIT;
-				if(uniforms.On("uHasDiffuse")) SetTexture(0, 0);
-				const float fAux = uniforms.Get("uAuxMode");
+				if(uniforms.On(eKvGpuUniform_HasDiffuse)) SetTexture(0, 0);
+				const float fAux = uniforms.Get(eKvGpuUniform_AuxMode);
 				if(fAux > 0.5f) SetTexture(1, 3);
 				d.kill_tex1 = fAux > 0.5f && fAux < 1.5f;
 				d.emission_on = fAux > 1.5f;
-				d.emission = uniforms.Get("uIlluminationAmount");
+				d.emission = uniforms.Get(eKvGpuUniform_IlluminationAmount);
 				d.kill_alpha = aCall.mProgram == eKvGpuProgram_LitDecal;
 				SetCoverage();
-				if(const float* p = uniforms.Find("uUvMatrix")) memcpy(d.uv, p, sizeof(d.uv));
+				if(const float* p = uniforms.Find(eKvGpuUniform_UvMatrix)) memcpy(d.uv, p, sizeof(d.uv));
 				SetFog(d, uniforms, aCall.mvModelView);
-				SetGamma(d, uniforms.Get("uInverseGamma", 1), false);
-				if(uniforms.On("uEmissionOnly"))
+				SetGamma(d, uniforms.Get(eKvGpuUniform_InverseGamma, 1), false);
+				if(uniforms.On(eKvGpuUniform_EmissionOnly))
 				{
 					d.opaque = true;
 					for(int i = 0; i < 3; ++i) d.fog_color[i] = 0;
 					break;
 				}
-				for(int i = 0; i < 3; ++i) d.ambient[i] = uniforms.Get("uBoxAmbient", 0, i);
-				if(!uniforms.On("uActiveLightCount")) break;
+				for(int i = 0; i < 3; ++i) d.ambient[i] = uniforms.Get(eKvGpuUniform_BoxAmbient, 0, i);
+				if(!uniforms.On(eKvGpuUniform_ActiveLightCount)) break;
 				d.light_on = true;
-				const float fInverseRadius = uniforms.Get("uLightPositionRadius0", 1, 3);
+				const float fInverseRadius = uniforms.Get(eKvGpuUniform_LightPositionRadius0, 1, 3);
 				for(int i = 0; i < 3; ++i)
 				{
 					for(int j = 0; j < 4; ++j) d.light[i * 4 + j] = aCall.mvModelView[i * 4 + j] * fInverseRadius;
-					d.light[i * 4 + 3] -= uniforms.Get("uLightPositionRadius0", 0, i) * fInverseRadius;
-					d.light_color[i] = uniforms.Get("uLightColor0", 0, i);
+					d.light[i * 4 + 3] -= uniforms.Get(eKvGpuUniform_LightPositionRadius0, 0, i) * fInverseRadius;
+					d.light_color[i] = uniforms.Get(eKvGpuUniform_LightColor0, 0, i);
 				}
 				cMatrixf modelView, normal;
 				memcpy(modelView.v, aCall.mvModelView, sizeof(aCall.mvModelView));
 				(void)VitaGxmBuildAffineNormalMatrix(modelView, normal);
 				for(int i = 0; i < 3; ++i) for(int j = 0; j < 3; ++j) d.normal[i * 3 + j] = normal.m[i][j];
-				const int lCurves = static_cast<int>(uniforms.Get("uLightFalloffModes") + 0.5f);
+				const int lCurves = static_cast<int>(uniforms.Get(eKvGpuUniform_LightFalloffModes) + 0.5f);
 				d.radial_bank = std::min(2, lCurves % 3);
 				d.spot_bank = std::min(2, lCurves / 3);
 				mpContext->set_table(KVGPU_LUT_RADIAL, d.radial_bank, mvFalloffTables[d.radial_bank]);
-				d.spot_cos = uniforms.Get("uLightDirectionCone0", -1, 3);
+				d.spot_cos = uniforms.Get(eKvGpuUniform_LightDirectionCone0, -1, 3);
 				d.spot = d.spot_cos >= 0;
 				if(!d.spot) break;
 				mpContext->set_table(KVGPU_LUT_SPOT, d.spot_bank, mvFalloffTables[d.spot_bank]);
 				float fLength = 0;
-				for(int i = 0; i < 3; ++i) { d.spot_axis[i] = uniforms.Get("uLightDirectionCone0", 0, i); fLength += d.spot_axis[i] * d.spot_axis[i]; }
+				for(int i = 0; i < 3; ++i) { d.spot_axis[i] = uniforms.Get(eKvGpuUniform_LightDirectionCone0, 0, i); fLength += d.spot_axis[i] * d.spot_axis[i]; }
 				for(int i = 0; i < 3; ++i) d.spot_axis[i] /= std::max(std::sqrt(fLength), 1e-6f);
 				break;
 			}
@@ -423,12 +427,12 @@ namespace hpl {
 			{
 				static const int vMix[6] = { KVGPU_MIX_SCALE, KVGPU_MIX_SCALE, KVGPU_MIX_TO_ONE, KVGPU_MIX_TO_HALF, KVGPU_MIX_ALPHA_ONLY, KVGPU_MIX_SCALE_ALL };
 				d.mode = KVGPU_MODE_BLEND;
-				if(uniforms.On("uHasDiffuse")) SetTexture(0, 0);
-				d.mix = vMix[std::max(0, std::min(5, static_cast<int>(uniforms.Get("uBlendMode") + 0.5f)))];
-				d.opacity = uniforms.Get("uAlpha", 1);
+				if(uniforms.On(eKvGpuUniform_HasDiffuse)) SetTexture(0, 0);
+				d.mix = vMix[std::max(0, std::min(5, static_cast<int>(uniforms.Get(eKvGpuUniform_BlendMode) + 0.5f)))];
+				d.opacity = uniforms.Get(eKvGpuUniform_Alpha, 1);
 				SetCoverage();
 				SetFog(d, uniforms, aCall.mvModelView);
-				SetGamma(d, uniforms.Get("uInverseGamma", 1), false);
+				SetGamma(d, uniforms.Get(eKvGpuUniform_InverseGamma, 1), false);
 				break;
 			}
 			case eKvGpuProgram_SkyBox:
@@ -436,8 +440,8 @@ namespace hpl {
 				SetTexture(0, 0);
 				if(d.texture[0] == NULL || !d.texture[0]->desc.cube) return;
 				d.vertex_color = false;
-				for(int i = 0; i < 4; ++i) d.color[i] = uniforms.Get("uSkyBoxColor", 1, i);
-				SetGamma(d, uniforms.Get("uInverseGamma", 1), false);
+				for(int i = 0; i < 4; ++i) d.color[i] = uniforms.Get(eKvGpuUniform_SkyBoxColor, 1, i);
+				SetGamma(d, uniforms.Get(eKvGpuUniform_InverseGamma, 1), false);
 				break;
 			case eKvGpuProgram_SceneComposite:
 			case eKvGpuProgram_SceneEffectsComposite:
@@ -448,13 +452,13 @@ namespace hpl {
 				SetTexture(0, 0);
 				if(d.texture[0] == NULL) return;
 				kvgpu::EffectParameters effects;
-				effects.time = uniforms.Get("uDistortionTimeBlend", 0, 0);
-				effects.blend = uniforms.Get("uDistortionTimeBlend", 0, 1);
-				effects.wave = uniforms.Get("uDistortionAlpha", 0, 0);
-				effects.zoom = uniforms.Get("uDistortionAlpha", 0, 1);
-				effects.blur_size = uniforms.Get("uRadialBlur", 0, 0);
-				effects.blur_start = uniforms.Get("uRadialBlur", 0, 1);
-				effects.sepia = uniforms.Get("uSepiaAmount");
+				effects.time = uniforms.Get(eKvGpuUniform_DistortionTimeBlend, 0, 0);
+				effects.blend = uniforms.Get(eKvGpuUniform_DistortionTimeBlend, 0, 1);
+				effects.wave = uniforms.Get(eKvGpuUniform_DistortionAlpha, 0, 0);
+				effects.zoom = uniforms.Get(eKvGpuUniform_DistortionAlpha, 0, 1);
+				effects.blur_size = uniforms.Get(eKvGpuUniform_RadialBlur, 0, 0);
+				effects.blur_start = uniforms.Get(eKvGpuUniform_RadialBlur, 0, 1);
+				effects.sepia = uniforms.Get(eKvGpuUniform_SepiaAmount);
 				bool bGammaDone = false;
 				if(aCall.mProgram != eKvGpuProgram_SceneComposite && effects.any())
 				{
@@ -466,16 +470,15 @@ namespace hpl {
 					if(effects.sepia > 0.0001f) effects.sepia_map = mpContext->image(Texture(aCall.mvTextures[4]));
 					if(aCall.mProgram == eKvGpuProgram_SceneEffectsComposite)
 					{
-						const double fExponent = uniforms.Get("uInverseGamma", 1);
+						const double fExponent = uniforms.Get(eKvGpuUniform_InverseGamma, 1);
 						effects.curve = [fExponent](double x) { return FastGamma(x, fExponent); };
-						bGammaDone = true;
 					}
-					d.texture[0] = mpContext->apply_effects(d.texture[0], effects);
+					d.texture[0] = mpContext->apply_effects(d.texture[0], effects, bGammaDone);
 				}
 				d.covers_target = !state.mbBlend && d.viewport.x == 0 && d.viewport.y == 0 && d.viewport.w == mpContext->width() &&
 					d.viewport.h == mpContext->height() && d.scissor.w == d.viewport.w && d.scissor.h == d.viewport.h;
-				if(aCall.mProgram == eKvGpuProgram_ImageTrailAccum) d.color[3] = uniforms.Get("uSourceAlpha", 1);
-				else if(!bGammaDone) SetGamma(d, uniforms.Get("uInverseGamma", 1), true);
+				if(aCall.mProgram == eKvGpuProgram_ImageTrailAccum) d.color[3] = uniforms.Get(eKvGpuUniform_SourceAlpha, 1);
+				else if(!bGammaDone) SetGamma(d, uniforms.Get(eKvGpuUniform_InverseGamma, 1), true);
 				break;
 			}
 			default:

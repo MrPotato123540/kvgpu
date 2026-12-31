@@ -102,9 +102,43 @@ namespace hpl {
 		cKvGpuRect mScissor;	// always valid, already inside the viewport
 	};
 
+	// The shader parameters that the GPU's library reads. A place in an array
+	// each, because comparing the names for every draw takes too long.
+	enum eKvGpuUniform
+	{
+		eKvGpuUniform_ActiveLightCount,
+		eKvGpuUniform_Alpha,
+		eKvGpuUniform_AuxMode,
+		eKvGpuUniform_BlendMode,
+		eKvGpuUniform_BoxAmbient,
+		eKvGpuUniform_Coverage,
+		eKvGpuUniform_DistortionAlpha,
+		eKvGpuUniform_DistortionTimeBlend,
+		eKvGpuUniform_EmissionOnly,
+		eKvGpuUniform_FogColor,
+		eKvGpuUniform_FogEnabled,
+		eKvGpuUniform_FogFalloff,
+		eKvGpuUniform_FogStartLength,
+		eKvGpuUniform_HasDiffuse,
+		eKvGpuUniform_IlluminationAmount,
+		eKvGpuUniform_InverseGamma,
+		eKvGpuUniform_LightColor0,
+		eKvGpuUniform_LightDirectionCone0,
+		eKvGpuUniform_LightFalloffModes,
+		eKvGpuUniform_LightPositionRadius0,
+		eKvGpuUniform_RadialBlur,
+		eKvGpuUniform_SepiaAmount,
+		eKvGpuUniform_SkyBoxColor,
+		eKvGpuUniform_SourceAlpha,
+		eKvGpuUniform_UvMatrix,
+		eKvGpuUniform_Count	// every other one
+	};
+	eKvGpuUniform KvGpuFindUniform(const std::string& asName);
+
 	struct cKvGpuUniform
 	{
 		std::string msName;
+		eKvGpuUniform mPlace;
 		uint32_t mlCount;	// floats: 1..4, or 16 for a row-major matrix
 		float mvValue[16];
 	};

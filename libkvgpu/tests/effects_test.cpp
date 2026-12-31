@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
-// Screen effects: the fast version against the plain one (byte for byte) and
-// the plain one against the engine's program in double precision.
-#include <chrono>
+// Screen effects drawn by the GPU model against the engine's program in double
+// precision.
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <algorithm>
 #include <functional>
 
-#include "../effects.h"
+#include "../kvgpu.h"
+#include "kvgpu_regs.h"
 
 using namespace kvgpu;
 
@@ -45,7 +45,7 @@ Color texture(const Image& m, double u, double v)
 }
 
 // What the shader computes, for one pixel.
-Color shader(const Image& scene, const EffectParameters& p, int px, int py)
+Color shader(const Image& scene, const EffectParameters& p, bool curve, int px, int py)
 {
 	const double tx = 1.0 / kWidth, ty = 1.0 / kHeight, u = (px + 0.5) * tx, v = (py + 0.5) * ty, aspect = tx / ty;
 	auto cu = [&](double s) { return std::max(tx / 2, std::min(1 - tx / 2, s)); };
@@ -71,7 +71,7 @@ Color shader(const Image& scene, const EffectParameters& p, int px, int py)
 		for(int k = 0; k < 3; ++k) r.c[k] = r.c[k] * 0.4545454545 + (a.c[k] + b.c[k]) * 0.2727272727;
 	}
 	if(p.sepia > 0.0001f) for(int k = 0; k < 3; ++k) r.c[k] = r.c[k] * (1 - p.sepia) + texture(*p.sepia_map, r.c[k], 0.5).c[k] * p.sepia;
-	if(p.curve) for(double& c : r.c) c = p.curve(c);
+	if(curve) for(double& c : r.c) c = p.curve(c);
 	return r;
 }
 
@@ -83,13 +83,27 @@ int main()
 		const double brick = std::fmod(x * 16 + (static_cast<int>(y * 18) & 1) * 0.5, 1.0) < 0.08 || std::fmod(y * 18, 1.0) < 0.12 ? 0.25 : 0.8;
 		return brick * (0.5 + 0.5 * std::sin(x * 9 + k)) * (1.2 - y);
 	});
-	const Image amplitude[2] = { picture(128, 128, [](double x, double y, int k) { return 0.5 + 0.5 * std::sin(x * 12 + k * 2) * std::cos(y * 9); }),
+	Image amplitude[2] = { picture(128, 128, [](double x, double y, int k) { return 0.5 + 0.5 * std::sin(x * 12 + k * 2) * std::cos(y * 9); }),
 		picture(64, 64, [](double x, double y, int k) { return 0.5 + 0.5 * std::cos(x * 7 - k) * std::sin(y * 11); }) };
-	const Image zoom = picture(128, 128, [](double x, double y, int k) { return k == 0 ? 1 - x : k == 1 ? 1 - y : 1 - 2 * std::hypot(x - 0.5, y - 0.5); });
+	Image zoom = picture(128, 128, [](double x, double y, int k) { return k == 0 ? 1 - x : k == 1 ? 1 - y : 1 - 2 * std::hypot(x - 0.5, y - 0.5); });
+	amplitude[0].id = 1;
+	amplitude[1].id = 2;
+	zoom.id = 3;
 	const Image sepia = picture(256, 1, [](double x, double, int k) { return std::pow(x, 0.7 + 0.2 * k) * (1 - 0.15 * k); });
-	const struct { const char* name; float wave, zoom, blur, start, sepia; bool gamma; } cases[] = { { "nothing", 0, 0, 0, 0, 0, false }, { "distortion", 1, 0.3f, 0, 0, 0, false },
-		{ "radial blur", 0, 0, 0.1f, 0.2f, 0, false }, { "sepia", 0, 0, 0, 0, 0.8f, false }, { "everything", 0.7f, 0.5f, 0.05f, 0, 0.5f, true } };
+	const struct { const char* name; float wave, zoom, blur, start, sepia; bool gamma; double limit; } cases[] = {
+		{ "distortion", 1, 0.3f, 0, 0, 0, false, 38 }, { "radial blur", 0, 0, 0.1f, 0.2f, 0, false, 40 }, { "sepia", 0, 0, 0, 0, 0.8f, false, 40 },
+		{ "sepia, distorted", 0.7f, 0.5f, 0, 0, 0.6f, true, 40 }, { "blur and distortion", 0.7f, 0.5f, 0.05f, 0, 0, true, 40 },
+		{ "everything", 0.7f, 0.5f, 0.05f, 0, 0.5f, true, 40 } };
+	const std::unique_ptr<Backend> backend = create_backend("model", 64u << 20);
+	Context context(*backend, 640, 360);
+	TextureDesc desc;
+	desc.format = KVGPU_FORMAT_RGBA8;
+	desc.width = kWidth;
+	desc.height = kHeight;
+	const void* const levels[1] = { &scene.rgba[0] };
+	Texture* const texture = context.create_texture(desc, levels, true);
 	int failures = 0;
+	uint32_t before = 0;
 	for(const auto& c : cases)
 	{
 		EffectParameters p;
@@ -105,33 +119,26 @@ int main()
 		p.zoom_map = &zoom;
 		p.sepia_map = &sepia;
 		if(c.gamma) p.curve = [](double v) { return std::pow(v, 1 / 2.2); };
-		std::vector<uint8_t> fast(kWidth * kHeight * 4), plain(fast.size());
-		const auto start = std::chrono::steady_clock::now();
-		const EffectPlan plan(kWidth, kHeight, p);
-		const auto planned = std::chrono::steady_clock::now();
-		plan.run(&scene.rgba[0], kWidth * 4, &fast[0], 0, kHeight);
-		const auto end = std::chrono::steady_clock::now();
-		for(int y = 0; y < kHeight; y += 40) plan.run_plain(&scene.rgba[0], kWidth * 4, &plain[0], y, y + 40);
-		int largest = 0;
+		bool curved = false;
+		std::vector<uint8_t> got(kWidth * kHeight * 4);
+		context.read_texture(context.apply_effects(texture, p, curved), Rect{ 0, 0, kWidth, kHeight }, &got[0], kWidth * 4);
 		double error = 0;
-		for(size_t i = 0; i < fast.size(); ++i) largest = std::max(largest, std::abs(fast[i] - plain[i]));
+		bool opaque = true;
 		for(int y = 0; y < kHeight; ++y)
 			for(int x = 0; x < kWidth; ++x)
 			{
-				const Color r = shader(scene, p, x, y);
-				const uint8_t* got = &plain[((y >> 2) * (kWidth / 4) + (x >> 2)) * 64 + ((y & 3) * 4 + (x & 3)) * 4];
-				for(int k = 0; k < 3; ++k) error += (got[k] - r.c[k] * 255) * (got[k] - r.c[k] * 255);
+				const Color r = shader(scene, p, curved && p.curve, x, y);
+				const uint8_t* g = &got[(y * kWidth + x) * 4];
+				for(int k = 0; k < 3; ++k) error += (g[k] - r.c[k] * 255) * (g[k] - r.c[k] * 255);
+				opaque &= g[3] == 255;
 			}
 		const double psnr = 10 * std::log10(255.0 * 255.0 * kWidth * kHeight * 3 / std::max(error, 1e-9));
-		const bool good = largest <= 1 && psnr >= 40;
-		printf("%-12s fast against plain: largest difference %d; against the shader: %.1f dB; %.2f + %.2f ms%s\n", c.name, largest, psnr,
-			std::chrono::duration<double, std::milli>(planned - start).count(), std::chrono::duration<double, std::milli>(end - planned).count(), good ? "" : "  FAILED");
+		const uint32_t fragments = backend->read_register(KVGPU_REG_PERF_SHADED);
+		const bool good = opaque && psnr >= c.limit && backend->error().empty();
+		printf("%-20s %.1f dB, %.2f pixels drawn per pixel%s\n", c.name, psnr, (fragments - before) / static_cast<double>(kWidth * kHeight), good ? "" : "  FAILED");
+		before = fragments;
 		failures += !good;
 	}
-#if defined(__aarch64__)
-	printf("NEON version\n");
-#else
-	printf("no NEON on this machine: both versions are the plain one\n");
-#endif
+	context.destroy_texture(texture);
 	return failures != 0;
 }

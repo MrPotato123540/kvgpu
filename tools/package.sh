@@ -41,6 +41,12 @@ while [[ ${#queue[@]} -gt 0 ]]; do
     echo "$lib $(basename "$(readlink -f "$found")")" >> "$p/licenses/libraries.txt"
   done < <("${cross}readelf" -d "$file" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p')
 done
+if [[ $kind == game ]]; then
+  # SDL before 2.0.22 can read keyboard and mouse only together with a window system.
+  grep -qa 'dummy video driver with evdev' "$p/lib/libSDL2-2.0.so.0" ||
+    { echo "this SDL has no \"evdev\" driver: no keyboard and mouse on the board" >&2; exit 1; }
+  cp -rL "$root/usr/share/alsa" "$p/alsa"
+fi
 for doc in "$root"/usr/share/doc/lib*/copyright; do
   [[ -e $doc ]] && cp "$doc" "$p/licenses/$(basename "$(dirname "$doc")").txt"
 done

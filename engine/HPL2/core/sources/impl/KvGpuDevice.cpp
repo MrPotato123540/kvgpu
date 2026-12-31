@@ -44,6 +44,20 @@ namespace hpl {
 
 	void cKvGpuFrameStats::Reset() { memset(this, 0, sizeof(*this)); }
 
+	eKvGpuUniform KvGpuFindUniform(const std::string& asName)
+	{
+		static const char* const vNames[eKvGpuUniform_Count] = {
+			"uActiveLightCount", "uAlpha", "uAuxMode", "uBlendMode", "uBoxAmbient",
+			"uCoverage", "uDistortionAlpha", "uDistortionTimeBlend", "uEmissionOnly", "uFogColor",
+			"uFogEnabled", "uFogFalloff", "uFogStartLength", "uHasDiffuse", "uIlluminationAmount",
+			"uInverseGamma", "uLightColor0", "uLightDirectionCone0", "uLightFalloffModes", "uLightPositionRadius0",
+			"uRadialBlur", "uSepiaAmount", "uSkyBoxColor", "uSourceAlpha", "uUvMatrix"
+		};
+		int i = 0;
+		while(i < eKvGpuUniform_Count && asName != vNames[i]) ++i;
+		return static_cast<eKvGpuUniform>(i);
+	}
+
 	const char* KvGpuProgramName(eKvGpuProgram aProgram)
 	{
 		static const char* names[eKvGpuProgram_Count] = {

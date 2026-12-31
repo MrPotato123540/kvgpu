@@ -41,20 +41,31 @@ game=$(cd "$game" && pwd)
 mkdir -p "$out" && out=$(cd "$out" && pwd) || exit 1
 case $out in *" "*) echo "The --out path must not contain spaces: $out" >&2; exit 2 ;; esac
 export KVGPU_DEVICE LC_ALL=C LD_LIBRARY_PATH="$here/lib" SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-evdev}"
-# Without a sound card the game would refuse to start.
+# PetaLinux has no settings for the sound library. The game refuses to start
+# without sound, so without a sound card it plays into nothing.
+[ -f /usr/share/alsa/alsa.conf ] || [ ! -d "$here/alsa" ] || export ALSA_CONFIG_DIR="$here/alsa"
 [ -n "${ALSOFT_DRIVERS:-}" ] || [ -e /dev/snd/controlC0 ] || export ALSOFT_DRIVERS=null
 export HOME="$HOME/.local/share/kvgpu-oyun"
 [ $count -eq 0 ] || export KVGPU_REPORT="$out/oyun.json"
 mkdir -p "$HOME"
 cd "$game" || exit 1
-if [ -n "$bench" ]; then
-  "$here/bin/kvgpu-game" -cwd --bench "$bench" --frames "$frames" --seconds "$seconds" --csv "$out/kareler.csv" > "$out/oyun.txt" 2>&1
-else
-  KVGPU_STATS_CSV="$out/kareler.csv" "$here/bin/kvgpu-game" -cwd > "$out/oyun.txt" 2>&1
+play() {
+  if [ -n "$bench" ]; then
+    "$here/bin/kvgpu-game" -cwd --bench "$bench" --frames "$frames" --seconds "$seconds" --csv "$out/kareler.csv" > "$out/oyun.txt" 2>&1
+  else
+    KVGPU_STATS_CSV="$out/kareler.csv" "$here/bin/kvgpu-game" -cwd > "$out/oyun.txt" 2>&1
+  fi
+  code=$?
+  log=$(find "$HOME" -name hpl.log | head -n 1)
+  [ -n "$log" ] && cp "$log" "$out/oyun.log"
+}
+play
+if [ $code -ne 0 ] && [ -z "${ALSOFT_DRIVERS:-}" ] && grep -q "Check your OpenAL installation" "$out/oyun.log" 2>/dev/null; then
+  echo "The sound card does not work (see ses.txt). Starting without sound."
+  mv "$out/oyun.txt" "$out/ses.txt"
+  export ALSOFT_DRIVERS=null
+  play
 fi
-code=$?
-log=$(find "$HOME" -name hpl.log | head -n 1)
-[ -n "$log" ] && cp "$log" "$out/oyun.log"
 [ $code -eq 0 ] || echo "Exit code $code. Last lines of the output:" >&2
 [ $code -eq 0 ] || tail -n 5 "$out/oyun.txt" >&2
 echo "Report: $out"

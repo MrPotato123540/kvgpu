@@ -476,6 +476,7 @@ namespace hpl {
 		{
 			cKvGpuUniform uniform;
 			uniform.msName = asName;
+			uniform.mPlace = KvGpuFindUniform(asName);
 			uniform.mlCount = 0;
 			memset(uniform.mvValue, 0, sizeof(uniform.mvValue));
 			index = static_cast<int>(mvUniforms.size());

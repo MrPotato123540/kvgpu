@@ -108,6 +108,18 @@ private:
 	uint32_t tail_ = 0, fence_ = 0;
 };
 
+// Accepts everything and draws nothing, to measure the CPU's part alone.
+class DryBackend : public ModelBackend
+{
+public:
+	explicit DryBackend(size_t bytes) : ModelBackend(kv::make_kv_gpu, bytes) {}
+	uint32_t submit(const uint32_t*, size_t) override { return fence_ = fence_ + 1 ? fence_ + 1 : 1; }
+	bool wait(uint32_t) override { return true; }
+
+private:
+	uint32_t fence_ = 0;
+};
+
 } // namespace
 
 #ifdef KVGPU_WITH_DRM
@@ -118,6 +130,7 @@ std::unique_ptr<Backend> create_backend(const std::string& name, size_t memory_b
 {
 	if(name == "model") return std::unique_ptr<Backend>(new ModelBackend(kv::make_kv_gpu, memory_bytes));
 	if(name == "ref") return std::unique_ptr<Backend>(new ModelBackend(kv::make_ref_gpu, memory_bytes));
+	if(name == "dry") return std::unique_ptr<Backend>(new DryBackend(memory_bytes));
 #ifdef KVGPU_WITH_VERILATOR
 	if(name == "verilator") return std::unique_ptr<Backend>(new ModelBackend(kv::make_rtl_gpu, memory_bytes));
 #endif

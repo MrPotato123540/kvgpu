@@ -2,6 +2,7 @@
 #include "kvgpu.h"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstring>
@@ -89,11 +90,14 @@ Table make_table(const std::function<double(double)>& f)
 		const double v = std::max(0.0, std::min(1.0, f(i / 256.0)));
 		value[i] = static_cast<int>(std::floor(v * 65535 + 0.5));
 	}
-	Table t(256);
+	static std::atomic<uint64_t> made;
+	Table t;
+	t.id = ++made;
+	t.words.resize(256);
 	for(int i = 0; i < 256; ++i)
 	{
 		const int step = std::max(-32768, std::min(32767, value[i + 1] - value[i]));
-		t[i] = static_cast<uint32_t>(value[i]) | (static_cast<uint32_t>(step & 0xffff) << 16);
+		t.words[i] = static_cast<uint32_t>(value[i]) | (static_cast<uint32_t>(step & 0xffff) << 16);
 	}
 	return t;
 }
@@ -228,8 +232,9 @@ Context::Context(Backend& backend, int display_width, int display_height) : back
 
 Context::~Context()
 {
-	destroy_texture(effect_);
+	for(Texture* t : effect_) destroy_texture(t);
 	wait_idle();
+	if(grid_indices_.cpu) backend_.release(grid_indices_);
 	screen_.reset();
 	for(Buffer& b : display_) backend_.release(b);
 	for(Stream& s : streams_)
@@ -315,7 +320,7 @@ void Context::read_texture(const Texture* t, const Rect& rect, void* rgba, int p
 void Context::destroy_texture(Texture* t)
 {
 	if(!t) return;
-	if(t == effect_) effect_ = nullptr;
+	for(Texture*& e : effect_) if(t == e) e = nullptr;
 	if(t == target_) set_target(nullptr);
 	flush();
 	garbage_.push_back(std::make_pair(last_fence_, t->memory));
@@ -326,8 +331,10 @@ const Image* Context::image(Texture* t)
 {
 	if(t == nullptr) return nullptr;
 	if(t->image && !t->target) return t->image.get();
+	static std::atomic<uint64_t> made;
 	t->image.reset(new Image);
 	Image& m = *t->image;
+	m.id = ++made;
 	m.width = t->desc.width;
 	m.height = t->desc.height;
 	m.rgba.resize(static_cast<size_t>(m.width) * m.height * 4);
@@ -343,23 +350,140 @@ const Image* Context::image(Texture* t)
 	return &m;
 }
 
-Texture* Context::apply_effects(const Texture* scene, const EffectParameters& parameters)
+Texture* Context::effect_target(int which, const TextureDesc& size)
 {
-	const int w = scene->desc.width, h = scene->desc.height;
-	std::vector<uint8_t> pixels(static_cast<size_t>(w) * h * 4);
-	read_texture(scene, Rect{ 0, 0, w, h }, &pixels[0], w * 4); // also waits for users of the last result
-	if(effect_ && (effect_->desc.width != w || effect_->desc.height != h)) destroy_texture(effect_);
-	if(!effect_)
+	Texture*& t = effect_[which];
+	if(t && (t->desc.width != size.width || t->desc.height != size.height)) destroy_texture(t);
+	if(t) return t;
+	TextureDesc desc;
+	desc.format = KVGPU_FORMAT_RGBA8;
+	desc.width = size.width;
+	desc.height = size.height;
+	return t = create_texture(desc, nullptr);
+}
+
+// One finished picture from another. The whole target is covered, so nothing
+// has to be loaded, and depth is not used.
+void Context::draw_effect(const Texture* from, Texture* to, const EffectParameters& parameters, bool on_grid, bool tone)
+{
+	Texture* const saved = target_;
+	if(target_) end_target();
+	// The list of the display may be under way; it must not rely on this one.
+	known_[0] = known_[1] = 0;
+	memset(tables_, 0, sizeof(tables_));
+	target_ = to;
+	loaded_ = true; // draw() and set_table() write to commands_ and load nothing
+	const int w = to->desc.width, h = to->desc.height;
+	set_tile(0, 0, static_cast<int>(align_up(static_cast<size_t>(w), 8)), static_cast<int>(align_up(static_cast<size_t>(h), 4)));
+	const uint32_t plane[2] = { static_cast<uint32_t>(to->memory.gpu >> 6), static_cast<uint32_t>((w + 3) / 4 * 64) };
+	set_words(KVGPU_ST_COLOR_BASE, plane, 2);
+
+	Draw d;
+	for(int i = 0; i < 4; ++i) d.clip[i * 5] = 1;
+	d.uv[0] = d.uv[5] = 1;
+	d.viewport = d.scissor = Rect{ 0, 0, w, h };
+	d.vertex_color = false;
+	d.opaque = true;
+	d.texture[0] = const_cast<Texture*>(from);
+	d.sampler[0].clamp_u = d.sampler[0].clamp_v = true;
+	d.sampler[0].mipmaps = false;
+	auto geometry = [&](int side) {
+		if(on_grid)
+		{
+			grid_->vertices(side, grid_vertices_);
+			d.vertices = stream(&grid_vertices_[0], grid_vertices_.size() * sizeof(grid_vertices_[0]));
+			d.vertex_count = static_cast<uint32_t>(grid_vertices_.size());
+			d.indices = grid_indices_.gpu;
+			d.index_count = grid_count_;
+			return;
+		}
+		EffectGrid::Vertex corner[3] = {}; // one triangle around the whole picture
+		for(int i = 0; i < 3; ++i)
+		{
+			const float x = i == 1 ? 2.0f : 0.0f, y = i == 2 ? 2.0f : 0.0f;
+			corner[i].position[0] = x * 2 - 1;
+			corner[i].position[1] = 1 - y * 2;
+			corner[i].position[3] = 1;
+			corner[i].texcoord[0] = x;
+			corner[i].texcoord[1] = y;
+		}
+		const uint16_t order[3] = { 0, 1, 2 };
+		d.vertices = stream(corner, sizeof(corner));
+		d.vertex_count = 3;
+		d.indices = stream(order, sizeof(order));
+		d.index_count = 3;
+	};
+	if(tone)
 	{
-		TextureDesc desc;
-		desc.format = KVGPU_FORMAT_RGBA8;
-		desc.width = w;
-		desc.height = h;
-		effect_ = create_texture(desc, nullptr);
-		if(!effect_) return nullptr;
+		// The gamma table is the same for all channels, so each gets its own draw.
+		d.mode = KVGPU_MODE_COPY;
+		d.gamma = true;
+		geometry(0);
+		for(int k = 0; k < 3; ++k)
+		{
+			set_table(KVGPU_LUT_GAMMA, 0, make_table(effect_tone(parameters, k)));
+			d.color_mask = k == 0 ? 9u : 1u << k;
+			draw(d);
+		}
 	}
-	EffectPlan(w, h, parameters).run(&pixels[0], w * 4, effect_->memory.cpu, 0, h);
-	return effect_;
+	else if(parameters.blurs())
+	{
+		d.mode = KVGPU_MODE_BLEND;
+		d.mix = KVGPU_MIX_SCALE;
+		for(int side : { 0, -1, 1 })
+		{
+			geometry(side);
+			d.opacity = (side ? 1117 : 1862) / 4096.0f; // 3/11, 5/11 and 3/11
+			d.blend = side ? KVGPU_BLEND_ADD : KVGPU_BLEND_NONE;
+			d.color_mask = side ? 7 : 15;
+			draw(d);
+		}
+	}
+	else
+	{
+		d.mode = KVGPU_MODE_COPY;
+		geometry(0);
+		draw(d);
+	}
+	commands_.push_back(KVGPU_PKT_STORE | 1u << KVGPU_PKT_STORE_COLOR_SHIFT);
+	commands_.push_back(KVGPU_PKT_INVALIDATE);
+	++statistics_.stores;
+	loaded_ = false;
+	target_ = saved;
+	known_[0] = known_[1] = 0;
+	memset(tables_, 0, sizeof(tables_));
+}
+
+const Texture* Context::apply_effects(const Texture* scene, const EffectParameters& parameters, bool& curved)
+{
+	curved = false;
+	const bool on_grid = parameters.distorts() || parameters.blurs();
+	if(on_grid && (!grid_ || !grid_->fits(scene->desc.width, scene->desc.height)))
+	{
+		if(grid_indices_.cpu) destroy_buffer(grid_indices_);
+		grid_.reset(new EffectGrid);
+		const std::vector<uint16_t> indices = grid_->triangles(scene->desc.width, scene->desc.height);
+		grid_count_ = static_cast<uint32_t>(indices.size());
+		grid_indices_ = create_buffer(&indices[0], indices.size() * 2);
+		if(grid_indices_.cpu == nullptr) { grid_.reset(); return scene; }
+	}
+	if(on_grid) grid_->update(parameters);
+	if(parameters.blurs() || !parameters.tones())
+	{
+		Texture* const to = effect_target(0, scene->desc);
+		if(!to) return scene;
+		draw_effect(scene, to, parameters, true, false);
+		scene = to;
+	}
+	if(parameters.tones())
+	{
+		Texture* const to = effect_target(1, scene->desc);
+		if(!to) return scene;
+		draw_effect(scene, to, parameters, on_grid && !parameters.blurs(), true);
+		scene = to;
+		curved = true;
+	}
+	return scene;
 }
 
 Buffer Context::create_buffer(const void* data, size_t bytes)
@@ -413,16 +537,24 @@ void Context::set_words(int first, const uint32_t* words, int count)
 void Context::emit_state(const uint32_t* words, uint64_t mask_low, uint64_t mask_high)
 {
 	const uint64_t mask[2] = { mask_low, mask_high };
-	auto differs = [&](int i) {
-		return ((mask[i >> 6] >> (i & 63)) & 1) && (!((known_[i >> 6] >> (i & 63)) & 1) || shadow_[i] != words[i]);
-	};
-	for(int i = 0; i < KVGPU_STATE_WORDS;)
+	for(int half = 0; half < 2; ++half)
 	{
-		if(!differs(i)) { ++i; continue; }
-		int end = i + 1;
-		while(end < KVGPU_STATE_WORDS && differs(end)) ++end;
-		set_words(i, words + i, end - i);
-		i = end;
+		uint64_t send = 0;
+		for(uint64_t left = mask[half]; left; left &= left - 1)
+		{
+			const int i = __builtin_ctzll(left);
+			if(shadow_[half * 64 + i] != words[half * 64 + i]) send |= 1ull << i;
+		}
+		send |= mask[half] & ~known_[half];
+		while(send)
+		{
+			const int first = __builtin_ctzll(send);
+			const uint64_t after = ~(send >> first); // the run ends at its lowest one
+			const int count = after ? __builtin_ctzll(after) : 64;
+			set_words(half * 64 + first, words + half * 64 + first, count);
+			if(first + count >= 64) break;
+			send &= ~0ull << (first + count);
+		}
 	}
 }
 
@@ -434,15 +566,12 @@ void Context::set_tile(int x, int y, int w, int h)
 
 void Context::set_table(int table, int bank, const Table& entries)
 {
-	std::vector<uint32_t>& have = tables_[table];
-	have.resize(1024, 0xffffffffu);
-	const size_t first = static_cast<size_t>(bank) * 256;
 	if(target_ == nullptr && display_list_.empty()) begin_target();
-	if(std::equal(entries.begin(), entries.end(), have.begin() + static_cast<ptrdiff_t>(first))) return;
-	std::copy(entries.begin(), entries.end(), have.begin() + static_cast<ptrdiff_t>(first));
+	if(tables_[table][bank] == entries.id) return;
+	tables_[table][bank] = entries.id;
 	std::vector<uint32_t>& out = list();
-	out.push_back(KVGPU_PKT_LUT | static_cast<uint32_t>(table) << KVGPU_PKT_LUT_TABLE_SHIFT | static_cast<uint32_t>(first) << KVGPU_PKT_LUT_START_SHIFT | 256u);
-	out.insert(out.end(), entries.begin(), entries.end());
+	out.push_back(KVGPU_PKT_LUT | static_cast<uint32_t>(table) << KVGPU_PKT_LUT_TABLE_SHIFT | static_cast<uint32_t>(bank * 256) << KVGPU_PKT_LUT_START_SHIFT | 256u);
+	out.insert(out.end(), entries.words.begin(), entries.words.end());
 }
 
 void Context::set_target(Texture* target)
@@ -460,7 +589,7 @@ void Context::begin_target()
 		if(!display_list_.empty()) return;
 		// Replayed once per tile, so it relies on nothing from outside.
 		known_[0] = known_[1] = 0;
-		for(auto& t : tables_) std::fill(t.begin(), t.end(), 0xffffffffu);
+		memset(tables_, 0, sizeof(tables_));
 		display_list_.push_back(KVGPU_PKT_NOP);
 		display_undefined_ = !display_drawn_;
 		return;

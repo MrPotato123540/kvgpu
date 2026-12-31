@@ -33,9 +33,6 @@ models() {
   cmake -S . -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release
   cmake --build "$build"
   ctest --test-dir "$build" --output-on-failure -j "$(nproc)"
-  # The screen effects have NEON code.
-  aarch64-linux-gnu-g++ -static -O2 -std=c++17 -ffp-contract=off libkvgpu/effects.cpp libkvgpu/tests/effects_test.cpp -o "$build/effects_arm64"
-  "$(command -v qemu-aarch64 || command -v qemu-aarch64-static)" "$build/effects_arm64"
 }
 
 rtl() { # the long runs are done before a pull request, see rtl/README.md

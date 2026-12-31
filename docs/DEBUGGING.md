@@ -16,6 +16,8 @@ sudo kvgpu-selftest --all --out report && tar -czf report.tar.gz report
 | The board freezes while loading | The control bus does not answer: no PL clock or reset, wrong AXI width | Last lines on the serial console, `reports/impl` |
 | The fan stops | The bitstream does not drive the fan pin | Switch the board off, then `reports/impl` |
 
+The driver test `dene.sh` makes jobs fail on purpose. Its kernel messages "job ... failed" and "the GPU does not reset" are expected.
+
 ## T0: identity and interrupt
 
 | Symptom | Likely cause | Look at |

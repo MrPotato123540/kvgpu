@@ -305,6 +305,7 @@ private:
 		const double start = seconds();
 		const bool drawn = render_scene(*backend_, index, kWidth, kHeight, got);
 		const double time = seconds() - start;
+		const uint32_t busy = backend_->read_register(KVGPU_REG_PERF_BUSY);
 		if(!drawn) { say("  %s: not finished\n", kScenes[index].name); return false; }
 		size_t wrong = 0;
 		int largest = 0, left = kWidth, top = kHeight, right = -1, bottom = -1;
@@ -321,7 +322,7 @@ private:
 		// Without the unused fourth byte.
 		for(Picture* p : { &got, &wanted }) for(uint32_t& v : *p) v &= 0xffffff;
 		const uint32_t crc = crc32(&got[0], got.size() * 4), crc_model = crc32(&wanted[0], wanted.size() * 4);
-		say("  %-10s CRC %08x, model %08x, %u clocks, %.1f ms with preparation\n", kScenes[index].name, crc, crc_model, backend_->read_register(KVGPU_REG_PERF_CYCLES), time * 1000);
+		say("  %-10s CRC %08x, model %08x, GPU busy for %u clocks, %.1f ms with preparation\n", kScenes[index].name, crc, crc_model, busy, time * 1000);
 		show(got);
 		save(file(kScenes[index].name, "gpu"), got);
 		if(!wrong) return true;

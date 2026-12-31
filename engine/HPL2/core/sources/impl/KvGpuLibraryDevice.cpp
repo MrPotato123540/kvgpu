@@ -230,16 +230,24 @@ namespace hpl {
 			bool TakeCounters(cKvGpuCounters& a) override
 			{
 				WaitIdle();
-				a.mlVertices = mpBackend->read_register(KVGPU_REG_PERF_VERTICES);
-				a.mlTrianglesIn = mpBackend->read_register(KVGPU_REG_PERF_TRI_IN);
-				a.mlTrianglesDrawn = mpBackend->read_register(KVGPU_REG_PERF_TRI_SETUP);
-				a.mlFragments = mpBackend->read_register(KVGPU_REG_PERF_FRAGMENTS);
-				a.mlShaded = mpBackend->read_register(KVGPU_REG_PERF_SHADED);
-				a.mlWritten = mpBackend->read_register(KVGPU_REG_PERF_WRITTEN);
-				a.mlTexels = mpBackend->read_register(KVGPU_REG_PERF_TEXELS);
+				// Differences: GetTimes() needs counters that nobody clears.
+				uint32_t vNow[kvgpu::kCounters] = {};
+				mpBackend->read_counters(vNow);
+				auto Since = [&](uint32_t alRegister) -> uint64_t
+				{
+					const uint32_t i = (alRegister - KVGPU_REG_PERF_CYCLES) / 4;
+					return static_cast<uint32_t>(vNow[i] - mvCounted[i]);
+				};
+				a.mlVertices = Since(KVGPU_REG_PERF_VERTICES);
+				a.mlTrianglesIn = Since(KVGPU_REG_PERF_TRI_IN);
+				a.mlTrianglesDrawn = Since(KVGPU_REG_PERF_TRI_SETUP);
+				a.mlFragments = Since(KVGPU_REG_PERF_FRAGMENTS);
+				a.mlShaded = Since(KVGPU_REG_PERF_SHADED);
+				a.mlWritten = Since(KVGPU_REG_PERF_WRITTEN);
+				a.mlTexels = Since(KVGPU_REG_PERF_TEXELS);
 				a.mlCommandWords = mpContext->statistics().commands - mlCommandsCounted;
 				mlCommandsCounted = mpContext->statistics().commands;
-				mpBackend->clear_counters();
+				std::copy(vNow, vNow + kvgpu::kCounters, mvCounted);
 				return true;
 			}
 			bool GetTimes(cKvGpuTimes& a) override
@@ -285,6 +293,7 @@ namespace hpl {
 			std::map<uint32_t, cMesh> m_mapMeshes;
 			uint32_t mlNextId, mlTarget;
 			uint64_t mlCommandsCounted = 0;
+			uint32_t mvCounted[kvgpu::kCounters] = {};
 			kvgpu::Table mvFalloffTables[3];
 			float mvFogBanks[4][2];	// exponent and opacity of each loaded curve
 			kvgpu::Table mvFogTables[4];

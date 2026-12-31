@@ -147,6 +147,7 @@ namespace hpl {
 				std::fill(mvFrame, mvFrame + eMetric_Count, 0.0);
 			}
 			void WaitIdle() override { mpDevice->WaitIdle(); }
+			bool GetTimes(cKvGpuTimes& a) override { return mpDevice->GetTimes(a); }
 
 		private:
 			struct cTexture { cKvGpuTextureDesc mDesc; uint64_t mlBytes; };

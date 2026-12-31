@@ -6,9 +6,9 @@ Last change: 31 December 2026. "Measured" and "estimated" say where a number com
 |---|---|
 | Models, library, RTL | Done and bit-exact with each other |
 | Bitstream (small GPU) | Built, meets 200 MHz |
-| Driver and install package | Tested on the board's kernel in a virtual machine |
-| Self test on the board | Next |
-| Game on the board | After the self test |
+| Driver and install package | Installed on the board, the driver test passes |
+| Self test on the board | Passes: all 8 scenes are the same as the model's |
+| Game on the board | Next |
 | Larger GPU (two pixel pipelines, two vertex units) | Done in simulation, not yet through Vivado |
 
 ## Timing and size
@@ -53,6 +53,21 @@ Measured on the KV260 (4 × Cortex-A53, 1333 MHz, PetaLinux 2024.1) with graphic
 
 Physics (2.6–6.5 ms) and game logic (2.3–4.3 ms) are the largest parts. CPU and GPU work at the same time, so the longer of the two sets the frame time. Not included: screen effects on the CPU, the driver's check of the command lists, and both sharing the memory.
 
+## Self test on the board
+
+Measured on the KV260 on 31 December 2026: small GPU, PetaLinux 2024.1, no monitor connected.
+
+| Step | Result |
+|---|---|
+| T0 identity and interrupt | 100 command lists, 100 interrupts |
+| T1 memory | No errors in 32 MB. 1590 MB/s read and as much written |
+| T2 clearing | 4 colors, 0 wrong pixels |
+| T3 to T5, all 8 scenes | Every picture has the checksum of the bit-exact model |
+
+The memory test reads and writes in turn, together 3180 MB/s. The GPU's port can move 3200 MB/s in each direction at 200 MHz, so memory bandwidth is not the limit here. The test did not use addresses above 4 GiB.
+
+In this run the "clocks" of a scene also counted about 231 ms in which the CPU compared the pictures, so they do not say how long the GPU needs. The self test now prints only the clocks in which the GPU was busy. Frame times of the game were never affected: they come from a different counter and the CPU's clock.
+
 ## What has been tested
 
 All measured.
@@ -70,6 +85,7 @@ All measured.
 
 ## Not known yet
 
-- Loading the bitstream with `xmutil`, and everything after that, on the real board.
-- Real memory latency and bandwidth.
+- Speed of the game on the board, and the picture on a monitor.
+- Memory latency of the board.
+- Addresses above 4 GiB.
 - Timing of the larger GPU.

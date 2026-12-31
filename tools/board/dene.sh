@@ -13,6 +13,7 @@ tests=/opt/kvgpu/test
 { uname -a; cat /proc/version /proc/cmdline; grep Cma /proc/meminfo; modinfo kvgpu; } > "$report" 2>&1
 before=$(dmesg | wc -l)
 sync
+echo "The test also makes jobs fail on purpose, so the kernel prints a few errors."
 bad=0
 if modprobe kvgpu fake=1 >> "$report" 2>&1; then
   for program in drm_test kvgpu_test; do

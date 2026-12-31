@@ -67,6 +67,20 @@ class BoardScripts(unittest.TestCase):
         self.assertEqual(self.run_script("kaldir.sh").returncode, 0)
         self.assertEqual(self.files(), ["usr/bin/other"])
 
+    def test_update(self):
+        self.assertEqual(self.run_script("guncelle.sh").returncode, 1)
+        self.assertEqual(self.files(), ["usr/bin/other"])
+        self.assertEqual(self.run_script("kur.sh").returncode, 0)
+        before = self.files()
+        (self.package / "kvgpu.bit.bin").unlink()
+        (self.package / "kvgpu-oyun/bin/kvgpu-game").write_text("newer")
+        done = self.run_script("guncelle.sh")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.files(), before)
+        game = self.root / "opt/kvgpu/bin/kvgpu-game"
+        self.assertEqual(game.read_text(), "newer")
+        self.assertTrue(os.access(game, os.X_OK))
+
     def test_check_changes_nothing(self):
         done = self.run_script("kur.sh", options=["--check"])
         self.assertEqual(done.returncode, 0, done.stderr)

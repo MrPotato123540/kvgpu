@@ -17,6 +17,7 @@ There are two ways, and both install the same files:
 | `bin/`, `test/` | Self test and driver test, statically linked |
 | `kvgpu-oyun/` | Engine and its libraries, no game data |
 | `kur.sh`, `dene.sh`, `kaldir.sh` | Install, try without the FPGA, remove |
+| `guncelle.sh` | Replace only the game and the self test |
 
 The bitstream is not included. Unpack the archive on the board and put your own `kvgpu.bit.bin` into the `kvgpu-kart` folder. Then:
 
@@ -26,7 +27,9 @@ sudo sh kur.sh     # checks the kernel, then installs
 sudo sh dene.sh    # tries the driver on a fake GPU in memory
 ```
 
-The last line must be `DRIVER TEST PASSED`; details are in `kvgpu-deneme.txt`. Continue with [loading the GPU](#load-and-test). To remove everything again:
+The last line must be `DRIVER TEST PASSED`; details are in `kvgpu-deneme.txt`. Continue with [loading the GPU](#load-and-test).
+
+With a newer package, `sudo sh guncelle.sh` replaces only the game and the self test. It needs no bitstream, and the driver stays loaded. To remove everything again:
 
 ```sh
 sudo sh /opt/kvgpu/kaldir.sh

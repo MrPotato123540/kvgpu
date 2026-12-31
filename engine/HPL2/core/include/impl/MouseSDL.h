@@ -57,6 +57,10 @@ namespace hpl {
 
 		cVector2l mvMouseAbsPos;
 		cVector2l mvMouseRelPos;
+#if defined(HPL2_KVGPU)
+		cVector2l mvFreePos; // pointer without a window system
+		bool mbFreePointer;
+#endif
 
 		std::vector<bool> mvMButtonArray;
 

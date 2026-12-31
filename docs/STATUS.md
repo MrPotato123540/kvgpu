@@ -8,7 +8,7 @@ Last change: 31 December 2026. "Measured" and "estimated" say where a number com
 | Bitstream (small GPU) | Built, meets 200 MHz |
 | Driver and install package | Installed on the board, the driver test passes |
 | Self test on the board | Passes: all 8 scenes are the same as the model's |
-| Game on the board | Runs. Maps of the first chapter take 27 to 85 ms per frame, with faster software to be measured |
+| Game on the board | Runs. Maps of the first chapter take 27 to 49 ms per frame |
 | Larger GPU (two pixel pipelines, two vertex units) | Done in simulation, not yet through Vivado |
 
 ## Timing and size
@@ -55,22 +55,17 @@ Physics (2.6–6.5 ms) and game logic (2.3–4.3 ms) are the largest parts. CPU 
 
 ## Game on the board
 
-Measured on 31 December 2026 with the small GPU, commit `bc0f078`, a 60 Hz monitor and no sound. Means per frame:
+Measured on 31 December 2026 with the small GPU, a 60 Hz monitor and no sound, 600 frames per map. Means per frame:
 
-| Map | Frame | GPU busy | Draws | Triangles |
-|---|---|---|---|---|
-| `00_rainy_hall` | 41.9 ms (35.2 without monitor) | 25.8 ms | 262 | 57,100 |
-| `01_old_archives` | 30.7 ms | 21.6 ms | 274 | 57,300 |
-| `02_entrance_hall` | 26.8 ms | 19.3 ms | 195 | 55,400 |
-| `03_archives` | 85.3 ms | 36.6 ms | 651 | 163,600 |
-| `04_wine_cellar_lab` | 60.5 ms | 27.4 ms | 109 | 84,400 |
+| Map | Frame, `bc0f078` | Frame, `4f24d14` | 95 % are below | GPU busy | Draws | Triangles |
+|---|---|---|---|---|---|---|
+| `00_rainy_hall` | 41.9 ms | not measured | | 25.8 ms | 262 | 57,100 |
+| `01_old_archives` | 30.7 ms | 30.4 ms | 50.0 ms | 21.6 ms | 274 | 57,300 |
+| `02_entrance_hall` | 26.8 ms | 26.8 ms | 33.4 ms | 19.3 ms | 195 | 55,400 |
+| `03_archives` | 85.3 ms | 49.0 ms | 83.9 ms | 36.6 ms | 651 | 163,600 |
+| `04_wine_cellar_lab` | 60.5 ms | 38.4 ms | 50.0 ms | 27.4 ms | 109 | 84,400 |
 
-The frames were much longer than the GPU's part for two reasons:
-
-- Screen effects ran on the CPU, which had to wait for the GPU first. Now the GPU draws them. On a PC the graphics part of the effects scene fell from 7.6 to 0.4 ms (measured without drawing).
-- Every draw compared parameter names and curve tables, about 26 µs per draw on the board (estimated from the numbers above). The same part is now more than three times faster on a PC (measured).
-
-The gain on the board is not measured yet.
+GPU busy, draws and triangles are from `bc0f078`. The newer version draws the screen effects on the GPU, which used to wait for the CPU, and prepares draws faster. The two light maps gained nothing: with a monitor a frame takes a whole number of 16.7 ms steps, and the GPU alone needs more than one.
 
 ## Self test on the board
 

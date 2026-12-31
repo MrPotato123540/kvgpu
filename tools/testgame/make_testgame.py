@@ -580,7 +580,7 @@ def make_config(root):
         'ClimbLedgeCheckDistFromTop="0.4" ClimbLedgeCheckDistTopToEnd="0.3"/>\n')
     (c / "demo.cfg").write_text(f'<DemoEnd {font("MessageFont")} {font("ButtonFont")}/>\n')
     (c / "menu.cfg").write_text(
-        f'<Main {font("TopMenuFont")}/>\n' + "".join(f'<{s} {font("DefaultFont")}/>\n' for s in (
+        f'<Main {font("TopMenuFont")} TopMenuFontRelativeSize="0.03 0.05"/>\n' + "".join(f'<{s} {font("DefaultFont")}/>\n' for s in (
             "Hints", "LoadScreen", "CompletionCounter")) +
         f'<Inventory {font("DefaultFont")} {font("HeaderFont")}/>\n<Journal {font("DefaultFont")} {font("MenuFont")}/>\n'
         f'<Credits {font("NormalFont")} {font("HeaderFont")}/>\n')

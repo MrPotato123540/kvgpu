@@ -28,6 +28,8 @@
 #include "system/LowLevelSystem.h"
 #include "system/Platform.h"
 
+#include <algorithm>
+
 namespace hpl {
 
 	//////////////////////////////////////////////////////////////////////////
@@ -50,6 +52,10 @@ namespace hpl {
 		mbWheelDownMoved = false;
 
 		mbFirstTime = true;
+#if defined(HPL2_KVGPU)
+		mvFreePos = cVector2l(0,0);
+		mbFreePointer = false;
+#endif
 	}
 
 	//-----------------------------------------------------------------------
@@ -108,6 +114,19 @@ namespace hpl {
 				mvMouseAbsPos = cVector2l(pEvent->motion.x,pEvent->motion.y);
 #else
 				mvMouseAbsPos = cVector2l(pEvent->motion.x,pEvent->motion.y);
+#if defined(HPL2_KVGPU)
+				// Without a window system no window has the mouse, and SDL lets the
+				// pointer leave the screen for good. Follow the movement here instead.
+				if(SDL_GetMouseFocus() == NULL)
+				{
+					const cVector2l& vScreen = pLowLevelGfx->GetScreenSizeInt();
+					if(mbFreePointer == false) mvFreePos = vScreen / 2;
+					mbFreePointer = true;
+					mvFreePos.x = std::max(0, std::min(mvFreePos.x + pEvent->motion.xrel, vScreen.x - 1));
+					mvFreePos.y = std::max(0, std::min(mvFreePos.y + pEvent->motion.yrel, vScreen.y - 1));
+					mvMouseAbsPos = mvFreePos;
+				}
+#endif
 #endif
 				
 				Uint8 buttonState = pEvent->motion.state;

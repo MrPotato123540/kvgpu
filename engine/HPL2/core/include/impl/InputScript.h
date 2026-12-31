@@ -15,9 +15,9 @@
 
 namespace hpl {
 	/**
-	 * Replays key presses for tests on machines without a keyboard. The file in
-	 * KVGPU_INPUT_SCRIPT holds lines of "UPDATE KEY", for example "120 Down";
-	 * key names are SDL's. Events go through SDL's queue like real ones. Call
+	 * Replays input for tests on machines without a keyboard and mouse. The file
+	 * in KVGPU_INPUT_SCRIPT holds lines of "UPDATE KEY", for example "120 Down",
+	 * "UPDATE Move X Y" (pixels) and "UPDATE Click"; key names are SDL's. Events go through SDL's queue like real ones. Call
 	 * once per input update, before the queue is read.
 	 */
 	void InputScriptUpdate();

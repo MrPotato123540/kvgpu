@@ -82,10 +82,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with: { name: pictures, path: pictures, if-no-files-found: ignore, retention-days: 3 }
       - if: matrix.name == 'x64 tests'
-        name: Menu by keyboard, scripted
+        name: Menu by keyboard and mouse, scripted
         run: $RUN sh -c 'tools/testgame/check_menu.sh /build/Amnesia.bin.* /build/testgame script'
       - if: matrix.name == 'x64 tests'
-        name: Menu by keyboard, kernel input device
+        name: Menu by keyboard and mouse, kernel input devices
         run: |
           sudo modprobe uinput || { sudo apt-get update && sudo apt-get install -y "linux-modules-extra-$(uname -r)" && sudo modprobe uinput; }
           ${RUN/--rm/--rm --privileged -v /dev:/dev -v /run/udev:/run/udev:ro} \

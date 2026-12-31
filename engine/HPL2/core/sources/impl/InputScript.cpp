@@ -15,6 +15,7 @@
 #include "impl/SDLCompat.h"
 #include "system/LowLevelSystem.h"
 
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
@@ -24,7 +25,8 @@
 namespace hpl {
 
 	namespace {
-		struct cStep { long mlUpdate; SDL_Scancode mKey; };
+		enum eStep { eStep_Key, eStep_Move, eStep_Click };
+		struct cStep { long mlUpdate; eStep mType; SDL_Scancode mKey; int mlX, mlY; };
 
 		std::vector<cStep> LoadScript()
 		{
@@ -37,8 +39,11 @@ namespace hpl {
 			std::string sKey;
 			while(file >> lUpdate && std::getline(file >> std::ws, sKey))
 			{
-				cStep step = { lUpdate, SDL_GetScancodeFromName(sKey.c_str()) };
-				if(step.mKey == SDL_SCANCODE_UNKNOWN)
+				cStep step = { lUpdate, eStep_Key, SDL_SCANCODE_UNKNOWN, 0, 0 };
+				if(sscanf(sKey.c_str(), "Move %d %d", &step.mlX, &step.mlY) == 2) step.mType = eStep_Move;
+				else if(sKey == "Click") step.mType = eStep_Click;
+				else step.mKey = SDL_GetScancodeFromName(sKey.c_str());
+				if(step.mType == eStep_Key && step.mKey == SDL_SCANCODE_UNKNOWN)
 					Error("Input script: unknown key '%s'.\n", sKey.c_str());
 				else
 					vSteps.push_back(step);
@@ -54,6 +59,27 @@ namespace hpl {
 			event.key.state = abDown ? SDL_PRESSED : SDL_RELEASED;
 			event.key.keysym.scancode = aKey;
 			event.key.keysym.sym = SDL_GetKeyFromScancode(aKey);
+			SDL_PushEvent(&event);
+		}
+
+		void PushStep(const cStep& aStep, bool abDown)
+		{
+			if(aStep.mType == eStep_Key) return PushKey(aStep.mKey, abDown);
+			SDL_Event event;
+			memset(&event, 0, sizeof(event));
+			if(aStep.mType == eStep_Click)
+			{
+				event.type = abDown ? SDL_MOUSEBUTTONDOWN : SDL_MOUSEBUTTONUP;
+				event.button.state = abDown ? SDL_PRESSED : SDL_RELEASED;
+				event.button.button = SDL_BUTTON_LEFT;
+			}
+			else if(abDown)
+			{
+				event.type = SDL_MOUSEMOTION;
+				event.motion.xrel = aStep.mlX;
+				event.motion.yrel = aStep.mlY;
+			}
+			else return;
 			SDL_PushEvent(&event);
 		}
 	}
@@ -73,10 +99,12 @@ namespace hpl {
 		{
 			if(vSteps[i].mlUpdate == lUpdate)
 			{
-				Log("Input script: %s at update %ld\n", SDL_GetScancodeName(vSteps[i].mKey), lUpdate);
-				PushKey(vSteps[i].mKey, true);
+				const cStep& step = vSteps[i];
+				Log("Input script: %s at update %ld\n", step.mType == eStep_Key ? SDL_GetScancodeName(step.mKey) :
+					step.mType == eStep_Move ? "Move" : "Click", lUpdate);
+				PushStep(step, true);
 			}
-			else if(vSteps[i].mlUpdate + kHoldUpdates == lUpdate) PushKey(vSteps[i].mKey, false);
+			else if(vSteps[i].mlUpdate + kHoldUpdates == lUpdate) PushStep(vSteps[i], false);
 		}
 		++lUpdate;
 	}

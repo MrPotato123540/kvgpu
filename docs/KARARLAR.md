@@ -1,6 +1,6 @@
 # Kararlar
 
-Görev belgesiyle kod çeliştiğinde ya da belge bir şeyi açık bıraktığında verilen kararlar. En yenisi üstte.
+Alınan kararlar ve gerekçeleri. En yenisi üstte. "Belge", işin başında yazılan görev listesidir; repoda durmaz.
 
 ## 2026-12-31
 

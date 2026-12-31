@@ -18,7 +18,7 @@ for program in init kvgpu_test; do
 done
 declare -A jobs
 for program in drm_test screen_test; do
-  "${cross}g++" -static -O2 -std=c++17 -ffp-contract=off -DKVGPU_WITH_DRM -isystem "$work/usr/include" -I"$here/../../libkvgpu" \
+  "${cross}g++" -static -O2 -std=c++17 -pthread -ffp-contract=off -DKVGPU_WITH_DRM -isystem "$work/usr/include" -I"$here/../../libkvgpu" \
     -I"$here/../../spec/gen" "$here"/../../libkvgpu/{kvgpu,effects,backend_model,backend_drm,screen,tests/scenes}.cpp \
     "$here"/../../model/{gpu,kvmodel,refgpu}.cpp "$here/../../libkvgpu/tests/$program.cpp" -o "$work/root/$program" &
   jobs[$!]=$program

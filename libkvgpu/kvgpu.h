@@ -181,7 +181,8 @@ public:
 private:
 	struct Stream { Buffer memory; size_t used = 0; uint32_t fence = 0; std::vector<Buffer> retired; };
 	bool wait_gpu(uint32_t fence);
-	bool wait_screen();
+	bool wait_screen(int picture);
+	int drawn() const { return (shown_ + 1) % kPictures; } // where the next picture goes
 	void emit_state(const uint32_t* words, uint64_t mask_low, uint64_t mask_high);
 	void begin_target();
 	void define_display(bool covered);
@@ -196,7 +197,10 @@ private:
 	Backend& backend_;
 	std::unique_ptr<Screen> screen_;
 	int width_, height_, stride_;
-	Buffer display_[2];
+	// One on the monitor, one that waits for it or replaces it next, and one for
+	// the GPU to draw. With only two the GPU would have to wait for the monitor.
+	static const int kPictures = 3;
+	Buffer display_[kPictures];
 	int shown_ = 0;
 	Texture* target_ = nullptr;
 	bool loaded_ = false;          // the tile holds the current target

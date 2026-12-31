@@ -22,6 +22,8 @@ target_compile_options(kvgpu PRIVATE -ffp-contract=off)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   target_sources(kvgpu PRIVATE libkvgpu/backend_drm.cpp libkvgpu/screen.cpp)
   target_compile_definitions(kvgpu PRIVATE KVGPU_WITH_DRM)
+  find_package(Threads REQUIRED)
+  target_link_libraries(kvgpu PUBLIC Threads::Threads)
 endif()
 
 # The RTL in simulation as one more backend, "verilator".

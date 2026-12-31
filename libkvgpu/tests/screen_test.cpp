@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 // Pictures from the GPU's memory on a virtual monitor (vkms), without a copy.
 // The monitor's checksums must be those of the pictures that were written.
+#include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <fcntl.h>
 #include <memory>
 #include <string>
+#include <thread>
 #include <unistd.h>
 #include <vector>
 
@@ -93,12 +96,12 @@ int main()
 	std::string second;
 	check(!Screen::open(kWidth, kHeight, second, kXrgb) && second.find("another program") != std::string::npos, "a second user of the monitor");
 
-	Buffer pictures[2];
+	Buffer pictures[3];
 	for(Buffer& p : pictures)
 		if(!backend->allocate(static_cast<size_t>(kStride) * kHeight, p, true)) return 1;
-	const int bad[2] = { -1, -1 }, files[2] = { backend->share(pictures[0]), backend->share(pictures[1]) };
-	check(!screen->attach(bad, kStride), "no memory");
-	check(screen->attach(files, kStride), "the GPU's memory as frame buffers");
+	const auto share = [&] { std::vector<int> files; for(const Buffer& p : pictures) files.push_back(backend->share(p)); return files; };
+	check(!screen->attach({ -1, -1 }, kStride), "no memory");
+	check(screen->attach(share(), kStride), "the GPU's memory as frame buffers");
 
 	// Every change waits for the monitor and shows the memory itself.
 	paint(pictures[0].cpu, 0);
@@ -133,10 +136,25 @@ int main()
 	const double ms = (screen->microseconds() - start_time) / 1000.0;
 	printf("  screen: 60 changes in %u vertical blanks, %.1f ms\n", blanks, ms);
 	check(shown && blanks >= 60, "never faster than the monitor");
+
+	// Drawing takes 1.3 vertical blanks. With three pictures the next one starts
+	// at once; with two each would last two blanks, 120 for the 60.
+	const uint32_t first = screen->sequence();
+	auto time = std::chrono::steady_clock::now();
+	for(int i = 1; i <= 60; ++i)
+	{
+		shown = shown && screen->wait_free(i % 3);
+		time = std::max(time, std::chrono::steady_clock::now() - std::chrono::milliseconds(5)) + std::chrono::microseconds(21700);
+		std::this_thread::sleep_until(time);
+		shown = shown && screen->show(i % 3);
+	}
+	shown = shown && screen->wait();
+	printf("  screen: 60 pictures of 21.7 ms in %u vertical blanks\n", screen->sequence() - first);
+	check(shown && screen->sequence() - first < 100, "drawing does not wait for the monitor");
 	screen.reset();
 	for(Buffer& p : pictures) backend->release(p);
 
-	// The way of the engine: the library's own two pictures.
+	// The way of the engine: the library's own pictures.
 	screen = Screen::open(kWidth, kHeight, error, kXrgb);
 	check(screen != nullptr, "the monitor is free again");
 	if(screen)

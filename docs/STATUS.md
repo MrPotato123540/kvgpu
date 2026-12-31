@@ -8,7 +8,7 @@ Last change: 31 December 2026. "Measured" and "estimated" say where a number com
 | Bitstream (small GPU) | Built, meets 200 MHz |
 | Driver and install package | Installed on the board, the driver test passes |
 | Self test on the board | Passes: all 8 scenes are the same as the model's |
-| Game on the board | Runs. Maps of the first chapter take 27 to 49 ms per frame |
+| Game on the board | Runs with keyboard, mouse, sound and monitor. Maps of the first chapter take 27 to 49 ms per frame |
 | Larger GPU (two pixel pipelines, two vertex units) | Done in simulation, not yet through Vivado |
 
 ## Timing and size
@@ -65,7 +65,9 @@ Measured on 31 December 2026 with the small GPU, a 60 Hz monitor and no sound, 6
 | `03_archives` | 85.3 ms | 49.0 ms | 83.9 ms | 36.6 ms | 651 | 163,600 |
 | `04_wine_cellar_lab` | 60.5 ms | 38.4 ms | 50.0 ms | 27.4 ms | 109 | 84,400 |
 
-GPU busy, draws and triangles are from `bc0f078`. The newer version draws the screen effects on the GPU, which used to wait for the CPU, and prepares draws faster. The two light maps gained nothing: with a monitor a frame takes a whole number of 16.7 ms steps, and the GPU alone needs more than one.
+GPU busy, draws and triangles are from `bc0f078`. The newer version draws the screen effects on the GPU, which used to wait for the CPU, and prepares draws faster. The two light maps gained nothing, because the GPU had to wait for the monitor: with two pictures in memory it could not start before the last one was shown, so every frame took a whole number of 16.7 ms steps.
+
+There are three pictures now, and the GPU goes on drawing. On a virtual 60 Hz monitor, 60 pictures of 21.7 ms each took 79 refreshes instead of 120 (measured with a timer in place of the GPU). The gain on the board is not measured yet.
 
 ## Self test on the board
 
@@ -91,7 +93,7 @@ All measured.
 - **Tiles:** drawing in four tiles or one gives the same picture, pixel for pixel.
 - **Driver:** 583,152 of 3 million random command lists passed its check, and none of them reached outside its buffers. Loading, errors, timeouts, sharing and removal pass on AMD's 6.6.10 kernel in QEMU.
 - **Install package:** installing, testing and removing pass on the same kernel. The overlay applies to the board's device tree.
-- **Display:** page flips on a virtual monitor show the GPU's memory without a copy.
+- **Display:** page flips on a virtual monitor show the GPU's memory without a copy, and drawing does not wait for them.
 - **Self test:** all steps pass on the simulated RTL.
 - **Game on a PC:** a tour of four maps and a played session ran on the GPU model without an unsupported draw.
 - **Yocto:** all packages of the layer install together into a small image.
@@ -99,7 +101,7 @@ All measured.
 
 ## Not known yet
 
-- Speed of the game on the board, and the picture on a monitor.
+- Every map of the game on the board, and a run of 30 minutes.
 - Memory latency of the board.
 - Addresses above 4 GiB.
 - Timing of the larger GPU.

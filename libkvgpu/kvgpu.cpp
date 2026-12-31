@@ -635,7 +635,7 @@ void Context::replay_display()
 	Texture* const saved = target_;
 	Texture anything;
 	target_ = &anything; // set_words writes to commands_
-	const uint32_t base = static_cast<uint32_t>(display_[1 - shown_].gpu >> 6);
+	const uint32_t base = static_cast<uint32_t>(display_[drawn()].gpu >> 6);
 	for(int y = 0; y < height_; y += kTileHeight)
 		for(int x = 0; x < width_; x += kTileWidth)
 		{
@@ -697,10 +697,10 @@ bool Context::wait_gpu(uint32_t fence)
 	return backend_.wait(fence);
 }
 
-bool Context::wait_screen()
+bool Context::wait_screen(int picture)
 {
 	const Stopwatch watch(statistics_.screen_wait_us);
-	return screen_->wait();
+	return screen_->wait_free(picture);
 }
 
 bool Context::flush()
@@ -709,9 +709,7 @@ bool Context::flush()
 	if(commands_.empty()) return true;
 	commands_.insert(commands_.begin(), KVGPU_PKT_INVALIDATE); // the CPU may have written textures
 	statistics_.commands += commands_.size();
-	// Two pictures: until the last change has happened, the one that these
-	// commands draw is still on the monitor.
-	if(screen_) wait_screen();
+	if(screen_) wait_screen(drawn());
 	const uint32_t fence = backend_.submit(&commands_[0], commands_.size());
 	last_.swap(commands_);
 	commands_.clear();
@@ -731,7 +729,8 @@ const uint8_t* Context::displayed_pixels()
 bool Context::set_screen(std::unique_ptr<Screen> screen)
 {
 	screen_.reset();
-	const int files[2] = { backend_.share(display_[0]), backend_.share(display_[1]) };
+	std::vector<int> files;
+	for(const Buffer& b : display_) files.push_back(backend_.share(b));
 	const bool ok = screen->attach(files, stride_);
 	if(ok) screen_ = std::move(screen);
 	return ok;
@@ -740,7 +739,7 @@ bool Context::set_screen(std::unique_ptr<Screen> screen)
 bool Context::present()
 {
 	bool ok = flush();
-	shown_ = 1 - shown_;
+	shown_ = drawn();
 	if(screen_ && !screen_->show(shown_)) ok = false;
 	display_drawn_ = false;
 	// Keep the CPU at most two frames ahead.

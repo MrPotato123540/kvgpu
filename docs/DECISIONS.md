@@ -41,6 +41,7 @@ Why things are the way they are, newest first.
 - **No 2×2 pixel groups.** They would only serve to choose the mip level. We compute it from the triangle's plane equations, so no helper pixels are wasted at the edges.
 - **Screen effects are ordinary draws at 640×360.** A grid with one node every 8 pixels carries the distortion in its texture coordinates, three added draws make the blur, and one draw per color channel with its own gamma table makes the sepia tone. Before 31 December the CPU did this, but it had to wait for the GPU first and then needed about 20 ms. The limit for the effects scene is 35 dB instead of 45 dB, because image trails write 8-bit pictures over themselves and rounding adds up.
 - **The engine keeps the mouse pointer on the screen itself (31 December).** Without a window system SDL does not know the edges, and a fast movement carried the pointer away for good.
+- **Three pictures for the monitor, and a thread that changes them (31 December).** The kernel takes one change at a time. The third picture costs 3.7 MB and lets the GPU draw on while a finished picture waits for the monitor.
 - **Every new frame starts black.** The tile memory still holds the previous tile, which showed through in menus. A draw that covers the screen skips the clear.
 - **PC packages are built on Ubuntu 22.04, board packages on Debian 12.** That matches the oldest glibc of each (2.35 and 2.36).
 - **The class is still called `cRendererVitaForward`.** Renaming it would make updates from Handyman harder.

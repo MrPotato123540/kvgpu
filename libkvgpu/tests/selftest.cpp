@@ -171,8 +171,7 @@ private:
 		if(!screen_) { say("No monitor: %s. The steps run without one.\n", error.c_str()); return; }
 		for(Buffer& b : shown_)
 			if(!backend_->allocate(kWidth * kHeight * 4, b, true)) { say("No memory for the monitor.\n"); screen_.reset(); return; }
-		const int files[2] = { backend_->share(shown_[0]), backend_->share(shown_[1]) };
-		if(!screen_->attach(files, kWidth * 4)) { say("Monitor: %s\n", screen_->error().c_str()); screen_.reset(); return; }
+		if(!screen_->attach({ backend_->share(shown_[0]), backend_->share(shown_[1]) }, kWidth * 4)) { say("Monitor: %s\n", screen_->error().c_str()); screen_.reset(); return; }
 		say("Monitor on %s, %d.%02d Hz\n", screen_->name().c_str(), screen_->refresh_mhz() / 1000, screen_->refresh_mhz() % 1000 / 10);
 #endif
 	}

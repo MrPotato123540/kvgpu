@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // kv_cull and kv_setup against the model's setup_triangle().
 #include <algorithm>
 #include <deque>

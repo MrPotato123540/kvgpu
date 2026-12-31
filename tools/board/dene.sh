@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
 # Try the driver on this kernel without the FPGA: it makes a device in memory,
 # and two programs use it. usage: sudo sh dene.sh [REPORT]
 #

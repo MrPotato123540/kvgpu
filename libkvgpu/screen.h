@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // The monitor through KMS, the display half of the Linux graphics subsystem.
 // The display controller reads the picture straight from the GPU's memory.
 #ifndef KVGPU_SCREEN_H

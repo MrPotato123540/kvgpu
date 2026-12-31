@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // The mathematical reference: the equations of docs/SPEC.md in double, without
 // the number formats of the hardware. Positions are still snapped to 1/256
 // pixel and results still rounded to 8 bits, as in every GPU.

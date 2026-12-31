@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 SUMMARY = "The engine for the kvgpu GPU, without any game data"
 DESCRIPTION = "Installs the package that tools/package.sh makes in the development container. The engine takes its libraries from there, so building it here would need a dozen more recipes."
 # Its libraries keep their own licences, see licenses/ in the package.

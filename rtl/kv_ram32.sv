@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Small memory of 32-bit words, read in one clock.
 module kv_ram32 #(
   parameter int LOG2 = 7

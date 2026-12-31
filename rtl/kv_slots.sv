@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Per triangle values: written when a triangle enters the pixel pipeline, read
 // by one stage. The caller registers `q`.
 module kv_slots

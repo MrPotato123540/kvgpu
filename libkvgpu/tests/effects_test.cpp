@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Screen effects: the fast version against the plain one (byte for byte) and
 // the plain one against the engine's program in double precision.
 #include <chrono>

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Renders the scenes with the exact model and the double precision reference
 // and compares them. usage: model_test [PICTURE_DIRECTORY]
 #include <cmath>

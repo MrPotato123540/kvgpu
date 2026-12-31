@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # Run a command inside the development root, with the repository at /work.
 #
 # usage: run.sh COMMAND [ARGUMENTS...]      (no arguments: interactive shell)

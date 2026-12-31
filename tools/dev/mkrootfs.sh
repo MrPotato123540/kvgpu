@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # Build a root filesystem tree from Debian/Ubuntu packages without root.
 #
 # Uses the host's apt only as a dependency solver and downloader, with a

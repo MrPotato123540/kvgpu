@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Count the work one fragment costs in each scene program (task F2.1).
 
 usage: count_ops.py [--write docs/shader_olcum.md]

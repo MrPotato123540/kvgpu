@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # Builds and runs the RTL test benches with Verilator.
 #
 # usage: tb/run.sh [lint|BENCH ...] [+count=N]     without names: all of them

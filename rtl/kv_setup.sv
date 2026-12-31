@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Triangle setup: edge functions, depth plane, attribute scaling and slopes
 // for the mip level. A triangle every 16 clocks. docs/SPEC.md, sections 5
 // and 6. Clocks count from the start of a triangle in kv_prog_setup.

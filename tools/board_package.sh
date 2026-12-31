@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # Pack the driver, the self test and the engine for a KV260 that already runs
 # PetaLinux 2024.1: the scripts of tools/board copy them into that system.
 #
@@ -16,6 +17,8 @@ tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 p=$tmp/kvgpu-kart
 mkdir -p "$p"/{kernel,bin,test,firmware} "$tmp/module"
 cp "$repo"/tools/board/*.sh "$p/"
+cp "$repo/LICENSE" "$p/LICENSE-Apache-2.0.txt"
+cp "$repo/kernel/LICENSE" "$p/kernel/LICENSE-GPL-2.0.txt"
 
 make -s -C "$repo/kernel/overlay"
 cp "$repo/kernel/overlay/"{kvgpu.dtbo,shell.json} "$p/firmware/"

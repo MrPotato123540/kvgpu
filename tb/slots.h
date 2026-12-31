@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Collects what the geometry sends for a slot and compares it with a triangle
 // of the model.
 #ifndef KVGPU_TB_SLOTS_H

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Desktop GLSL versions of the engine's forward shaders.
 
 The engine keeps them as Cg text for the Vita compiler. They are translated at

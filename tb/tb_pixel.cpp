@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // The whole pixel pipeline on the test scenes: the model does the geometry,
 // the triangles go into the RTL, and after every draw the tile memory must
 // equal the model's in every bit.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // q = 1 / sqrt(a) for a >= 0, 6 clocks, 17 significant bits. 0 for a = 0.
 module kv_fp_rsqrt
   import kv_fp_pkg::*;

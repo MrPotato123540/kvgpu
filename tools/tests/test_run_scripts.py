@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Runs the scripts of the packages with a made-up game and a program that only
 writes down how it was called."""
 import os

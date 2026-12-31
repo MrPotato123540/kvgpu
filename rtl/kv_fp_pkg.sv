@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Number formats shared by the geometry unit. docs/SPEC.md, section 3: IEEE-754
 // single precision without denormals, infinities and NaN; zero is always +0.
 package kv_fp_pkg;

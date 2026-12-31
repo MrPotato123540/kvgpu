@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
 # Remove everything that kur.sh installed. The game and its saves stay.
 # usage: sudo sh /opt/kvgpu/kaldir.sh
 set -u

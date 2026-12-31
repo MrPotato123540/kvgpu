@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // kv_tex against the model's sampling, with a memory that answers late.
 #include <algorithm>
 #include <deque>

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Small generated scenes that together use every part of the GPU. Shared by
 // the model tests, the RTL simulation and the self test on the board.
 #ifndef KVGPU_SCENES_H

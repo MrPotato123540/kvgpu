@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // kv_raster against the model's rasterize(), then a mesh without gaps: every
 // pixel of a jittered grid must come out exactly once.
 #include <algorithm>

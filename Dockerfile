@@ -1,4 +1,5 @@
 # syntax=docker/dockerfile:1
+# SPDX-License-Identifier: Apache-2.0
 # Development image: every tool the repository needs, with pinned versions.
 #
 #   docker build -t kvgpu-dev .

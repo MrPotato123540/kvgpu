@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // How many bits each intermediate value needs (task F2.4): cuts low bits at one
 // point at a time and compares every scene with the double precision
 // reference. Prints the table in docs/SPEC.md.

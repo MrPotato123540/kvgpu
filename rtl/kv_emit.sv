@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Turns the spans of the rasteriser into one pixel per clock.
 module kv_emit
   import kv_types_pkg::*;

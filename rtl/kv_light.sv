@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Point and cone light, clocks 5 to 41 of kv_frag. docs/SPEC.md, section 8.1.
 // A number behind a name is the clock at which it is there.
 module kv_light

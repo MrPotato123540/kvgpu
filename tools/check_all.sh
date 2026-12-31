@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # The checks that GitHub runs, for the own machine. The workflows call the same parts.
 #
 # usage: tools/check_all.sh [checks|models|rtl|engine BUILD_DIR ...]
@@ -24,7 +25,7 @@ checks() {
   make -C kernel/overlay
   # No attribution lines or personal mail addresses outside engine/.
   if git grep -nE '(Co-Authored-By|Claude-Session):|@(gmail|hotmail|outlook)\.' -- . \
-    ':!engine' ':!AMNESIA_KV260_GOREVLER.md' ':!.github' ':!tools/check_all.sh'; then return 1; fi
+    ':!engine' ':!.github' ':!tools/check_all.sh'; then return 1; fi
 }
 
 models() {

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // kv_fp_mul, kv_fp_add, kv_recip and kv_rsqrt against model/fp.h.
 #include <deque>
 

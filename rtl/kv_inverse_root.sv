@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // For v = x * 2^(2 k + 16) with x in [1, 4): k and r = about 2^17 / sqrt(x).
 // v = 0 gives 0, 0. 6 clocks. docs/SPEC.md, section 8.1.
 module kv_inverse_root

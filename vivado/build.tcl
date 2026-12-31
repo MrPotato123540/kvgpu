@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 # The complete design for the KV260: processor, GPU, clock, interrupt, fan.
 # Ends with kvgpu.bit.bin, the file that the running system loads.
 #

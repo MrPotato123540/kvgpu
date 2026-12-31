@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // One pixel pipeline, from the covered pixels to the tile memory:
 //
 //   early depth test -> interpolation -+-> [side] ------+-> fragment equations -> [shaded] -> blending

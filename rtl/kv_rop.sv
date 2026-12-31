@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Last stage: the late depth test, blending and the writes to the tile
 // memory. docs/SPEC.md, section 9. A pixel waits while an earlier one at the
 // same place is still on its way to the memory.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Integer part of triangle setup, one triangle per clock: signed area,
 // culling, box inside the scissor, corner order. docs/SPEC.md, section 5.
 // Dropped triangles stay in the queue with `keep` = 0, so that their corners

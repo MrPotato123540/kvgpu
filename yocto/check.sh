@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # Checks the layer against the layers of PetaLinux 2024.1, without PetaLinux.
 #
 # usage: check.sh WORK [parse|build [RECIPE ...]|image]

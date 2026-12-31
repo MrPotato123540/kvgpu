@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // The fragment equations: interpolated values and texels in, an RGBA8 color or
 // the mark that the pixel is dropped out. One pixel per clock, FRAG_LAT clocks.
 // docs/SPEC.md, section 8. A number behind a name is the clock at which it is

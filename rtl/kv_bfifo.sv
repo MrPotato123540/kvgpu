@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // First word fall through FIFO in block RAM, 2**LOG2 words. The writer keeps
 // track of the room itself (`in_ready` does not exist).
 module kv_bfifo #(

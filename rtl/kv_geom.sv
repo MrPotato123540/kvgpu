@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // The geometry unit: reads indices, keeps the last 32 transformed vertices,
 // clips, culls and sets up the triangles in their order.
 //

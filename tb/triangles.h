@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Random triangles that went through the model's setup.
 #ifndef KVGPU_TB_TRIANGLES_H
 #define KVGPU_TB_TRIANGLES_H

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // AXI4 write master for one client: requests of up to 16 words of 16 bytes and
 // their data in the same order. Bursts are split at 4 KB. `idle` when the
 // memory has confirmed every write.

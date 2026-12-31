@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Procedural textures, a BC1/BC3 encoder with DDS output, and a drawn font."""
 import struct
 

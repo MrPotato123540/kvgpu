@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # One-command development environment, no root needed.
 #
 # Needs a Debian or Ubuntu host with apt, dpkg-deb, tar and unprivileged user

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Signed product, LAT clocks. One register before the multiplier and the rest
 // behind it, where synthesis moves them into the DSP slices.
 module kv_mul #(

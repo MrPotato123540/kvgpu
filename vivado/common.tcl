@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 # Shared by ooc.tcl and build.tcl. Tcl only: runs in Vivado on Windows and Linux.
 set here [file normalize [file dirname [info script]]]
 set repo [file dirname $here]

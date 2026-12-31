@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Runs the install scripts for the board against a made-up system folder."""
 import gzip
 import os

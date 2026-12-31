@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // CLEAR, LOAD and STORE: the tile memory filled, read from or written to the
 // memory, four pixels per clock. docs/SPEC.md, section 2.
 module kv_tile

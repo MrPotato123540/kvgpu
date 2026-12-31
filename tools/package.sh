@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # Pack a program with its libraries, licences, the generated scenes and a script.
 #
 # usage: package.sh bench|game|preview ENGINE_BUILD_DIR OUTPUT.tar.xz
@@ -44,6 +45,7 @@ for doc in "$root"/usr/share/doc/lib*/copyright; do
   [[ -e $doc ]] && cp "$doc" "$p/licenses/$(basename "$(dirname "$doc")").txt"
 done
 cp "$repo/engine/LICENSE" "$p/licenses/engine-GPL-3.0.txt"
+cp "$repo/LICENSE" "$p/licenses/kvgpu-Apache-2.0.txt"
 
 needed=$(find "$p/bin" "$p/lib" -type f -exec "${cross}objdump" -T {} + 2>/dev/null |
   grep -oE 'GLIBC_[0-9.]+' | sort -uV | tail -1)

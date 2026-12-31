@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // kv_ztest, kv_rop and kv_fbmem: many small triangles over each other in a
 // small tile, then the whole tile memory against the model's functions.
 #include <algorithm>

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # Image layer: host packages through apt, ARM64 libraries into /opt/sysroot-arm64.
 #
 # usage: docker_packages.sh [DEBIAN_SNAPSHOT]

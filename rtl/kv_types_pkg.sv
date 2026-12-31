@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Records passed between the stages of the GPU.
 package kv_types_pkg;
   localparam int FB_LAT = 5;      // tile memory: clocks from read address to data

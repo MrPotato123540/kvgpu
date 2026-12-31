@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Shift register: q is d from N clocks ago. No reset, so that it maps to SRLs.
 module kv_delay #(
   parameter int W = 1,

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 # Out-of-context synthesis: every unit alone, without pins and without the
 # processor. Shows early which unit is too big or too slow.
 #

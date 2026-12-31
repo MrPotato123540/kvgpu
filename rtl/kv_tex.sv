@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Texture unit: coordinates and mip level of a pixel in, filtered texels out,
 // in order. docs/SPEC.md, section 7.
 //

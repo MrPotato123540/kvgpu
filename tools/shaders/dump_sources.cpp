@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Print one forward shader of the engine. Kept out of model/ and rtl/, because
 // it links engine code (GPL-3.0-or-later).
 // usage: dump_sources PROGRAM_NUMBER vertex|fragment

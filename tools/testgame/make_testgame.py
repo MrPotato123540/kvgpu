@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Generate a complete, original game root for engine tests.
 
 Everything is made here: textures, meshes, materials, maps, language file and

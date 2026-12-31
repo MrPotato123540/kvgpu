@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // q = the larger of |a| and |b|
 module kv_fp_maxabs
   import kv_fp_pkg::*;

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Random command lists on the RTL and on the model: the same memory, fences,
 // error codes and counters afterwards. A part of the lists is damaged on
 // purpose; those must end with the model's error and not with a hang.

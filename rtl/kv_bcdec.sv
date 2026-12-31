@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Decodes a compressed 4 x 4 block to RGBA8, texel y * 4 + x in bits 32 i.
 // BCDEC_LAT clocks. docs/SPEC.md, section 7.
 module kv_bcdec

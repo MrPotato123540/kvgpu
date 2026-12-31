@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Fills the packed records of rtl/kv_types_pkg.sv from the model's structures.
 #ifndef KVGPU_TB_PACK_H
 #define KVGPU_TB_PACK_H

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Integer to f32, cut off towards zero, 3 clocks.
 module kv_fp_from_int
   import kv_fp_pkg::*;

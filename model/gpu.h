@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // What the two software GPUs share: registers, command ring, packets, state
 // and memory. RefGpu computes in double, KvGpu gives the hardware's exact bits.
 #ifndef KVGPU_GPU_H

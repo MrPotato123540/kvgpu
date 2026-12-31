@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // AXI4-Lite registers, interrupt and performance counters. One access at a
 // time. The register list is spec/kvgpu.yaml.
 module kv_csr

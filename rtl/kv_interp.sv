@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Perspective correct attributes and the mip level of a pixel, INTERP_LAT
 // clocks, one pixel per clock. docs/SPEC.md, sections 6 and 7. The comments
 // give the clock at which a register holds its value, the input is at 0.

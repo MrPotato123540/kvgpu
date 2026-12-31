@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 module tb_pixel
   import kv_types_pkg::*, kvgpu_pkg::*;
 (

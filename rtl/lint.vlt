@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 `verilator_config
 // Packages are shared, not every module uses every name of them.
 lint_off -rule UNUSEDPARAM -file "*_pkg.sv"

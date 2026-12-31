@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Checks read_frames.py on made-up frames."""
 import sys
 import tempfile

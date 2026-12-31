@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // libkvgpu: buffers, textures, command lists and tiling for the kvgpu
 // hardware. Not thread safe.
 #ifndef KVGPU_KVGPU_H

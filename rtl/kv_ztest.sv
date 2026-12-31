@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Early depth test and dithering, before anything is computed for a pixel.
 // Depth is read, compared and written here when no later stage can drop the
 // pixel. Otherwise (`late`) kv_rop does it. A pixel waits while an earlier one

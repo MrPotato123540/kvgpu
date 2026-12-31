@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Table of curves: entries (value u0.16, step s0.15), linear between them.
 // LUT_LAT clocks. docs/SPEC.md, section 8.
 module kv_lut #(

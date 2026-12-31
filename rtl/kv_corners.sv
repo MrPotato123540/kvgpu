@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // One read port of a small per vertex memory (32 cached and 16 clipped
 // vertices). The caller registers q. Two vertex units write at the same time,
 // the first the even entries of the cache and the second the odd ones.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Rasteriser, both depth tests, blending and the tile memory. The color of a
 // pixel comes from a simple function of its place and triangle.
 module tb_rop

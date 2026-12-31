@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // The floating point unit against the host's, and the accuracy of the tables.
 #include "../fp.h"
 

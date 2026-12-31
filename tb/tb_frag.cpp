@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // kv_frag against the model's shade().
 #include <algorithm>
 #include <deque>

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // From triangles to the tile memory: the rasteriser and PIPES pixel pipelines.
 // Two pipelines share the screen by columns, so a pixel always goes through the
 // same one: its triangles stay in order, and each pipeline has the bank of the

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Full screen effects on the CPU: image distortion, radial blur and sepia.
 //
 // They follow the engine's SceneEffectsComposite and ImageTrailAccum programs

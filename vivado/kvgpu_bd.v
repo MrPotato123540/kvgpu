@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Plain Verilog around kvgpu_top: a block design cannot hold a SystemVerilog
 // module directly. The attributes tell Vivado which ports belong together.
 module kvgpu_bd #(

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # Walk the main menu with the keyboard only and leave through "Exit".
 #
 # usage: check_menu.sh GAME_PROGRAM TESTGAME_DIR script|evdev

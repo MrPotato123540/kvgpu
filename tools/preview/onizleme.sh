@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
 # Run the game in a window, drawn by the exact software model of the GPU.
 #
 # usage: onizleme.sh [--game DIR] [--out DIR] [--tour FRAMES] [--maps "A.map B.map"]
@@ -17,7 +18,7 @@ while [ $# -gt 0 ]; do
     --out) out=$2; shift 2 ;;
     --tour) tour=$2; shift 2 ;;
     --maps) maps=$2; shift 2 ;;
-    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
+    -h|--help) sed -n '3,/^set /s/^# \{0,1\}//p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Refuse game content in the repository.
 
 Looks at file names and at the first bytes of every file, so a renamed asset

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // The software models behind the interface of the hardware.
 #include <map>
 

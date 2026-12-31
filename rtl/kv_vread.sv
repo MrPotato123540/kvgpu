@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // One read port of the memory for transformed vertices, 16 words each, with
 // its own copy of the contents. The vertex program writes vertices 0..31, the
 // clipper 32..47. q comes 2 clocks after the address. Two vertex units have

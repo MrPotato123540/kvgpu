@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Draw the test scenes through the engine on several GPU devices and compare the pictures.
 
 usage: compare_devices.py PROGRAM TESTGAME [--glsl DIR] [--map NAME ...] [--frames N] [--every N]

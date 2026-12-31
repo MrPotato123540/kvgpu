@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Bilinear mix of four texels, TEXFILTER_LAT clocks. docs/SPEC.md, section 7.
 module kv_texfilter (
   input  logic              clk,

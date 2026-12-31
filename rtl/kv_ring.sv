@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // The last 64 results of an arithmetic unit. q: d from `age` clocks ago, one
 // clock after `age`. Part of the generated programs, see tools/gen_geom.py.
 module kv_ring (

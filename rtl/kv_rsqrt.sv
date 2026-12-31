@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // y = about 2^25 / sqrt(x) for x in [2^16, 2^18), RSQRT_LAT clocks. docs/SPEC.md, section 3.
 module kv_rsqrt (
   input  logic        clk,

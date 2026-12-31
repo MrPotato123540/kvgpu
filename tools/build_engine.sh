@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # Configure and build the engine inside the development environment.
 #
 # usage: build_engine.sh x64|arm64 kvgpu|desktop BUILD_DIR [ninja arguments...]

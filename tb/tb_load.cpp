@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // How many clocks a frame of a given weight takes: random quads with chosen
 // totals of draws, vertices, triangles and pixels, drawn by the RTL. The
 // weights below are the counts that the report of a real play session gives

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 # The one definition of registers, command packets, state and enumerations.
 # After a change run tools/gen_spec.py; CI refuses edited generated files.
 #

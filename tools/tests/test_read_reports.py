@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """The numbers are invented; the layout is that of Vivado 2024.1."""
 import contextlib
 import io

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 # The software side of the GPU: models, libkvgpu and their tests. The engine
 # has its own build in engine/ and pulls this in as a subdirectory.
 cmake_minimum_required(VERSION 3.18)

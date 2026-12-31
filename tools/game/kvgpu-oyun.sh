@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
 # Run the game on the board, drawn by the GPU in the FPGA.
 #
 # usage: kvgpu-oyun --game DIR [--out DIR] [--bench MAP[,MAP...]] [--frames N]
@@ -26,7 +27,7 @@ while [ $# -gt 0 ]; do
     --seconds) seconds=$2; shift 2 ;;
     --no-screen) export KVGPU_SCREEN=0; shift ;;
     --count) count=1; shift ;;
-    -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
+    -h|--help) sed -n '3,/^set /s/^# \{0,1\}//p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done

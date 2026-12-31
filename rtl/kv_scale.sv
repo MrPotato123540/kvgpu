@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // q = floor(v * 2^(FRAC + e - 23)): an attribute on its scale 2^(e - 23) as a
 // number with FRAC fraction bits. 3 clocks. Results from 2^OUTW on only keep
 // their size right as far as "too large" goes, the caller limits them.

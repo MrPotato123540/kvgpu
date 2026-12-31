@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 # Runs ooc.tcl and build.tcl without Vivado: every Vivado command is replaced
 # by a stand-in that knows its options and looks for the files it is given.
 # Finds typing errors, wrong paths and wrong control flow, nothing more.

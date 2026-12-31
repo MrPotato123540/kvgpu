@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Half of a tile memory plane: one read and one write port, bytes written
 // separately. Each UltraRAM is a memory of its own with its output register,
 // and two registered multiplexers choose between them. Left to synthesis, the

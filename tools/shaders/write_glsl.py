@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Write the engine's scene programs as GLSL files for the OpenGL reference device.
 
 usage: write_glsl.py DIRECTORY

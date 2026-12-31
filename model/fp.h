@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // The arithmetic of the geometry unit, bit exact. Numbers are IEEE-754 single
 // precision patterns with these rules: round to nearest even, no denormals (a
 // smaller result is +0), no infinities or NaN (exponent 255 reads as the

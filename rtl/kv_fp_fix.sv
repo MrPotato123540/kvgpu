@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // q = floor(a * 2^FRAC + 1/2), limited to a signed number of BITS bits,
 // 4 clocks.
 module kv_fp_fix

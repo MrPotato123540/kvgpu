@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Remembers the places of the last N clocks. `conflict`: `at` is among them.
 module kv_hazard
   import kv_types_pkg::*;

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Fetches, transforms and stores vertices. A request names the vertex and its
 // place in the vertex cache; `finished` says that the place can be read.
 module kv_vertex

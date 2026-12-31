@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # Build and run every unit test of the engine in a configured build directory.
 #
 # usage: run_engine_tests.sh BUILD_DIR

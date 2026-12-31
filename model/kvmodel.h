@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // The stages of the hardware, bit exact. Test benches compare each RTL module
 // with the function of the same stage. docs/SPEC.md explains the numbers.
 #ifndef KVGPU_KVMODEL_H

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // kvgpu-selftest: the first run of the GPU on the board, step by step. Every
 // picture is compared with the exact model, which this program runs itself.
 #include <algorithm>

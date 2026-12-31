@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // The test scenes on the whole GPU in RTL through libkvgpu, compared with the
 // model: every pixel of the picture must be the same.
 #include <cstdio>

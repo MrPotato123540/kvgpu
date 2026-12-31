@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Cube map face and coordinates of a direction. CUBE_LAT clocks.
 // docs/SPEC.md, section 7.
 module kv_cube

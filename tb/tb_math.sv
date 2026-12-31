@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // The arithmetic units side by side, for tb_math.cpp.
 module tb_math
   import kv_fp_pkg::*;

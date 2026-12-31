@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // q = a * b, MUL_LAT clocks. The significand product maps to two DSP slices.
 module kv_fp_mul
   import kv_fp_pkg::*;

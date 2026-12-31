@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Type the keys of a script on a virtual kernel keyboard (needs /dev/uinput).
 
 usage: uinput_keys.py KEYS DIRECTORY TEXT

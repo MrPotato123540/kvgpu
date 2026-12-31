@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // q = |1 / a|, 12 clocks. 1 / 0 is the largest number.
 module kv_fp_rcp
   import kv_fp_pkg::*;

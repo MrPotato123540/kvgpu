@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 # The checks of tools/check_all.sh. Changes to documents alone start nothing.
 name: CI
 on:

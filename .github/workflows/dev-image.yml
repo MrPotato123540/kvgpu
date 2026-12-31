@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 # Build the complete Debian 12 development image and check it. Started by hand
 # after a change to its inputs, because the tools take long to compile. Layers
 # are kept in the Actions cache; the engine jobs share the packages.

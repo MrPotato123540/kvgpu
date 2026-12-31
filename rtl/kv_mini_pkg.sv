@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Small floating point numbers of the mip level path. docs/SPEC.md, section 10.
 package kv_mini_pkg;
   import kv_types_pkg::*;

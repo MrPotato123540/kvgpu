@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # Build the pinned tools (Verilator, Yosys, sv2v, Shaderc for both targets)
 # into PREFIX. Runs inside the development root (Docker or run.sh).
 #

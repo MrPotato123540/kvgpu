@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Clips a triangle against the six planes one after the other
 // (Sutherland-Hodgman). docs/SPEC.md, section 4. Corners are places in the
 // vertex memories, new ones go to places 32 and up. One triangle at a time:

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Pictures from the GPU's memory on a virtual monitor (vkms), without a copy.
 // The monitor's checksums must be those of the pictures that were written.
 #include <cstdio>

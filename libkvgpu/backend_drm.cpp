@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // The board: command lists go to the kernel driver in kernel/.
 #include <cerrno>
 #include <cstdio>

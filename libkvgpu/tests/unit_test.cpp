@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Texture formats against known answers, and tiled against untiled drawing.
 // usage: unit_test [BACKEND...]   (default: model ref)
 #include <cstdio>

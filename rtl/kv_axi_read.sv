@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // AXI4 read master, 128 bits, 40-bit addresses. Clients ask for up to 16
 // words of 16 bytes and must be able to take the answer at any time, so the
 // read channel never waits. The client number is the AXI ID: answers of one

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // y = about 2^49 / x for x in [2^24, 2^25), RECIP_LAT clocks. docs/SPEC.md, section 3.
 module kv_recip (
   input  logic        clk,

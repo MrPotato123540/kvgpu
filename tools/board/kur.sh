@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
 # Install the driver, the bitstream, the self test and the engine on a running
 # PetaLinux 2024.1 system of the KV260, without a new image.
 #
@@ -21,7 +22,7 @@ check=0
 case ${1:-} in
   '') ;;
   --check) check=1 ;;
-  *) sed -n "2,10p" "$0"; exit 2 ;;
+  *) sed -n '3,/^set /s/^# \{0,1\}//p' "$0"; exit 2 ;;
 esac
 fail() { echo "NOT INSTALLED: $*" >&2; exit 1; }
 tmp=$(mktemp -d) || exit 1

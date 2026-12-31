@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Generate the C header, the SystemVerilog package and the register tables from spec/kvgpu.yaml,
 and the settings of the Vivado scripts and the device tree overlay from spec/board.yaml.
 
@@ -39,7 +40,7 @@ def fields(item):
 
 
 def c_header(spec, license_id):
-    out = [f"/* SPDX-License-Identifier: {license_id} */" if license_id else "", f"/* {NOTE} */",
+    out = [f"/* SPDX-License-Identifier: {license_id} */", f"/* {NOTE} */",
            "#ifndef KVGPU_REGS_H", "#define KVGPU_REGS_H", ""]
 
     def define(name, value, doc=""):
@@ -75,7 +76,7 @@ def c_header(spec, license_id):
 
 
 def sv_package(spec):
-    out = [f"// {NOTE}", "package kvgpu_pkg;", ""]
+    out = ["// SPDX-License-Identifier: Apache-2.0", f"// {NOTE}", "package kvgpu_pkg;", ""]
 
     def param(name, value, width=32):
         out.append(f"  localparam logic [{width - 1}:0] {name} = {width}'h{value:x};")
@@ -152,7 +153,7 @@ FIRST_PL_INTERRUPT = 89  # GIC number of pl_ps_irq0[0] among the shared interrup
 
 
 def board_tcl(board):
-    lines = [f"# {BOARD_NOTE}"]
+    lines = ["# SPDX-License-Identifier: Apache-2.0", f"# {BOARD_NOTE}"]
     for name, value in board.items():
         lines.append(f"set board({name}) " + (f"0x{value:x}" if name.startswith("registers") else str(value)))
     return "\n".join(lines) + "\n"
@@ -169,7 +170,7 @@ def board_dtsi(board):
 def main():
     spec = load()
     board = yaml.safe_load((REPO / "spec/board.yaml").read_text())
-    files = {"spec/gen/kvgpu_regs.h": c_header(spec, None), "kernel/kvgpu_regs.h": c_header(spec, "GPL-2.0-only"),
+    files = {"spec/gen/kvgpu_regs.h": c_header(spec, "Apache-2.0"), "kernel/kvgpu_regs.h": c_header(spec, "GPL-2.0-only"),
              "rtl/kvgpu_pkg.sv": sv_package(spec), "docs/REGISTERS.md": tables(spec),
              "vivado/board.tcl": board_tcl(board), "kernel/overlay/kvgpu-board.h": board_dtsi(board)}
     stale = []

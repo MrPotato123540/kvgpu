@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // kv_interp against the model's interpolate().
 #include <algorithm>
 #include <deque>

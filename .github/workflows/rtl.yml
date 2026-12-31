@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 # The RTL against the bit-exact model, only when one of them changes.
 name: RTL
 on:

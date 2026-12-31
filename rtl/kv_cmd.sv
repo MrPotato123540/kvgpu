@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Command processor: reads packets from the ring and from called lists,
 // checks them and runs them one after the other. docs/SPEC.md, section 2.
 module kv_cmd

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // The geometry unit against the model: random meshes that cross all clip
 // planes, with random waiting of the memory and of the pixel pipeline.
 #include <algorithm>

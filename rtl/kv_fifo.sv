@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // First word fall through FIFO in distributed RAM, 2**LOG2 words plus the
 // output register.
 module kv_fifo #(

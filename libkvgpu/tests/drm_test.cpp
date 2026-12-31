@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // The test scenes through the kernel driver. On its fake device nothing is
 // drawn; the driver must accept every list that the library makes.
 #include <cstdio>

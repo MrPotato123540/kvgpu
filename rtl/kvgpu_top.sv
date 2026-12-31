@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // The GPU: AXI4-Lite registers in, one 128-bit AXI4 master to the memory, one
 // interrupt. One clock. docs/SPEC.md says what it does.
 module kvgpu_top

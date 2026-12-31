@@ -1,6 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
 SUMMARY = "Library and self test of the kvgpu GPU"
-# The licence of rtl/, model/ and libkvgpu/ is not chosen yet, see LICENSES.md.
-LICENSE = "CLOSED"
+LICENSE = "Apache-2.0"
+LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/Apache-2.0;md5=89aea4e17d99a7cacdbeed46a0096b10"
 
 FILESEXTRAPATHS:prepend := "${KVGPU_REPO}:"
 SRC_URI = "file://CMakeLists.txt \

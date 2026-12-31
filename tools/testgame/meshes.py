@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Procedural meshes and a COLLADA 1.4 writer the engine's loader accepts."""
 import math
 

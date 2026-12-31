@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Finds the pixels of a triangle. The walker tests eight neighbouring pixels
 // per clock with the edge functions, row by row, and leaves a row behind the
 // last covered span. An emitter per pixel pipeline turns the spans into one

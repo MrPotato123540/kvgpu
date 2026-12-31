@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # Print the tool versions and prove that both compilers produce working code.
 set -euo pipefail
 verilator --version

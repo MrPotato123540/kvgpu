@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Three numbers shifted together so that the leading one of `s` arrives at
 // bit 24. NORM_LAT clocks. s = 0 gives 2^24.
 module kv_normalize (

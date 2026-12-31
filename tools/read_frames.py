@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Say where the time of a frame goes, from a kareler.csv of the board.
 
 usage: read_frames.py kareler.csv [...] [--clock MHZ]

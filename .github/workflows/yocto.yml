@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 # The Yocto layer with the public layers of PetaLinux 2024.1.
 name: Yocto
 # By hand: `parse` takes ten minutes, `build` compiles driver and self test from

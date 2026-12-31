@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 module kv_mini_mul
   import kv_types_pkg::*, kv_mini_pkg::*;
 (

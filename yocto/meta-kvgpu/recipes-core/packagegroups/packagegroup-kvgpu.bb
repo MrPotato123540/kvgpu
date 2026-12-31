@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 SUMMARY = "Everything for the kvgpu GPU on the KV260"
 PACKAGE_ARCH = "${MACHINE_ARCH}"
 inherit packagegroup

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // q = a + b, ADD_LAT clocks.
 module kv_fp_add
   import kv_fp_pkg::*;

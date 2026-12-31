@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // The RTL, translated by Verilator, behind the register interface of the
 // software models: a memory with an AXI4 port and the AXI4-Lite accesses.
 #ifndef KVGPU_RTL_GPU_H

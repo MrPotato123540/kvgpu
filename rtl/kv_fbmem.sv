@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Tile memory: 640 x 360 pixels of RGBA8 color and 24-bit depth. A word holds
 // four pixels side by side. Every plane has one read and one write port. Both
 // take a register first, so a read sees the writes of earlier clocks.

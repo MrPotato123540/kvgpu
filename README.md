@@ -91,6 +91,12 @@ tools/dev/run.sh tb/run.sh
 - GPU her kare için bütün bellek adreslerini fiziksel adres olarak kullanır. Güvenliği sürücünün komut denetimi sağlar.
 - Hız sayıları simülasyondandır, karttaki DDR4 gecikmesini içermez.
 
-## Lisans
+## Licence
 
-Klasöre göre değişir, tablo [`LICENSES.md`](LICENSES.md) içinde. `engine/` GPL-3.0-or-later, `kernel/` GPL-2.0-only. Kararların gerekçeleri [`docs/KARARLAR.md`](docs/KARARLAR.md) içinde.
+The licence depends on the folder:
+
+- **Apache-2.0** ([`LICENSE`](LICENSE)): the GPU, its models, the library, the tools and the documents. Copyright 2026 MrPotato123540.
+- **GPL-2.0-only** ([`kernel/LICENSE`](kernel/LICENSE)): the Linux driver in `kernel/`.
+- **GPL-3.0-or-later** ([`engine/LICENSE`](engine/LICENSE)): the engine in `engine/`, which comes from HPL2 Handyman.
+
+[`LICENSES.md`](LICENSES.md) has the full list, third-party parts included.

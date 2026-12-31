@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Read the reports of vivado/ooc.tcl and vivado/build.tcl.
 
 usage: read_reports.py [FOLDER ...] [--paths N] [--no-limits]

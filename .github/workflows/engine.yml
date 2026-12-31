@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 # Build the engine, run it on generated scenes and pack it for the board and the PC.
 name: Engine
 on:

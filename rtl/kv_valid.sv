@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Valid bit travelling along a pipeline of N stages, cleared by reset.
 module kv_valid #(
   parameter int N = 1

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 module tb_raster
   import kv_types_pkg::*;
 (

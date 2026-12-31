@@ -82,7 +82,7 @@ En yenisi üstte. Sayıların yanında "ölçüm" ya da "tahmin" yazar.
 - **Günlükteki iki "Skeletons in mesh file ... differ" satırı yanlış alarm.** Motorun bu bölümü Handyman'den geldiği gibi duruyor. Fizik gövdesine bağlanan kemikleri listeden siliyor, sonra kalan sayıyı iskeletin tamamıyla karşılaştırıyor. İp ve ceset gibi kemikleri fizikle hareket eden her nesnede yazabilir, bir şeyi bozmaz.
 - **Yocto katmanı (F6.6) CI'da baştan sona geçti; H6 açık.** Sürücü AMD'nin 6.6 çekirdeğine karşı derlendi. Sürücü, öz test, overlay ve oyunun motoru `rpm` ile küçük bir imaja birlikte kuruldu, dosyaların yerinde olduğu denetlendi (ölçüm, koşu 52811203697). Bitstream yerine boş bir dosya kullanıldı, çünkü gerçeği H5'te üretilecek. Bu imaj kartı açmaz: açılış parçaları Vivado'dan gelen donanım tanımını ister, onları PetaLinux H6'da derler. PetaLinux'un kendisiyle henüz denenmedi.
 - **Denetimler kendi makinede koşuyor:** `tools/check_all.sh`. GitHub'daki koşular yalnızca PR'da ve ilgili dosya değişince başlıyor.
-- **Lisans denetimi bitti** (F10.1). `LICENSES.md` içinde belirsiz satır yok ve denetimin sonuçları orada. `engine/` ile kendi kodumuz arasında kopyalanmış parça arayan `tools/check_copying.py` CI'a eklendi. Kendi kodumuzun lisansını repo sahibi henüz seçmedi.
+- **Lisans denetimi bitti** (F10.1). `LICENSES.md` içinde belirsiz satır yok ve denetimin sonuçları orada. `engine/` ile kendi kodumuz arasında kopyalanmış parça arayan `tools/check_copying.py` CI'a eklendi.
 
 - **CPU için ilk hızlandırmalar** (F8.2, ölçüm, x86 geliştirme makinesi, `--bench`). İskelete bağlı köşelerin yerini hesaplayan döngü vektör komutlarıyla yazıldı; kartta aynı kod NEON'a derleniyor. Süreler kare başına, üç tekrarın ortalaması:
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 // Culling and setup with the vertex memory in front.
 module tb_setup
   import kv_types_pkg::*;

@@ -1,253 +1,253 @@
-# kvgpu belirtimi
+# kvgpu specification
 
-Donanımın (`rtl/`) ve bire bir modelin (`model/kvmodel.cpp`) uyması gereken tanım budur. Yazmaç, paket ve durum kelimelerinin listesi [REGISTERS.md](REGISTERS.md) içindedir ve `spec/kvgpu.yaml` dosyasından üretilir. Bu belge o alanların ne yaptığını ve sonucun her bitinin nasıl hesaplandığını söyler.
+This is what the hardware (`rtl/`) and the bit-exact model (`model/kvmodel.cpp`) must do. The registers, packets and state words are listed in [REGISTERS.md](REGISTERS.md), generated from `spec/kvgpu.yaml`. This document says what the fields do and how every bit of the result is computed.
 
-Bağlayıcı olan sonuç bitleridir. Donanım işlemleri başka sırayla ya da koşut yapabilir, yeter ki belleğe yazılan sonuç aynı olsun.
+Only the resulting bits count. The hardware may work in another order or in parallel as long as memory ends up the same.
 
-## 1. Gösterim
+## 1. Notation
 
-| Yazılış | Anlamı |
+| Written | Meaning |
 |---|---|
-| `u4.12` | İşaretsiz sabit noktalı sayı (fixed-point): 4 tam, 12 kesir biti. Saklanan tam sayı `n` ise değer `n / 2^12`. |
-| `s1.16` | İşaretli (iki tümleyen), işaret dışında 1 tam, 16 kesir biti, toplam 18 bit. |
-| `f32` | Bölüm 3'teki kayan noktalı sayı (floating point). |
-| `a >> n` | Aşağı yuvarlayan sağa kaydırma: `floor(a / 2^n)`, negatif sayıda da. `n` negatifse sola kaydırma. |
-| `sınırla(x, a, b)` | `min(max(x, a), b)` |
-| `[a, b)` | `a` dahil, `b` hariç aralık |
+| `u4.12` | Unsigned fixed-point number with 4 integer and 12 fraction bits. A stored integer `n` means `n / 2^12`. |
+| `s1.16` | Signed (two's complement) with 1 integer and 16 fraction bits besides the sign, 18 bits in total. |
+| `f32` | Floating point number as in section 3. |
+| `a >> n` | Shift right, rounding down: `floor(a / 2^n)`, also for negative numbers. A negative `n` shifts left. |
+| `clamp(x, a, b)` | `min(max(x, a), b)` |
+| `[a, b)` | Range with `a` but without `b` |
 
-Belirtilmeyen her ara sonuç tam tutulur, yani taşmaz ve yuvarlanmaz.
+Intermediate results are exact unless stated otherwise: they neither overflow nor round.
 
-## 2. Bellek, komutlar ve hatalar
+## 2. Memory, commands and errors
 
-**Adresler.** GPU 40 bit fiziksel adres kullanır. Durum kelimelerindeki adresler 64 baytın katıdır ve 64'e bölünmüş yazılır. Bayt sırası küçük sonludur (little-endian).
+**Addresses.** The GPU uses 40-bit physical addresses. Addresses in state words are multiples of 64 bytes and are stored divided by 64. Byte order is little-endian.
 
-**Komut halkası (ring buffer).** `RING_BASE` adresinde `RING_SIZE` tane 32 bit kelime durur, boy 2'nin kuvvetidir. İşlemci paketleri yazar, sonra `RING_TAIL` yazmacını son paketin arkasına götürür. GPU `RING_HEAD` ile `RING_TAIL` eşit olana kadar paket çalıştırır. Bir paket halkanın sonunda ikiye bölünebilir. `CTRL.ENABLE` sıfırken yeni paket başlamaz.
+**Command ring.** `RING_SIZE` 32-bit words at `RING_BASE`; the size is a power of 2. The CPU writes packets and then moves `RING_TAIL` behind the last one. The GPU runs packets until `RING_HEAD` equals `RING_TAIL`. A packet may wrap around the end of the ring. No new packet starts while `CTRL.ENABLE` is 0.
 
-**Sıra.** Paketlerin sonucu, her paket öncekinin bitmesini beklemiş gibidir. `FENCE` paketi önceki bütün yazmalar bellekte görünür olduktan sonra `FENCE` yazmacını değiştirir.
+**Order.** The result is as if each packet waited for the one before it. `FENCE` changes the `FENCE` register only after all earlier writes are visible in memory.
 
-**Çağrı.** `CALL`, bellekteki bir paket listesini çalıştırır. Liste içinden yeniden `CALL` yapılamaz. Aynı arayüz listesini ekranın her karosu için yeniden oynatmak bununla yapılır.
+**Calls.** `CALL` runs a list of packets in memory. A list cannot contain another `CALL`. This allows one list to be replayed for every tile of the screen.
 
-**Hatalar.** İlk hata `ERROR_CODE` ve `ERROR_INFO` yazmaçlarına yazılır, `STATUS.ERROR` ve `IRQ_STATUS.ERROR` bir olur. GPU o paketi bırakır, sonraki paketleri çalıştırmaz ve `CTRL.RESET` yazılana kadar öyle bekler. Bellek veri yolu bu durumda da kilitlenmez: başlamış aktarımlar tamamlanır. Hata çıkan paketin o ana kadar karo belleğine yazdıkları belirsizdir. Denetimler:
+**Errors.** The first error goes to `ERROR_CODE` and `ERROR_INFO`, and sets `STATUS.ERROR` and `IRQ_STATUS.ERROR`. The GPU drops that packet, runs no more packets and waits for `CTRL.RESET`. The memory bus does not hang: transfers that have started are completed. What the failed packet wrote to the tile memory is undefined. The checks:
 
-| Kod | Ne zaman |
+| Code | When |
 |---|---|
-| `OPCODE` | Tanımsız işlem kodu, liste içinde `CALL` |
-| `PACKET` | Paket kendi listesinin sonunu aşıyor, `SET` veya `LUT` sıfır kelimelik ya da aralık dışında, `DRAW` sayısı 3'ün katı değil |
-| `STATE` | Karo eni 8..640 arasında 8'in katı, boyu 4..360 arasında 4'ün katı, sol kenarı 8'in katı değil; `VERTEX_COUNT` 1..65536 dışında; `CULL` = 3, `BLEND` > 5, `MIX` > 4; açık bir dokunun düzey sayısı 12'den büyük ya da en uzun kenarı `LEVELS` kez yarılanınca sıfır oluyor |
-| `INDEX` | İndeks `VERTEX_COUNT` değerinden küçük değil |
-| `BUS` | Bellek hata yanıtı verdi. `ERROR_INFO` hatalı adresin yakınını gösterir (aynı birimin son isteği, 64 baytlık birimlerle) |
-| `TIMEOUT` | Bir paket `TIMEOUT` saatten uzun sürdü |
+| `OPCODE` | Unknown opcode, or `CALL` inside a list |
+| `PACKET` | The packet runs past the end of its list, `SET` or `LUT` has no words or is out of range, or the `DRAW` count is not a multiple of 3 |
+| `STATE` | Tile width is not a multiple of 8 in 8..640, tile height is not a multiple of 4 in 4..360, or its left edge is not a multiple of 8; `VERTEX_COUNT` is outside 1..65536; `CULL` = 3, `BLEND` > 5, `MIX` > 4; an enabled texture has more than 12 levels, or its longer side becomes zero when halved `LEVELS` times |
+| `INDEX` | An index is not below `VERTEX_COUNT` |
+| `BUS` | Memory answered with an error. `ERROR_INFO` shows an address near it (the last request of that unit, in units of 64 bytes) |
+| `TIMEOUT` | A packet took longer than `TIMEOUT` clocks |
 
-**Karo (tile).** Çizim çip içindeki en çok 640×360 piksellik renk ve derinlik belleğine yapılır. `TILE_POS` karonun ekrandaki yerini verir. Köşe konumları, `SCISSOR` ve dither (bölüm 8.2) ekran konumuyla çalışır, bu yüzden aynı liste farklı karolarda oynatılınca karo sınırında tek piksel bile değişmez.
+**Tile.** Drawing goes to a color and depth memory of up to 640×360 pixels inside the chip. `TILE_POS` is the place of the tile on the screen. Vertex positions, `SCISSOR` and dither (section 8.2) use screen positions, so replaying a list on another tile does not change a single pixel at the border.
 
-`LOAD` ve `STORE` karoyu bellekten okur ve yazar. Karonun `(x, y)` pikseli (karoya göre) şuradadır:
+`LOAD` and `STORE` read the tile from memory and write it there. Pixel `(x, y)`, relative to the tile, is at:
 
-- Blok düzeni: `taban + floor(y / 4) · satır + floor(x / 4) · 64 + (y mod 4) · 16 + (x mod 4) · 4`. Bu, RGBA8 doku düzeninin aynısıdır, çizilen sahne doğrudan doku olarak okunur.
-- `LINEAR`: `taban + y · satır + 4 · x`. Ekrana verilen görüntü için.
+- Block layout: `base + floor(y / 4) · stride + floor(x / 4) · 64 + (y mod 4) · 16 + (x mod 4) · 4`. This is the layout of an RGBA8 texture, so a rendered scene can be read as a texture.
+- `LINEAR`: `base + y · stride + 4 · x`, for pictures that go to the display.
 
-Renk pikseli bellekte R, G, B, A baytlarıdır. `SWAP_RB` bir ise B, G, R, A olur. Derinlik 32 bitlik kelimenin alt 24 bitidir, yazarken üst bitler sıfırdır, okurken atılır. `CLEAR` yalnızca scissor ile karonun kesişimini doldurur.
+A color pixel is the bytes R, G, B, A in memory, or B, G, R, A with `SWAP_RB`. Depth is the lower 24 bits of a 32-bit word. The upper bits are written as zero and ignored when read. `CLEAR` only fills the part of the tile inside the scissor.
 
-## 3. Kayan noktalı sayılar
+## 3. Floating point numbers
 
-Köşe işlemleri `f32` ile yapılır. Biçim IEEE-754 tek duyarlıktır, kurallar daha dardır:
+Vertex math uses `f32`. The format is IEEE-754 single precision with simpler rules:
 
-- Toplama ve çarpma en yakına, eşitlikte çifte yuvarlar (round to nearest even).
-- Üssü 0 olan her sayı `+0` okunur, sonucu bu kadar küçük olan işlem `+0` verir (denormal yok). `−0` üretilmez.
-- Üssü 255 olan sayı aynı işaretli en büyük sonlu sayı (`0x7F7FFFFF`) okunur. Taşan sonuç da o olur. Sonsuz ve NaN yoktur.
-- `a − b = a + (−b)`. `dot4(a, b) = ((a0·b0) + (a1·b1)) + ((a2·b2) + (a3·b3))`, her işlem ayrı yuvarlanır.
-- Tam sayıdan `f32`'ye çevirme sıfıra doğru yuvarlar.
-- `sabit(a, f, n)`: `floor(a · 2^f + 1/2)`, `n` bitlik işaretli sayıya sınırlanır.
+- Addition and multiplication round to nearest, ties to even.
+- A number with exponent 0 reads as `+0`, and a result that small becomes `+0` (no denormals). `−0` is never produced.
+- A number with exponent 255 reads as the largest finite number with the same sign (`0x7F7FFFFF`), and so does an overflow. There is no infinity or NaN.
+- `a − b = a + (−b)`. `dot4(a, b) = ((a0·b0) + (a1·b1)) + ((a2·b2) + (a3·b3))`, rounding after every operation.
+- Conversion from integer to `f32` rounds towards zero.
+- `fix(a, f, n)`: `floor(a · 2^f + 1/2)`, limited to a signed number of `n` bits.
 
-**Ters alma.** `x`, `[2^24, 2^25)` içinde bir tam sayı, yani 1 ile 2 arasında 24 kesir bitli bir sayı olsun. `i = floor(x / 2^14) − 1024` ve `T(i) = floor((2^29 + d) / (2d))`, `d = 2049 + 2i`:
+**Reciprocal.** Let `x` be an integer in `[2^24, 2^25)`, that is a number between 1 and 2 with 24 fraction bits. With `i = floor(x / 2^14) − 1024` and `T(i) = floor((2^29 + d) / (2d))`, `d = 2049 + 2i`:
 
 ```
 e = floor((2^41 − x·T(i)) / 2^14)
-ters(x) = T(i)·2^8 + floor(T(i)·e / 2^19)        yaklaşık 2^49 / x
+recip(x) = T(i)·2^8 + floor(T(i)·e / 2^19)        about 2^49 / x
 ```
 
-Bağıl hata 2^−21,5'ten küçüktür (ölçüm, 20 milyon rastgele sayı). `rcp(a)`: anlamlı kısım (gizli bir dahil 24 bit) `m` için `y = ters(2m)`; `y = 2^25` ise sonuç tam olarak 2'nin kuvvetidir, değilse yeni anlamlı kısım `floor(y / 2)` olur, üs buna göre ayarlanır. `rcp(0)` en büyük sayıdır.
+The relative error is below 2^−21.5 (measured with 20 million random numbers). `rcp(a)`: for the significand `m` (24 bits with the hidden one), `y = recip(2m)`. If `y = 2^25`, the result is exactly a power of 2; otherwise the new significand is `floor(y / 2)`, and the exponent follows. `rcp(0)` is the largest number.
 
-**Ters karekök.** `x`, `[2^16, 2^18)` içinde, yani 1 ile 4 arasında 16 kesir bitli olsun. 513 noktalı tablo: `p(j) = 256 + j` (`j < 256`), değilse `2j`; `Y(j) = floor((floor(√floor(2^44 / p(j))) + 1) / 2)`.
+**Inverse square root.** Let `x` be in `[2^16, 2^18)`, that is between 1 and 4 with 16 fraction bits. The table has 513 points: `p(j) = 256 + j` for `j < 256`, otherwise `2j`; `Y(j) = floor((floor(√floor(2^44 / p(j))) + 1) / 2)`.
 
 ```
 x < 2^17:  j = floor(x / 2^8) mod 256,        k = x mod 256
 x ≥ 2^17:  j = 256 + floor(x / 2^9) mod 256,  k = floor(x / 2) mod 256
-terskök(x) = Y(j) − floor((Y(j) − Y(j+1))·k / 2^8)      yaklaşık 2^25 / √x
+invroot(x) = Y(j) − floor((Y(j) − Y(j+1))·k / 2^8)      about 2^25 / √x
 ```
 
-Bağıl hata 2^−15'ten küçüktür (ölçüm). `rsqrt(a)`: `a = m·2^e` için `e` çiftse 17 kesir bitine kadar kesilmiş `m`, tekse onun iki katı tabloya girer; üs `−floor(e/2)` olur, 17 bitlik sonuç `f32` anlamlı kısmının üstüne yerleşir. `rsqrt(0) = 0`.
+The relative error is below 2^−15 (measured). `rsqrt(a)`: for `a = m·2^e`, the table gets `m`, cut to 17 fraction bits, if `e` is even and twice that if it is odd. The exponent becomes `−floor(e/2)`, and the 17-bit result fills the top of the `f32` significand. `rsqrt(0) = 0`.
 
-## 4. Köşeler
+## 4. Vertices
 
-Köşe 72 bayttır: `position` f32×4 (0), `normal` f32×3 (16), `color` f32×4 (28), `texcoord` f32×3 (44), `tangent` f32×4 (56, okunmaz). İndeksler 16 bittir, her üç indeks bir üçgendir.
+A vertex has 72 bytes: `position` f32×4 (at 0), `normal` f32×3 (16), `color` f32×4 (28), `texcoord` f32×3 (44), `tangent` f32×4 (56, not read). Indices have 16 bits, and every three make a triangle.
 
-Her köşe için, `t = (texcoord, 1)`:
+For each vertex, with `t = (texcoord, 1)`:
 
-| Sonuç | Hesap |
+| Result | Computation |
 |---|---|
-| Kırpma uzayı konumu `(x, y, z, w)` | `MATRIX_CLIP` satırları · `position` |
-| `u, v` | `MATRIX_UV` satırları · `t` |
-| `q = (qx, qy, qz)` | `MATRIX_LIGHT` satırları · `position`; `SKY` kipinde satırlar · `t` |
+| Clip space position `(x, y, z, w)` | rows of `MATRIX_CLIP` · `position` |
+| `u, v` | rows of `MATRIX_UV` · `t` |
+| `q = (qx, qy, qz)` | rows of `MATRIX_LIGHT` · `position`; in `SKY` mode rows · `t` |
 | `n` | `m = MATRIX_NORMAL` · `(normal, 0)`; `n = m · rsqrt(dot4(m, m))` |
 | `r, g, b, a` | `color` |
-| `sis` | `FOG_ROW` · `position` |
+| `fog` | `FOG_ROW` · `position` |
 
-`q`, ışığın merkezinden yüzeye giden vektörün ışık yarıçapına bölünmüş hâlidir. Işığa uzaklık bu uzayda 1 olunca ışık biter. Böylece fragman aşamasında ne yarıçap ne de kamera konumu gerekir.
+`q` is the vector from the center of the light to the surface, divided by the light's radius. The light ends at distance 1 in this space, so the pixel stage needs neither the radius nor the camera position.
 
-**Kırpma.** Üç köşesi de aynı düzlemin dışında olan üçgen atılır (`x < −w`, `x > w` ve aynısı `y`, `z` için). Kalan üçgen sırayla altı düzlemle kırpılır (Sutherland–Hodgman). Uzaklıklar: `w + z`, `w − z`, `2w + x`, `2w − x`, `2w + y`, `2w − y`. Uzaklığı negatif olmayan köşe içeridedir. Son dördü ekranın iki katı genişliğinde koruma bandıdır (guard band), bu bandın içinde kalan taşmayı scissor halleder.
+**Clipping.** A triangle is dropped if all three vertices are outside the same plane (`x < −w`, `x > w`, and the same for `y` and `z`). The others are clipped against six planes in this order (Sutherland–Hodgman), with the distances `w + z`, `w − z`, `2w + x`, `2w − x`, `2w + y`, `2w − y`. A vertex is inside if its distance is not negative. The last four planes form a guard band of twice the screen size; the scissor takes care of what lies inside it.
 
-İçerideki `I` ve dışarıdaki `O` köşesi arasındaki yeni köşe `t = dI · rcp(dI − dO)` ile `I + t·(O − I)` olur, her bileşen için ayrı. Komşu üçgenlerde aynı sonuç çıksın diye hesap hep içeriden dışarıya yapılır. Çokgen, ilk köşesi çevresinde yelpaze biçiminde üçgenlere bölünür.
+The new vertex between `I` (inside) and `O` (outside) is `I + t·(O − I)` with `t = dI · rcp(dI − dO)`, for each component. It is always computed from inside to outside, so neighbouring triangles get the same result. The polygon is split into a fan around its first vertex.
 
-**Ekran konumu.** `VIEWPORT = (sx, ox, sy, oy)`, `iw = |rcp(w)|`:
+**Screen position.** With `VIEWPORT = (sx, ox, sy, oy)` and `iw = |rcp(w)|`:
 
 ```
-X = sabit(ox + sx·(x·iw), 8, 20)      1/256 piksel
-Y = sabit(oy + sy·(y·iw), 8, 20)      y aşağı doğru
-Z = (z·iw)/2 + 1/2                    f32
+X = fix(ox + sx·(x·iw), 8, 20)      1/256 pixel
+Y = fix(oy + sy·(y·iw), 8, 20)      y points down
+Z = (z·iw)/2 + 1/2                  f32
 ```
 
-## 5. Üçgen kurulumu ve kapsama
+## 5. Triangle setup and coverage
 
-`alan = (X1 − X0)(Y2 − Y0) − (X2 − X0)(Y1 − Y0)`, tam sayı. Pozitif alan ekranda saat yönüdür. `alan = 0` ise ya da `CULL` o yönü atıyorsa üçgen çizilmez. Alan negatifse 1 ve 2 numaralı köşeler yer değiştirir.
+`area = (X1 − X0)(Y2 − Y0) − (X2 − X0)(Y1 − Y0)`, an integer. A positive area is clockwise on the screen. The triangle is not drawn if `area = 0` or `CULL` drops its direction. If the area is negative, vertices 1 and 2 swap places.
 
-`i` köşesinin karşısındaki kenar `j = i+1`'den `k = i+2`'ye gider (mod 3). Merkezi `(px + 1/2, py + 1/2)` olan piksel için:
+The edge opposite vertex `i` goes from `j = i+1` to `k = i+2` (mod 3). For the pixel with center `(px + 1/2, py + 1/2)`:
 
 ```
 E_i = (X_k − X_j)·(256·py + 128 − Y_j) − (Y_k − Y_j)·(256·px + 128 − X_j)
 ```
 
-Piksel, üç `E_i` de pozitifse üçgenin içindedir. `E_i = 0` ise yalnızca kenar sol (`Y_k < Y_j`) ya da üst (`Y_k = Y_j`, `X_k > X_j`) kenarsa içeridedir (top-left kuralı). Bu tam sayı hesabı sayesinde ortak kenarda ne boş ne çift piksel kalır.
+The pixel is inside if all three `E_i` are positive. With `E_i = 0` it is inside only on a left edge (`Y_k < Y_j`) or a top edge (`Y_k = Y_j`, `X_k > X_j`): the top-left rule. Because this is integer math, a shared edge has no gaps and no pixel is drawn twice.
 
-Çizilen pikseller karonun ve scissor'ın içinde kalanlardır.
+Only pixels inside the tile and the scissor are drawn.
 
-## 6. Ara değerleme
+## 6. Interpolation
 
-**Derinlik.** `A = rcp(alan) · 2^8`, `dz1 = Z1 − Z0`, `dz2 = Z2 − Z0`, `f32` ile:
+**Depth.** With `A = rcp(area) · 2^8`, `dz1 = Z1 − Z0`, `dz2 = Z2 − Z0`, in `f32`:
 
 ```
 zx = (dz1·(Y2−Y0) − dz2·(Y1−Y0))·A
 zy = (dz2·(X1−X0) − dz1·(X2−X0))·A
 z0 = (Z0 + (zx/2^8)·(128 − X0)) + (zy/2^8)·(128 − Y0)
-OFFSET açıksa: z0 = z0 + (OFFSET_UNITS + OFFSET_SLOPE·max(|zx|, |zy|))
-D(px, py) = sabit(z0, 40, 56) + px·sabit(zx, 40, 56) + py·sabit(zy, 40, 56)     mod 2^56, işaretli
-derinlik = sınırla(floor(D / 2^16), 0, 2^24 − 1)
+with OFFSET: z0 = z0 + (OFFSET_UNITS + OFFSET_SLOPE·max(|zx|, |zy|))
+D(px, py) = fix(z0, 40, 56) + px·fix(zx, 40, 56) + py·fix(zy, 40, 56)     mod 2^56, signed
+depth = clamp(floor(D / 2^16), 0, 2^24 − 1)
 ```
 
-`px, py` ekran konumudur. Köşe farkları tam sayıdan `f32`'ye çevrilir. Aynı üç köşeyle çizilen iki üçgen aynı derinliği verir, `EQUAL` karşılaştırması bu yüzden güvenlidir.
+`px, py` is the screen position. Vertex differences are converted from integer to `f32`. Two triangles with the same three vertices get the same depth, so the `EQUAL` comparison is safe.
 
-**Perspektif.** `U`, üç `iw`'nin en büyük üssü olsun. `W_i`, `iw_i`'nin 24 bitlik anlamlı kısmının `U − üs(iw_i)` kadar sağa kaydırılmışıdır.
+**Perspective.** Let `U` be the largest exponent of the three `iw`. `W_i` is the 24-bit significand of `iw_i`, shifted right by `U − exponent(iw_i)`.
 
 ```
 N1 = E_1·W_1,   N2 = E_2·W_2,   S = E_0·W_0 + N1 + N2
 ```
 
-Bunlar piksel boyunca doğrusaldır, donanım çarpma yapmadan toplayarak ilerler. `S`'nin en üst biti 24. bite gelecek biçimde üçü birden kaydırılır (`S', N1', N2'`; `S = 0` ise `S' = 2^24`):
+These are linear across pixels, so the hardware steps them with additions only. All three are shifted together until the top bit of `S` is bit 24 (`S', N1', N2'`; if `S = 0` then `S' = 2^24`):
 
 ```
-b1 = min(floor(N1'·ters(S') / 2^25), 2^24)       u0.24
-b2 = min(floor(N2'·ters(S') / 2^25), 2^24)
+b1 = min(floor(N1'·recip(S') / 2^25), 2^24)       u0.24
+b2 = min(floor(N2'·recip(S') / 2^25), 2^24)
 c1 = floor((b1 + 64) / 2^7),  c2 = floor((b2 + 64) / 2^7)      u0.17
 ```
 
-**Öznitelikler.** Her öznitelik için `d1 = a1 − a0`, `d2 = a2 − a0` (`f32`). `e`, `a0`, `d1`, `d2`'nin en büyük üssüdür (2'nin kuvveti olarak). Üç sayının anlamlı kısmı `e`'ye göre sağa kaydırılıp işaretli `m0, m1, m2` tam sayıları olur, birim `2^(e−23)`. `n`'nin üç bileşeni tek `e` paylaşır, `SKY` kipinde `q` da öyle.
+**Attributes.** For each attribute, `d1 = a1 − a0` and `d2 = a2 − a0` (`f32`). `e` is the largest exponent of `a0`, `d1`, `d2` (as a power of 2). Their significands are shifted right to match `e` and become the signed integers `m0, m1, m2` in units of `2^(e−23)`. The three components of `n` share one `e`; so do those of `q` in `SKY` mode.
 
 ```
 u, v, q:            V = m0 + floor((b1·m1 + b2·m2) / 2^24)
-n, renk, sis:       V = m0 + floor((c1·m1 + c2·m2) / 2^17)
-sabit değer(f) = V >> (23 − f − e)
+n, color, fog:      V = m0 + floor((c1·m1 + c2·m2) / 2^17)
+fixed(f) = V >> (23 − f − e)
 ```
 
-## 7. Dokular
+## 7. Textures
 
-**Düzen.** Doku 4×4 texel bloklarının satırlarıdır. Blok boyu RGBA8'de 64, BC1'de 8, BC2 ve BC3'te 16 bayttır. `l` düzeyinin boyu `max(1, W >> l)` ve `max(1, H >> l)`, satırdaki blok sayısı `ceil(en / 4)` olur. Düzey `taban + 64·(LEVEL[l] + yüz·FACE)` adresinde başlar.
+**Layout.** A texture is rows of 4×4 texel blocks. A block has 64 bytes in RGBA8, 8 in BC1, and 16 in BC2 and BC3. Level `l` has the size `max(1, W >> l)` by `max(1, H >> l)`, with `ceil(width / 4)` blocks per row. It starts at `base + 64·(LEVEL[l] + face·FACE)`.
 
-**Mip düzeyi (mip level).** Düzey, komşu piksellere bakmadan üçgenin eğimlerinden hesaplanır. Bütün eğimler piksel başına, `u` doku 0'ın eniyle, `v` boyuyla çarpılmış (texel) birimdedir. `G_i = ∂E_i/∂x · iw_i` olmak üzere:
+**Mip level.** The level comes from the slopes of the triangle, not from neighbouring pixels. All slopes are per pixel and in texels: `u` times the width of texture 0, `v` times its height. With `G_i = ∂E_i/∂x · iw_i`:
 
 ```
 ∂(u/w)/∂x = G_1·du1 + G_2·du2,       ∂(1/w)/∂x = (G_1 + G_2) + G_0
 ux = (∂(u/w)/∂x − (u − u0)·∂(1/w)/∂x) / S
 ρ² = max(ux² + vx², uy² + vy²)
-düzey = floor(log2(ρ) + LOD_BIAS + 1/2),  sınırla(0, LEVELS)
+level = floor(log2(ρ) + LOD_BIAS + 1/2),  clamp(0, LEVELS)
 ```
 
-Düzey en yakın tam sayıya yuvarlandığı için bu yolda 12 bitlik anlamlı kısım yeter. İşlemler bölüm 10'daki "küçük sayılar" kuralıyla yapılır. İki doku da doku 0'a göre hesaplanan `ρ`'yu kullanır, boy farkını sürücü `LOD_BIAS`'a yazar. Küp dokuda düzey 0'dır.
+The level is rounded to an integer, so 12-bit significands are enough here. The operations follow the rules for small numbers in section 10. Both textures use the `ρ` of texture 0; the driver puts the size difference into `LOD_BIAS`. Cube textures use level 0.
 
-**Adresleme.** `u`, 24 kesir bitine getirilir. Yineleme (repeat) kipinde tam kısım atılır, kenara tutma (clamp) kipinde `[0, 2^24]` aralığına sınırlanır. Düzeyin eni `n` ise:
+**Addressing.** `u` gets 24 fraction bits. Repeat mode drops the integer part, clamp mode limits it to `[0, 2^24]`. For a level of width `n`:
 
 ```
-p = floor(u·n / 2^16)                                 texel, 8 kesir biti
-nearest:   i0 = i1 = min(floor(p / 256), n − 1),  ağırlık = 0
-bilinear:  i0 = floor((p − 128) / 256),  i1 = i0 + 1,  ağırlık = (p − 128) mod 256
+p = floor(u·n / 2^16)                                 texel, 8 fraction bits
+nearest:   i0 = i1 = min(floor(p / 256), n − 1),  weight = 0
+bilinear:  i0 = floor((p − 128) / 256),  i1 = i0 + 1,  weight = (p − 128) mod 256
 ```
 
-Yinelemede `−1` yerine `n − 1`, `n` yerine `0` geçer. Kenara tutmada ikisi de `[0, n − 1]`'e sınırlanır.
+In repeat mode, `−1` becomes `n − 1` and `n` becomes `0`. In clamp mode, both are limited to `[0, n − 1]`.
 
-**Küp.** Yön vektörü `d = floor(V / 2^8)`. En büyük mutlak bileşen yüzü seçer, eşitlikte x, sonra y önceliklidir. Yüz sırası ve eksenler OpenGL ile aynıdır: +x (−z, −y), −x (z, −y), +y (x, z), −y (x, −z), +z (x, −y), −z (−x, −y). `m` büyük bileşen, `c` yüz ekseni, `(k, r)` bölüm 8.1'deki ters kökün `m²` için sonucu ise koordinat `2^23 + floor(((c·2^16) >> (k + 8))·r / 2^10)`, `[0, 2^24]`'e sınırlanır. Bu, 1/2 + c/(2m) değeridir.
+**Cube.** The direction is `d = floor(V / 2^8)`. The component with the largest absolute value selects the face; on a tie x comes first, then y. Faces and axes are those of OpenGL: +x (−z, −y), −x (z, −y), +y (x, z), −y (x, −z), +z (x, −y), −z (−x, −y). With `m` the large component, `c` the face axis and `(k, r)` the inverse root of `m²` as in section 8.1, the coordinate is `2^23 + floor(((c·2^16) >> (k + 8))·r / 2^10)`, limited to `[0, 2^24]`. This is 1/2 + c/(2m).
 
-**Blok çözme.** 5 ve 6 bitlik renkler üst bitleri alta kopyalanarak 8 bite çıkar. Ara renkler:
+**Block decoding.** 5 and 6 bit colors become 8 bits by repeating the upper bits below. Colors in between:
 
-- BC1'de `c0 > c1` ise, BC2 ve BC3'te her zaman: `floor((2a + b + 1) / 3)` ve `floor((a + 2b + 1) / 3)`.
-- BC1'de `c0 ≤ c1` ise: `floor((a + b + 1) / 2)`, dördüncü renk siyah ve saydam.
-- BC2 saydamlığı 4 bit, 17 ile çarpılır.
-- BC3 saydamlığı: `a0 > a1` ise `floor(((7−k)·a0 + k·a1 + 3) / 7)`, `k = 1..6`; değilse `floor(((5−k)·a0 + k·a1 + 2) / 5)`, `k = 1..4`, sonra 0 ve 255.
+- BC1 with `c0 > c1`, and always in BC2 and BC3: `floor((2a + b + 1) / 3)` and `floor((a + 2b + 1) / 3)`.
+- BC1 with `c0 ≤ c1`: `floor((a + b + 1) / 2)`; the fourth color is black and transparent.
+- BC2 alpha has 4 bits, multiplied by 17.
+- BC3 alpha: with `a0 > a1`, `floor(((7−k)·a0 + k·a1 + 3) / 7)` for `k = 1..6`; otherwise `floor(((5−k)·a0 + k·a1 + 2) / 5)` for `k = 1..4`, then 0 and 255.
 
-**Süzme.** Ağırlıklar `wu`, `wv`, 0..255:
+**Filtering.** With the weights `wu`, `wv` in 0..255:
 
 ```
 s = (t00·(256−wu) + t10·wu)·(256−wv) + (t01·(256−wu) + t11·wu)·wv
-c = floor((s + 128) / 256),   sonuç = floor((257·c + 2048) / 4096)       u1.12, 255 → 4096
+c = floor((s + 128) / 256),   result = floor((257·c + 2048) / 4096)       u1.12, 255 → 4096
 ```
 
-## 8. Fragman denklemleri
+## 8. Pixel equations
 
-`t0`, `t1` doku sonuçlarıdır, kapalı doku 1 (4096) okunur. Renkler `u4.12`, ara çarpımlar `floor((a·b + 2048) / 4096)` ile yuvarlanır (aşağıda `a ⊗ b`).
+`t0` and `t1` are the texture results; a disabled texture reads as 1 (4096). Colors are `u4.12`, and products are rounded as `floor((a·b + 2048) / 4096)`, written `a ⊗ b` below.
 
-**Tablo okuma.** Tablo girdisi `(değer u0.16, fark s0.15)`. 16 bitlik koordinat `x` için `T(x) = değer[x / 256] + floor(fark[x / 256] · (x mod 256) / 256)`. Işık sönümü, sis eğrisi ve gamma bu tablolardan gelir, donanımda formülleri yoktur.
+**Tables.** An entry is `(value u0.16, step s0.15)`. For a 16-bit coordinate `x`, `T(x) = value[x / 256] + floor(step[x / 256] · (x mod 256) / 256)`. Light falloff, fog and gamma come from these tables; the hardware has no formulas for them.
 
-### 8.1 Işık
+### 8.1 Light
 
-`q`: `s1.16`'ya sınırlanmış sabit değer(16). `n = floor(V / 2^8)`. `D = q·q`, `R = floor(D / 2^16)`. `R ≥ 65536` ise ışık 0'dır.
+`q` is `fixed(16)`, limited to `s1.16`. `n = floor(V / 2^8)`. `D = q·q`, `R = floor(D / 2^16)`. If `R ≥ 65536` the light is 0.
 
-`terskök` için `v = x·2^(2k+16)`: `top`, `v`'nin en üst bitinin yeri ise `k = floor(top / 2) − 8`, `r = terskök(v >> 2k)`. `D` için `(k_d, r_d)`, `n·n` için `(k_n, r_n)`.
+For `invroot`, write `v = x·2^(2k+16)`: with `top` the position of the highest bit of `v`, `k = floor(top / 2) − 8` and `r = invroot(v >> 2k)`. This gives `(k_d, r_d)` for `D` and `(k_n, r_n)` for `n·n`.
 
 ```
-F = −(n·q),  F ≤ 0 ise ışık 0
+F = −(n·q),  light is 0 if F ≤ 0
 cosθ = min( floor( floor( floor( (F >> (k_d + k_n − 8))·r_d / 2^17 )·r_n / 2^17 ) / 2^8 ), 65536)
-sönüm = RADIAL(R)
-SPOT açıksa:
-  açı = floor( ((−q·SPOT_AXIS) >> (k_d + 8))·r_d / 2^17 )
-  h = min( floor((açı − SPOT_COS)·SPOT_SCALE / 2^10), 65536),  h ≤ 0 ise ışık 0
-  sönüm = floor(sönüm·SPOT(65536 − h) / 2^16)
-L = floor(cosθ·sönüm / 2^16)                    u1.16
+falloff = RADIAL(R)
+with SPOT:
+  angle = floor( ((−q·SPOT_AXIS) >> (k_d + 8))·r_d / 2^17 )
+  h = min( floor((angle − SPOT_COS)·SPOT_SCALE / 2^10), 65536),  light is 0 if h ≤ 0
+  falloff = floor(falloff·SPOT(65536 − h) / 2^16)
+L = floor(cosθ·falloff / 2^16)                    u1.16
 ```
 
-### 8.2 Atılan pikseller
+### 8.2 Discarded pixels
 
-Sırayla: derinlik testi, `DITHER`, `KILL_TEX0` (`t0.a < 2048`), `KILL_TEX1` (`t1.a < 2048`), `KILL_ALPHA` (renk çarpımından sonra `a < 41`).
+In this order: depth test, `DITHER`, `KILL_TEX0` (`t0.a < 2048`), `KILL_TEX1` (`t1.a < 2048`), `KILL_ALPHA` (`a < 41` after the color product).
 
-`KILL` bitlerinden biri açıkken derinlik testinin sonucu renk hesabından sonra uygulanır, çünkü atılan bir piksel derinliği değiştirmemelidir. Çıkan görüntü aynıdır. Farkı yalnızca görünmeyen pikselin dokusunun da okunması ve `PERF_SHADED` ile `PERF_TEXELS` sayaçlarına girmesidir.
+If a `KILL` bit is set, the depth test takes effect after the color is known, because a discarded pixel must not change the depth. The picture is the same. The only difference is that the textures of hidden pixels are read too and count in `PERF_SHADED` and `PERF_TEXELS`.
 
-Dither, ekran konumundan sabit bir desen üretir: `(12664746·px + 9560334·py + 11112540) mod 2^24 > COVERAGE` ise piksel atılır. Katsayılar 0,754877666 ve 0,569840296'nın 2^24 katıdır.
+Dither makes a fixed pattern from the screen position: the pixel is dropped if `(12664746·px + 9560334·py + 11112540) mod 2^24 > COVERAGE`. The factors are 2^24 times 0.754877666 and 0.569840296.
 
-### 8.3 Kipler
+### 8.3 Modes
 
-`f`: çarpan. `VERTEX_COLOR` açıksa köşe renginin `[0, 32767]`'ye sınırlanmış sabit değer(12)'si, kapalıysa `COLOR`. `c = min(t0 ⊗ f, 32767)`.
-`s`: `FOG` açıksa `FOG(sınırla(sabit değer(16), 0, 65535))`, değilse 0.
-`γ(x)`: `x`'i 4096'ya sınırlar. `GAMMA` açıksa `floor((GAMMA(16·min(x, 4095)) + 8) / 16)` olur.
+`f` is the factor: with `VERTEX_COLOR` the vertex color as `fixed(12)`, limited to `[0, 32767]`, otherwise `COLOR`. `c = min(t0 ⊗ f, 32767)`.
+`s` is `FOG(clamp(fixed(16), 0, 65535))` with `FOG`, otherwise 0.
+`γ(x)` limits `x` to 4096. With `GAMMA` it is `floor((GAMMA(16·min(x, 4095)) + 8) / 16)`.
 
-**LIT**, her renk kanalı için:
+**LIT**, for each color channel:
 
 ```
-gelen = min(AMBIENT + floor(LIGHT·L / 2^16), 65535)
-v = min(c ⊗ gelen, 65535)
-EMISSION açıksa v = min(v + t1 ⊗ EMISSION, 65535)
+incoming = min(AMBIENT + floor(LIGHT·L / 2^16), 65535)
+v = min(c ⊗ incoming, 65535)
+with EMISSION: v = min(v + t1 ⊗ EMISSION, 65535)
 v = v + floor(((FOG_COLOR − v)·s + 32768) / 2^16)
-sonuç = γ(v),  saydamlık = c.a
+result = γ(v),  alpha = c.a
 ```
 
-**BLEND**, `o = floor((min(OPACITY, 4096)·(65536 − s) + 32768) / 2^16)`:
+**BLEND**, with `o = floor((min(OPACITY, 4096)·(65536 − s) + 32768) / 2^16)`:
 
-| `MIX` | Renk | Saydamlık |
+| `MIX` | Color | Alpha |
 |---|---|---|
 | `SCALE` | `γ(c) ⊗ o` | `c.a` |
 | `TO_ONE` | `γ(c) ⊗ o + (4096 − o)` | `c.a` |
@@ -255,70 +255,70 @@ sonuç = γ(v),  saydamlık = c.a
 | `ALPHA_ONLY` | `γ(c)` | `c.a ⊗ o` |
 | `SCALE_ALL` | `γ(c) ⊗ o` | `c.a ⊗ o` |
 
-**SKY** ve **COPY**: `γ(c)`, `c.a`. SKY dokuyu küp yönüyle okur.
+**SKY** and **COPY**: `γ(c)`, `c.a`. SKY reads the texture with the cube direction.
 
-`OPAQUE` açıksa saydamlık 4096 olur. Dört kanal 8 bite `floor((min(x, 4096)·255 + 2048) / 4096)` ile iner.
+With `OPAQUE`, alpha is 4096. The four channels become 8 bits with `floor((min(x, 4096)·255 + 2048) / 4096)`.
 
-Motorun beş saydam malzeme formülü bu tabloya bire bir oturur: Add → `SCALE`, Mul → `TO_ONE`, MulX2 → `TO_HALF`, Alpha → `ALPHA_ONLY`, PremulAlpha → `SCALE_ALL`. Yalnızca ışıma çizen ek geçiş, ortam ışığı ve sis rengi 0 olan LIT'tir. Büyütme (SceneComposite) ve arayüz COPY'dir.
+The engine's five translucent materials map to this table: Add → `SCALE`, Mul → `TO_ONE`, MulX2 → `TO_HALF`, Alpha → `ALPHA_ONLY`, PremulAlpha → `SCALE_ALL`. The extra pass that only draws emission is LIT with ambient light and fog color 0. Upscaling (SceneComposite) and the interface use COPY.
 
-## 9. Derinlik testi ve karıştırma
+## 9. Depth test and blending
 
-`COMPARE`'in üç biti sırayla "yeni < eski", "eşit", "yeni > eski" durumlarını geçirir. `DEPTH_TEST` kapalıysa piksel geçer ve derinlik yazılmaz. Derinlik yalnızca piksel sonunda çizilirse yazılır. Piksel atabilen seçenek (dither dışında) yoksa test doku okunmadan yapılabilir, sonuç değişmez.
+The three bits of `COMPARE` let a pixel pass when "new < old", "equal" and "new > old", in this order. With `DEPTH_TEST` off, the pixel passes and no depth is written. Depth is written only for a pixel that is drawn in the end. If no option that can drop the pixel is on (other than dither), the test may run before the texture is read; the result is the same.
 
-8 bitlik kaynak `k` ve hedef `h` için `r(x) = floor((y + floor(y / 256)) / 256)`, `y = min(x, 65025) + 128`. Bu, `x / 255`'in en yakın tam sayısıdır.
+For an 8-bit source `s` and destination `d`, `r(x) = floor((y + floor(y / 256)) / 256)` with `y = min(x, 65025) + 128`. This is `x / 255` rounded to the nearest integer.
 
-| `BLEND` | Sonuç, dört kanalda |
+| `BLEND` | Result in all four channels |
 |---|---|
-| `NONE` | `r(255·k)` |
-| `ADD` | `r(255·(k + h))` |
-| `MUL` | `r(k·h)` |
-| `MULX2` | `r(2·k·h)` |
-| `ALPHA` | `r(k·k.a + h·(255 − k.a))` |
-| `PREMUL` | `r(255·k + h·(255 − k.a))` |
+| `NONE` | `r(255·s)` |
+| `ADD` | `r(255·(s + d))` |
+| `MUL` | `r(s·d)` |
+| `MULX2` | `r(2·s·d)` |
+| `ALPHA` | `r(s·s.a + d·(255 − s.a))` |
+| `PREMUL` | `r(255·s + d·(255 − s.a))` |
 
-`COLOR_MASK` bitlerinden sıfır olan kanal değişmez.
+A channel whose `COLOR_MASK` bit is zero does not change.
 
-## 10. Küçük sayılar
+## 10. Small numbers
 
-Mip yolunda sayı `m·2^e`'dir, `m` 12 bittir ve en üst biti birdir ya da sayı sıfırdır. Her işlemin sonucu 12 bite kesilir (sıfıra doğru). Toplama ve çıkarmada küçük sayı, iki koruma bitiyle birlikte büyüğün üssüne kaydırılırken kesilir, üs farkı 13'ten büyükse atılır. Eğimler `f32` sonuçlarının üst 12 bitidir.
+On the mip level path a number is `m·2^e`, where `m` has 12 bits with the top bit set, or the number is zero. Every result is cut to 12 bits, towards zero. In additions and subtractions, the smaller number is shifted to the larger exponent with two guard bits and cut; it is dropped if the exponents differ by more than 13. Slopes are the upper 12 bits of the `f32` results.
 
-`log2(m·2^e) = 64·(e + 11) + L[floor(m / 32) mod 64]`, birim 1/64. `L[i]`, `64·log2(1 + (2i + 1)/128)`'in en yakın tam sayısıdır. `ρ² = 0` ise düzey 0'dır. Sıra: `lod = floor(log2(ρ²·S²) / 2) − log2(S)`, düzey `floor((lod + 8·LOD_BIAS + 32) / 64)`.
+`log2(m·2^e) = 64·(e + 11) + L[floor(m / 32) mod 64]` in units of 1/64. `L[i]` is `64·log2(1 + (2i + 1)/128)` rounded to the nearest integer. If `ρ² = 0` the level is 0. The order is `lod = floor(log2(ρ²·S²) / 2) − log2(S)`, then the level is `floor((lod + 8·LOD_BIAS + 32) / 64)`.
 
-`S`'nin gerçek değeri `S·2^(U − 23)`, üst 12 biti kullanılır.
+The real value of `S` is `S·2^(U − 23)`; its upper 12 bits are used.
 
-## 11. Sayı biçimleri neden böyle
+## 11. Why these number formats
 
-`model/tests/precision_study.cpp` her ara değerin alt bitlerini sırayla keser ve altı test sahnesini `refgpu` (double) ile karşılaştırır. Tablo PSNR'dır (dB): iki görüntü arasındaki ortalama farkın logaritmik ölçüsü, büyük olması iyidir, 40 dB üstünde fark gözle zor seçilir. Hepsi ölçüm. Kalın satır seçilen biçimdir.
+`model/tests/precision_study.cpp` cuts the low bits of one intermediate value at a time and compares six test scenes with `refgpu` (double precision). The table shows PSNR in dB, all measured. Higher is better, and above 40 dB a difference is hard to see. The chosen format is bold.
 
-| Ara değer | Bit | triangles | textures | room | blending | sky | interface | en düşük |
+| Value | Bits | triangles | textures | room | blending | sky | interface | lowest |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1/w ağırlıkları | 12 | 61.5 | 37.5 | 57.4 | 56.9 | 57.3 | 56.1 | 37.5 |
-| 1/w ağırlıkları | 16 | 61.5 | 47.4 | 57.5 | 56.9 | 58.0 | 56.1 | 47.4 |
-| 1/w ağırlıkları | 18 | 61.5 | 47.3 | 57.5 | 56.9 | 57.9 | 56.1 | 47.3 |
-| 1/w ağırlıkları | **24** | 61.5 | 48.1 | 57.5 | 56.9 | 57.9 | 56.1 | 48.1 |
-| Konum ve doku ara değer katsayısı | 16 | 59.9 | 45.4 | 57.1 | 54.1 | 56.6 | 56.1 | 45.4 |
-| Konum ve doku ara değer katsayısı | 18 | 61.5 | 47.7 | 57.5 | 56.5 | 57.9 | 56.1 | 47.7 |
-| Konum ve doku ara değer katsayısı | 20 | 61.5 | 48.0 | 57.5 | 56.8 | 57.9 | 56.1 | 48.0 |
-| Konum ve doku ara değer katsayısı | **24** | 61.5 | 48.1 | 57.5 | 56.9 | 57.9 | 56.1 | 48.1 |
-| Renk, normal, sis ara değer katsayısı | 10 | 59.1 | 48.1 | 57.5 | 56.9 | 57.7 | 56.1 | 48.1 |
-| Renk, normal, sis ara değer katsayısı | 12 | 61.1 | 48.1 | 57.5 | 56.9 | 57.9 | 56.1 | 48.1 |
-| Renk, normal, sis ara değer katsayısı | 14 | 61.4 | 48.1 | 57.5 | 56.9 | 57.9 | 56.1 | 48.1 |
-| Renk, normal, sis ara değer katsayısı | **17** | 61.5 | 48.1 | 57.5 | 56.9 | 57.9 | 56.1 | 48.1 |
-| Işık vektörü ve normal bileşeni | 12 | 61.5 | 48.1 | 56.6 | 56.9 | 57.9 | 56.1 | 48.1 |
-| Işık vektörü ve normal bileşeni | 14 | 61.5 | 48.1 | 57.4 | 56.9 | 57.9 | 56.1 | 48.1 |
-| Işık vektörü ve normal bileşeni | 16 | 61.5 | 48.1 | 57.5 | 56.9 | 57.9 | 56.1 | 48.1 |
-| Işık vektörü ve normal bileşeni | **18** | 61.5 | 48.1 | 57.5 | 56.9 | 57.9 | 56.1 | 48.1 |
-| Renk, noktadan sonraki bit | 8 | 40.1 | 45.2 | 45.6 | 48.0 | 47.8 | 51.3 | 40.1 |
-| Renk, noktadan sonraki bit | 9 | 40.7 | 47.0 | 48.0 | 52.5 | 51.1 | 53.9 | 40.7 |
-| Renk, noktadan sonraki bit | 10 | 44.5 | 47.7 | 52.5 | 55.1 | 53.9 | 55.1 | 44.5 |
-| Renk, noktadan sonraki bit | **12** | 61.5 | 48.1 | 57.5 | 56.9 | 57.9 | 56.1 | 48.1 |
+| 1/w weights | 12 | 61.5 | 37.5 | 57.4 | 56.9 | 57.3 | 56.1 | 37.5 |
+| 1/w weights | 16 | 61.5 | 47.4 | 57.5 | 56.9 | 58.0 | 56.1 | 47.4 |
+| 1/w weights | 18 | 61.5 | 47.3 | 57.5 | 56.9 | 57.9 | 56.1 | 47.3 |
+| 1/w weights | **24** | 61.5 | 48.1 | 57.5 | 56.9 | 57.9 | 56.1 | 48.1 |
+| Position and texture weights | 16 | 59.9 | 45.4 | 57.1 | 54.1 | 56.6 | 56.1 | 45.4 |
+| Position and texture weights | 18 | 61.5 | 47.7 | 57.5 | 56.5 | 57.9 | 56.1 | 47.7 |
+| Position and texture weights | 20 | 61.5 | 48.0 | 57.5 | 56.8 | 57.9 | 56.1 | 48.0 |
+| Position and texture weights | **24** | 61.5 | 48.1 | 57.5 | 56.9 | 57.9 | 56.1 | 48.1 |
+| Color, normal and fog weights | 10 | 59.1 | 48.1 | 57.5 | 56.9 | 57.7 | 56.1 | 48.1 |
+| Color, normal and fog weights | 12 | 61.1 | 48.1 | 57.5 | 56.9 | 57.9 | 56.1 | 48.1 |
+| Color, normal and fog weights | 14 | 61.4 | 48.1 | 57.5 | 56.9 | 57.9 | 56.1 | 48.1 |
+| Color, normal and fog weights | **17** | 61.5 | 48.1 | 57.5 | 56.9 | 57.9 | 56.1 | 48.1 |
+| Light vector and normal | 12 | 61.5 | 48.1 | 56.6 | 56.9 | 57.9 | 56.1 | 48.1 |
+| Light vector and normal | 14 | 61.5 | 48.1 | 57.4 | 56.9 | 57.9 | 56.1 | 48.1 |
+| Light vector and normal | 16 | 61.5 | 48.1 | 57.5 | 56.9 | 57.9 | 56.1 | 48.1 |
+| Light vector and normal | **18** | 61.5 | 48.1 | 57.5 | 56.9 | 57.9 | 56.1 | 48.1 |
+| Color, fraction bits | 8 | 40.1 | 45.2 | 45.6 | 48.0 | 47.8 | 51.3 | 40.1 |
+| Color, fraction bits | 9 | 40.7 | 47.0 | 48.0 | 52.5 | 51.1 | 53.9 | 40.7 |
+| Color, fraction bits | 10 | 44.5 | 47.7 | 52.5 | 55.1 | 53.9 | 55.1 | 44.5 |
+| Color, fraction bits | **12** | 61.5 | 48.1 | 57.5 | 56.9 | 57.9 | 56.1 | 48.1 |
 
-Seçimlerin gerekçesi:
+Reasons:
 
-- **1/w ağırlıkları 24 bit.** 16 bit bu sahnelerde yeterli görünüyor, 12 bit yetmiyor. Oyunda yakın ve uzak ucu arasında 1/w'si bin kat değişen zeminler olabileceği için `f32`'nin bütün anlamlı kısmı tutuldu.
-- **Konum ve doku katsayısı 24 bit.** 18 bit bu sahnelerde 0,4 dB kaybettiriyor. Kayıp, bir üçgende dokunun kaç kez yinelendiğiyle büyüyor: 50 yinelemeli 1024 texel'lik zeminde 18 bit 0,2 texel, 24 bit 0,003 texel hata demek (hesap).
-- **Diğer katsayılar 17 bit, ışık vektörleri 18 bit.** Daha azı da yeterdi. DSP48E2 çarpıcısının girişleri 27 ve 18 bit olduğu için bu genişlikler ek kaynak istemiyor.
-- **Renkte 12 kesir bit.** 10 bitte en düşük değer 44,5 dB'ye iniyor. Hata, toplayarak karıştırma aynı pikselde üst üste bindikçe birikiyor, bu yüzden en çok "triangles" sahnesinde görünüyor.
-- **Derinlik 24 bit.** K4 kararı: 60 URAM'e sığıyor.
+- **24 bits for the 1/w weights.** 16 bits look sufficient in these scenes, 12 bits are not. Floors in the game may have a 1/w that changes a thousandfold from near to far, so the full `f32` significand is kept.
+- **24 bits for position and texture weights.** 18 bits lose 0.4 dB in these scenes. The loss grows with the number of repeats across a triangle: on a floor with 50 repeats of 1024 texels, 18 bits are off by 0.2 texels and 24 bits by 0.003 (calculated).
+- **17 bits for the other weights, 18 bits for light vectors.** Fewer would do, but the inputs of a DSP48E2 multiplier have 27 and 18 bits, so these widths cost nothing extra.
+- **12 fraction bits for colors.** With 10 bits the lowest value drops to 44.5 dB. The error adds up with additive blending on the same pixel, which is why the "triangles" scene shows it most.
+- **24 bits for depth.** They fit into the 60 URAMs.
 
-En düşük değerler "textures" sahnesinden geliyor. Oradaki farkın kaynağı hassasiyet değil, tek pikselde komşu texel'in ya da mip düzeyinin seçilmesi: en yakın texel süzmesi ve alfa testi keskin sınırlar üretiyor.
+The lowest values come from the "textures" scene. The cause there is not precision: single pixels select the neighbouring texel or mip level, because nearest filtering and alpha tests make hard edges.

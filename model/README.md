@@ -1,1 +1,1 @@
-GPU'nun C++ modelleri: `refgpu` (float) ve `kvmodel` (RTL ile bit bit aynı) (F3.1, F3.2).
+C++ models of the GPU: `refgpu` (double precision reference) and `kvmodel` (bit-exact with the RTL).

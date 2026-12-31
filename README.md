@@ -1,95 +1,89 @@
 # kvgpu
 
-Kria KV260 kartının FPGA'sine yazılmış, sabit işlevli (fixed-function) küçük bir GPU ve onu kullanan her şey: belirtim, C++ modelleri, SystemVerilog, Linux sürücüsü, Yocto katmanı ve HPL2 oyun motorunun bu GPU ile çizen bir uyarlaması.
+A small fixed-function GPU for the FPGA of the Kria KV260 board, and everything needed to use it: specification, C++ models, SystemVerilog, Linux driver, Yocto layer and a port of the HPL2 game engine that draws with it.
 
-Hedef, motorun 640×360 sahneyi 200 MHz'de en az 30 FPS ile çizip 1280×720 ekrana vermesi.
+The goal is to render a 640×360 scene at 30 FPS or more with a 200 MHz clock and show it at 1280×720.
 
-> Bu repoda oyuna ait hiçbir dosya yok ve olmayacak. Testler kodla üretilen kendi sahnelerimizi kullanır. Oyunu çalıştırmak için kendi kopyan gerekir.
+> This repository contains no game files. The tests use scenes that our own code generates. To play the game you need your own copy.
 
-## Durum
+## Status
 
-Simülasyonda bitti, gerçek kartta henüz denenmedi. Güncel sayılar [`docs/DURUM.md`](docs/DURUM.md) içinde.
+The design is finished in simulation and has passed place and route in Vivado at 200 MHz. The first test on the board is next. Current numbers are in [`docs/STATUS.md`](docs/STATUS.md).
 
-| Parça | Durum |
+| Part | Status |
 |---|---|
-| Belirtim ve C++ modelleri | Bitti. Model, motorun kendi shader'larının çıktısına en az 54 dB benziyor (ölçüm) |
-| RTL (devrenin SystemVerilog tarifi) | Bitti. 4000 rastgele komut listesinde modelle bit bit aynı (ölçüm) |
-| Linux sürücüsü | QEMU'da sahte aygıtla sınandı |
-| Vivado betikleri | Yazıldı, gerçek sentez raporu bekleniyor |
-| Yocto katmanı | Tarifler ayrıştırılıyor, imaj denenmedi |
-| Kart | Denenmedi |
+| Specification and C++ models | Done. At least 54 dB PSNR against the engine's own shaders |
+| RTL | Done. Bit-exact with the model on 4000 random command lists |
+| Vivado | Meets 200 MHz with 0.18 ns to spare, 40 % of the LUTs |
+| Linux driver | Passes its tests in a virtual machine, on the board's own kernel |
+| Board | Not tested yet |
 
-## Nasıl çalışıyor
+## How it works
 
 ```
-motor (engine/)  ->  libkvgpu  ->  kvgpu.ko  ->  GPU (rtl/)  ->  DDR4  ->  DisplayPort
-                        |
-                        +->  C++ modeli ya da simülasyondaki RTL (kart olmadan)
+engine (engine/)  ->  libkvgpu  ->  kvgpu.ko  ->  GPU (rtl/)  ->  DDR4  ->  DisplayPort
+                         |
+                         +->  C++ model or simulated RTL (no board needed)
 ```
 
-Motor her karede üçgenleri, dokuları ve ışık değerlerini `libkvgpu`'ya verir. O da bunları komut listesine çevirir. GPU listeyi bellekten okur, köşeleri dönüştürür, üçgenleri piksellere böler, dokuyu ve tek bir ışığı hesaplayıp sonucu çipin içindeki karo belleğinde (tile memory) toplar. Bitmiş görüntü belleğe yazılır ve ekran denetleyicisi onu kopyalamadan gösterir.
+The engine hands triangles, textures and light values to `libkvgpu`, which turns them into a command list. The GPU reads the list from memory, transforms the vertices, rasterizes the triangles and computes texture and one light per pixel. The result collects in a tile memory inside the chip. The finished picture goes to DDR4, and the display controller shows it without a copy.
 
-| Klasör | İçerik |
+| Folder | Contents |
 |---|---|
-| `docs/SPEC.md`, `spec/` | GPU'nun belirtimi, yazmaç ve paket listesi |
-| `model/` | Bit bit kesin model (`kvmodel`) ve çift duyarlıklı başvuru (`refgpu`) |
-| `rtl/`, `tb/` | Devre ve Verilator testleri |
-| `libkvgpu/` | Komut listesi kitaplığı ve kart öz testi |
-| `kernel/` | Linux DRM sürücüsü ve device tree overlay |
-| `vivado/` | Sentez ve bitstream betikleri |
-| `yocto/` | PetaLinux 2024.1 için `meta-kvgpu` katmanı |
-| `engine/` | HPL2 Handyman kopyası ve bizim çizim arka ucumuz |
-| `tools/` | Geliştirme ortamı, test sahneleri, paketleme |
+| `docs/SPEC.md`, `spec/` | Specification, registers and packets |
+| `model/` | Bit-exact model (`kvmodel`) and double precision reference (`refgpu`) |
+| `rtl/`, `tb/` | The hardware and its Verilator tests |
+| `libkvgpu/` | Command list library and board self test |
+| `kernel/` | Linux DRM driver and device tree overlay |
+| `vivado/` | Synthesis and bitstream scripts |
+| `yocto/` | The `meta-kvgpu` layer for PetaLinux 2024.1 |
+| `engine/` | HPL2 Handyman with our rendering back end |
+| `tools/` | Development environment, test scenes, packaging |
 
-## PC'de dene
+## Try it on a PC
 
-Kart gerekmez. Debian 12 ya da Ubuntu 22.04 ve üstü yeterli (`xz-utils` paketi genellikle kuruludur). Root hakkı istemez. Yaklaşık 10 GB boş yer ve ilk kurulumda bir saate yakın süre ister.
+You need Debian 12 or Ubuntu 22.04 or newer, about 10 GB of disk space, and up to an hour for the first setup. No board and no root access.
 
 ```sh
+# Install compilers and tools into ~/.local/share/kvgpu-dev
 tools/dev/setup.sh
-# Derleyiciyi ve araçları ~/.local/share/kvgpu-dev klasörüne kurar.
-# Sisteme bir şey yüklemez; klasörü silince iz kalmaz.
 
+# Build the engine for this PC with our GPU as the renderer
 tools/dev/run.sh tools/build_engine.sh x64 kvgpu /work/build/x64
-# run.sh        : arkasındaki komutu kurulan ortamın içinde çalıştırır; repo orada /work olur
-# x64           : bu bilgisayar için derler (kart için arm64)
-# kvgpu         : bizim GPU ile çizen sürüm
-# /work/build/x64 : derleme klasörü
 
+# Pack it with its libraries and the test scenes
 tools/dev/run.sh tools/package.sh preview /work/build/x64 /work/build/kvgpu-onizleme.tar.xz
-# preview : PC önizleme paketi; kütüphaneleri ve test sahnelerini de içine koyar
 
+# Open a test scene. For your own copy of the game add: --game "/path/to/game"
 tar -xJf build/kvgpu-onizleme.tar.xz -C build && build/kvgpu-onizleme/onizleme.sh
-# Test sahnesini pencerede açar. Kendi oyun kopyan için: --game "/yol/oyun"
 ```
 
-Önizlemede GPU'nun yazılım modeli çizer. Kare başına yarım saniye kadar sürer, amacı hız değil görüntünün doğruluğudur.
+`run.sh` runs a command inside the installed environment, where the repository is `/work`. The software model draws the picture, so a frame takes about half a second.
 
-Docker kullanıyorsan `docker build -t kvgpu-dev .` aynı ortamı verir.
+With Docker, `docker build -t kvgpu-dev .` gives the same environment.
 
-## Testler
+## Tests
 
 ```sh
+# Models, library, self test and the driver's command check (under a minute)
 cmake -S . -B build && cmake --build build && (cd build && ctest)
-# Modeller, kitaplık, öz test ve sürücünün komut denetimi; bir dakikadan kısa sürer
 
-tools/dev/run.sh tb/run.sh
-# RTL testlerinin hepsi, saatler sürebilir. Kısa hâli: tb/run.sh +count=20000
+# RTL tests, short version. Without +count they take hours
+tools/dev/run.sh tb/run.sh +count=20000
 ```
 
-## Kart
+## Run it on the board
 
-1. Sentez ve bitstream: [`vivado/README.md`](vivado/README.md)
-2. PetaLinux imajı, yükleme ve öz test: [`docs/PETALINUX.md`](docs/PETALINUX.md)
-3. Bir şey ters giderse: [`docs/HATA_AYIKLAMA.md`](docs/HATA_AYIKLAMA.md)
+1. Synthesis and bitstream: [`vivado/README.md`](vivado/README.md)
+2. Installation, self test and game: [`docs/PETALINUX.md`](docs/PETALINUX.md)
+3. If something goes wrong: [`docs/DEBUGGING.md`](docs/DEBUGGING.md)
 
-## Bilinen eksikler
+## Limits
 
-- Nesne başına bir ışık var. Gölge, normal haritası, parlama (specular), bloom ve su yansıması yok.
-- Doku filtresi bilinear, mip düzeyleri arasında geçiş yok.
-- Tam ekran efektleri işlemcide hesaplanıyor.
-- GPU her kare için bütün bellek adreslerini fiziksel adres olarak kullanır. Güvenliği sürücünün komut denetimi sağlar.
-- Hız sayıları simülasyondandır, karttaki DDR4 gecikmesini içermez.
+- One light per object. No shadows, normal maps, specular, bloom or water reflections.
+- Bilinear filtering, no blending between mip levels.
+- Full screen effects run on the CPU.
+- The GPU uses physical addresses. The driver checks every command list before it runs.
 
 ## Licence
 

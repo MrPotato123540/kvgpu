@@ -1,7 +1,7 @@
 # meta-kvgpu
 
-PetaLinux 2024.1 (Yocto langdale) için katman: çekirdek sürücüsü, bitstream ve overlay, öz test ve oyunun motoru. Oyun verisi içermez.
+Layer for PetaLinux 2024.1 (Yocto langdale): kernel driver, bitstream and overlay, self test and engine. No game data.
 
-Kurulum adımları: [`docs/PETALINUX.md`](../docs/PETALINUX.md). `check.sh` katmanı PetaLinux olmadan, AMD'nin açık katmanlarıyla dener.
+The steps are in [`docs/PETALINUX.md`](../docs/PETALINUX.md#as-a-new-image). `check.sh` tests the layer with AMD's public layers, without PetaLinux.
 
-Tarifler kaynağı bu repodan alır, bu yüzden klasör reponun içinde kalmalı.
+The recipes take their sources from this repository, so keep the folder inside it.

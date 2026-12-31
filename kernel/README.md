@@ -1,41 +1,39 @@
-# Linux sürücüsü
+# Linux driver
 
-`kvgpu.ko`, GPU'yu Linux'a `/dev/dri/renderD*` aygıtı olarak tanıtan küçük bir DRM (Direct Rendering Manager, çekirdeğin grafik altyapısı) sürücüsüdür. Lisansı GPL-2.0-only.
+`kvgpu.ko` is a small DRM driver that offers the GPU to Linux as `/dev/dri/renderD*`. Licence: GPL-2.0-only.
 
-| Dosya | İşi |
+| File | Purpose |
 |---|---|
-| `kvgpu_drm.h` | Uygulamalarla arayüz (ioctl'ler) |
-| `kvgpu_drv.c` | Aygıtı bulma, tampon (buffer) ayırma ve paylaşma |
-| `kvgpu_job.c` | Komut halkası, kesme, zaman aşımı ve sıfırlama |
-| `kvgpu_check.c` | Komut listelerinin denetimi |
-| `kvgpu_fake.c` | Donanımsız deneme aygıtı (`fake=1`) |
-| `kvgpu_regs.h` | `spec/kvgpu.yaml`'dan üretilir |
+| `kvgpu_drm.h` | Interface for programs (ioctls) |
+| `kvgpu_drv.c` | Finding the device, allocating and sharing buffers |
+| `kvgpu_job.c` | Command ring, interrupt, timeout and reset |
+| `kvgpu_check.c` | Checks command lists |
+| `kvgpu_fake.c` | Test device without hardware (`fake=1`) |
+| `kvgpu_regs.h` | Generated from `spec/kvgpu.yaml` |
 
-## Neden her liste denetleniyor
+## Why every list is checked
 
-Kartın varsayılan ayarında SMMU (GPU ile bellek arasındaki adres denetleyicisi) kapalıdır. Yani GPU'ya verilen yanlış bir adres çekirdeğin belleğini bozabilir. Bu yüzden sürücü şunları yapar:
+The SMMU, which could limit the GPU's memory access, is off by default on this board. A wrong address could overwrite kernel memory. So the driver:
 
-1. Listeyi kendi belleğine kopyalar. Uygulama listeyi sonradan değiştirse bile çalışan şey denetlenen kopyadır. `CALL` ile çağrılan listeler de kopyalanıp yerine yazılır.
-2. Durum yazmaçlarını GPU gibi izler ve her `DRAW`, `LOAD`, `STORE` için dokunulabilecek en geniş adres aralığını hesaplar: köşeler, indeksler, dokuların bütün düzeyleri ve yüzleri, karo hedefleri.
-3. Aralık bütünüyle o uygulamanın tek bir tamponu içinde değilse listeyi `EINVAL` ile reddeder.
+1. copies the list, and the lists it calls, into its own memory. A program cannot change it after the check;
+2. follows the state registers like the GPU does and computes the widest address range each `DRAW`, `LOAD` and `STORE` can touch;
+3. rejects the list with `EINVAL` unless every range lies inside one buffer of that program.
 
-GPU'yu başka bir uygulama kullandıysa sıradaki listeden önce karo belleği temizlenir, durum ve eğri tabloları geri yüklenir. Böylece uygulamalar birbirinin görüntüsünü göremez.
+When another program used the GPU before, the driver clears the tile memory and restores state and curve tables first. Programs cannot see each other's pictures.
 
-Bir iş 3 saniyeden uzun sürerse ya da GPU hata verirse sürücü GPU'yu sıfırlar. Bekleyen işler `EIO` ile biter, sonraki işler normal çalışır.
+If a job takes longer than 3 seconds or the GPU reports an error, the driver resets the GPU. Waiting jobs end with `EIO`, later jobs run normally.
 
-## Derleme ve testler
+## Build and test
 
 ```sh
-make -C kernel KERNEL_SRC=/yol/linux-derleme ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-
-# KERNEL_SRC    : derlenmiş çekirdeğin çıktı klasörü (make O=... ile verilen yer)
-# ARCH          : hedef mimari
-# CROSS_COMPILE : çapraz derleyicinin ön eki
+# KERNEL_SRC is the output folder of a finished kernel build (make O=...)
+make -C kernel KERNEL_SRC=/path/linux-build ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-
 
-kernel/tests/run_qemu.sh /yol/linux-derleme
-# Modülü sahte aygıtla ARM64 QEMU'da yükler. Çekirdeğin kilit, bellek ve DMA
-# denetimleri açıktır (tests/kernel.config); onların uyarısı da testi düşürür.
+# Load the module with the fake device in an ARM64 virtual machine.
+# The kernel's lock, memory and DMA checks are on (tests/kernel.config), and a warning fails the test
+kernel/tests/run_qemu.sh /path/linux-build
 ```
 
-`run_board_kernel.sh` aynı denemeyi kartın kendi çekirdeği ve kurulum paketiyle yapar, bkz. [`docs/PETALINUX.md`](../docs/PETALINUX.md).
+`run_board_kernel.sh` does the same with the board's own kernel and the install package, see [`docs/PETALINUX.md`](../docs/PETALINUX.md).
 
-`check_fuzz` rastgele listeleri denetimden geçirir, kabul edilenleri GPU modelinde çalıştırır ve tampon dışına tek bir erişim bile olmadığını doğrular. CI'da koşar.
+`check_fuzz` sends random lists through the check, runs the accepted ones on the GPU model and makes sure that none reaches outside its buffers. It runs in CI.

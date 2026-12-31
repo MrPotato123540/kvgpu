@@ -1,1 +1,1 @@
-Repo sahibinin gönderdiği ölçüm, sentez ve kart raporları (Bölüm 7).
+Place for measurement, synthesis and board reports.

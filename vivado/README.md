@@ -1,81 +1,70 @@
-# Vivado betikleri
+# Vivado scripts
 
-Betikler Vivado 2024.1 için yazıldı ve yalnızca Tcl kullanıyor, yani Windows'ta da Linux'ta da aynı çalışır. Üretilen proje ve bitstream repoya girmez.
+For Vivado 2024.1. The scripts use only Tcl and work on Windows and Linux. The project and the bitstream are not stored in the repository.
 
-## H4: modüllerin tek tek sentezi
+## Synthesis of single modules
 
 ```sh
 vivado -mode batch -source vivado/ooc.tcl -tclargs all
-# -mode batch : pencere açmadan çalışır, bitince kapanır
-# -source     : çalıştırılacak betik
-# -tclargs    : bundan sonrası betiğin kendi seçenekleridir; "all" bütün modüller demek
 
+# Only two modules, with place and route: slower, but the timing is real
 vivado -mode batch -source vivado/ooc.tcl -tclargs kv_tex kv_frag -route
-# kv_tex kv_frag : yalnızca bu modüller
-# -route : yerleştirme ve yönlendirme (place and route) de yapar; daha uzun sürer, ama süreler gerçek olur
 ```
 
-Her modül için `reports/ooc/MODÜL/` altına kaynak ve zamanlama raporları (`timing_list.rpt` en yavaş 300 yolu birer satırla yazar), `reports/ooc/summary.txt` içine tek satırlık özet yazılır.
+This builds each module alone, without pins and processor ("out of context"), and shows early which one is too large or too slow. Reports go to `reports/ooc/MODULE/`, with one line per module in `reports/ooc/summary.txt`. `timing_list.rpt` lists the 300 slowest paths.
 
-"Out-of-context" (OOC), modülün pinler ve işlemci olmadan tek başına sentezlenmesi demektir. Hangi modülün çok büyük ya da çok yavaş olduğunu bütün tasarımı beklemeden gösterir.
-
-## H5: bütün tasarım
+## Complete design
 
 ```sh
+# Quick check: only build and validate the block design
 vivado -mode batch -source vivado/build.tcl -tclargs -stop bd
-# -stop bd : yalnızca blok tasarımı (block design) kurup denetler; ilk deneme için hızlı yol
 
+# Everything, with up to 4 jobs. Each needs several GB of memory
 vivado -mode batch -source vivado/build.tcl -tclargs -jobs 4
-# -jobs 4 : aynı anda en çok 4 iş; her biri birkaç GB bellek ister
-# Windows'ta uzun klasör yolları sorun çıkarabilir, orada -dir C:/kv ekle
 ```
 
-Sonuç `build/vivado/kvgpu.bit.bin` dosyasıdır, raporlar `reports/impl/` altındadır. WNS (en kötü yolun süre payı) sıfırın altındaysa betik raporları yazar, bitstream üretmeden hatayla durur.
+The result is `build/vivado/kvgpu.bit.bin`, with reports in `reports/impl/`. If timing fails, the script writes the reports and stops with an error instead of making a bitstream.
 
-KV260'ın kart dosyaları kurulu değilse betik bunu söyler: Vivado'da **Tools > Vivado Store > Boards** altından Kria KV260 seçilir.
+- On Windows, add `-dir C:/kv`, because long paths can fail.
+- The script says so if the board files are missing. Install them in Vivado under **Tools > Vivado Store > Boards** (Kria KV260).
 
-### Büyük sürüm
+## Larger GPU
+
+`-pipes 2 -units 2` builds two pixel pipelines and two vertex units. Without them you get the small GPU.
 
 ```sh
+# Size and timing first
 vivado -mode batch -source vivado/ooc.tcl -tclargs kvgpu_top -pipes 2 -units 2 -route -out reports/ooc2
-# -pipes 2 : iki piksel hattı
-# -units 2 : iki köşe birimi
-# -route   : yerleştirip yönlendirir, süreler gerçek olur
-# -out     : raporların klasörü, küçük sürümün raporları silinmesin diye ayrı
-```
 
-`build.tcl` de aynı iki seçeneği alır. Yazılmazlarsa küçük sürüm derlenir. Büyük sürümü ayrı klasöre üret ki kartta denenen küçük sürümün `kvgpu.bit.bin` dosyası silinmesin:
-
-```sh
+# Complete design in its own folder, so the small bitstream stays
 vivado -mode batch -source vivado/build.tcl -tclargs -pipes 2 -units 2 -dir C:/kv2 -out reports/impl2
 ```
 
-İki sürümün yazmaçları ve komutları aynıdır. Sürücü, overlay ve `libkvgpu` ikisiyle de değişmeden çalışır.
+Both have the same registers and commands. Driver, overlay and `libkvgpu` work with either.
 
-## Raporları okuma
+## Reading the reports
 
 ```sh
-python3 tools/read_reports.py               # reports/ooc ve reports/impl
-python3 tools/read_reports.py reports/impl --paths 20
-# --paths 20 : en yavaş 20 yolu göster
+python3 tools/read_reports.py                          # reports/ooc and reports/impl
+python3 tools/read_reports.py reports/impl --paths 20  # with the 20 slowest paths
 ```
 
-LUT, FF, DSP, BRAM ve URAM kullanımını, zamanlamayı ve en yavaş yolları yazar, bölüm 4.7'deki sınırlarla karşılaştırır.
+It prints resources, timing and the slowest paths, and compares them with our limits: 70 % LUT, 50 % DSP, 70 % BRAM, 60 URAM.
 
-## AMD'nin örnekleriyle farklar
+## Differences from AMD's examples
 
-`kria-vitis-platforms` deposunun 2023.2 dalındaki `k26_base_starter_kit` ve `kv260_ispMipiRx_vcu_DP` tasarımlarıyla karşılaştırıldı (2024.1 için ayrı dal yok).
+Compared with `k26_base_starter_kit` and `kv260_ispMipiRx_vcu_DP` in the 2023.2 branch of `kria-vitis-platforms` (there is no branch for 2024.1).
 
-| Konu | AMD | Biz | Neden |
+| | AMD | Here | Reason |
 |---|---|---|---|
-| Kart | `*:kv260_som:*`, `kv260_carrier` bağlantısı | Aynı | |
-| İşlemci ayarı | Kart ön ayarı (preset), sonra elle yüzlerce satır | Kart ön ayarı, sonra yalnızca değişenler | DDR4, saat ve DisplayPort ayarları ön ayardan gelir |
-| Saat | 100 MHz `pl_clk0`, `clk_wiz` ile 50–300 MHz | 200 MHz `pl_clk0`, `clk_wiz` yok | Tek saat yetiyor |
-| Kontrol yolu | `M_AXI_HPM0_LPD`, `axi_interconnect` | `M_AXI_HPM0_FPD`, SmartConnect | `0xA0000000` adresi, belgedeki plan |
-| Bellek yolu | HP0, HP2, HPC0; yalnızca alt 2 GB | HP0; alt ve üst 2 GB | GPU 40 bit adres kullanıyor, belleğin tamamına erişmeli |
-| Fan | TTC0 `wave_o[2]`, A12, LVCMOS33, sürüş 4 | Aynı | |
-| Çıktı | Vitis için genişletilebilir `.xsa` | `.bit.bin` ve sabit `.xsa` | Vitis kullanılmıyor |
+| Processor settings | Board preset plus hundreds of manual lines | Board preset plus the changes | DDR4, clocks and DisplayPort come from the preset |
+| Clock | 100 MHz `pl_clk0` and `clk_wiz` | 200 MHz `pl_clk0` | One clock is enough |
+| Control bus | `M_AXI_HPM0_LPD`, `axi_interconnect` | `M_AXI_HPM0_FPD`, SmartConnect | Registers at `0xA0000000` |
+| Memory bus | HP0, HP2, HPC0, lower 2 GB | HP0, lower and upper 2 GB | The GPU uses 40-bit addresses |
+| Output | Extensible `.xsa` for Vitis | `.bit.bin` and fixed `.xsa` | Vitis is not used |
 
-## Vivado olmadan ne denendi
+Board part, carrier connection and fan control are the same.
 
-`vivado/tests/test_scripts.tcl` betikleri sahte Vivado komutlarıyla çalıştırır. Yazım hatalarını, dosya yollarını, seçenek adlarını ve akışı (yavaş tasarımda bitstream üretmeme dâhil) denetler. IP adlarının, işlemci ayarlarının ve adres bölgelerinin doğru olduğunu ancak gerçek Vivado gösterir. İlk deneme bu yüzden `-stop bd` ile yapılmalı.
+## Testing without Vivado
+
+`vivado/tests/test_scripts.tcl` runs the scripts with fake Vivado commands. It checks syntax, paths, options and the flow, for example that a design that is too slow gives no bitstream.

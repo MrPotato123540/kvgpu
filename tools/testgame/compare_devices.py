@@ -7,9 +7,9 @@ usage: compare_devices.py PROGRAM TESTGAME [--glsl DIR] [--map NAME ...] [--fram
 
 Devices are the names KVGPU_DEVICE accepts: "gl" runs the engine's own shaders
 on Mesa llvmpipe, "ref" is the double precision model, "model" the bit exact
-one.  All of them draw the same run of the game.  A --check fails when the PSNR between A and B is below DECIBEL for any
-picture.  The defaults are the limits of F3.1 and F3.2.  Pictures with full
-screen effects may differ more from "gl" (EFFECTS_LIMIT): the image trail feeds
+one. All of them draw the same run of the game. A --check fails when the PSNR
+between A and B is below DECIBEL for any picture. Pictures with full screen
+effects may differ more from "gl" (EFFECTS_LIMIT): the image trail feeds
 an 8-bit picture back into itself, so a different rounding stays visible.
 """
 import argparse

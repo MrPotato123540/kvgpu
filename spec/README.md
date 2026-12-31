@@ -1,1 +1,1 @@
-Yazmaçların ve komutların tek kaynağı olan `kvgpu.yaml` burada duracak (F2.2).
+`kvgpu.yaml` is the only definition of the registers and commands, `board.yaml` of the addresses, clock and interrupt on the KV260. `tools/gen_spec.py` generates the headers, the RTL package and [`docs/REGISTERS.md`](../docs/REGISTERS.md) from them.

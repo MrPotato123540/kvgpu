@@ -1,44 +1,46 @@
-# `engine/` nereden geldi, neyi değiştirdik
+# Where `engine/` comes from and what we changed
 
-`engine/` klasörü HPL2 Handyman'in tek bir sürümünün kopyasıdır. GitHub fork'u değildir: public bir reponun fork'u da public olur ve görünürlüğü ayrıca değiştirilemez.
+`engine/` is a copy of one version of HPL2 Handyman, not a GitHub fork.
 
 | | |
 |---|---|
-| Kaynak | https://github.com/FridiNaTor1/HPL2-handyman |
-| Commit | `daf0a23a38434958081c5877363ea343695fd5e9` (sürüm 1.5) |
-| Aktarma tarihi | 29 Aralık 2026 |
-| Lisans | GPL-3.0-or-later, metni `engine/LICENSE` dosyasında |
+| Source | https://github.com/FridiNaTor1/HPL2-handyman |
+| Commit | `daf0a23a38434958081c5877363ea343695fd5e9` (version 1.5) |
+| Imported | 29 December 2026 |
+| Licence | GPL-3.0-or-later, text in `engine/LICENSE` |
 
-`LICENSE` dosyası ve kaynak dosyaların başındaki telif satırları olduğu gibi duruyor.
+The licence file and the copyright lines in the sources are unchanged.
 
-## Aktarılmayan dosyalar
+## Left out
 
-Bunlar kopyaya hiç girmedi, git geçmişinde de yoklar.
+These files were never in this repository, nor in its history.
 
-| Dosya | Neden |
+| File | Reason |
 |---|---|
-| `HPL2/dependencies.zip` | İçinde Autodesk FBX SDK ve FMOD başlıkları ile derlenmiş kütüphaneler var, bunları dağıtma hakkımız yok. Derleme için gereken iki açık kaynak parça (OALWrapper ve binreloc) zip'ten çıkarılıp `engine/HPL2/dependencies/` altına kondu. Geri kalan kütüphaneler dağıtımın paketlerinden geliyor, Newton ve AngelScript ise sabitlenmiş kaynaktan derleniyor. |
-| `amnesia/src/game/platform/vita/gxm-shader-cache-v1/` | Sony'nin kapalı derleyicisiyle üretilmiş ikili Vita shader'ları. Linux'ta kullanılmıyor. |
-| `Lux.ico`, `Lux.icns`, `launcher_bg.jpg`, `App.ico`, `icon0.png`, Linux pencere simgesi, Android simgesi | Oyunun markasını taşıyan görseller. |
-| `amnesia/src/launcher/glut32.lib` | Kaynağı belirsiz derlenmiş kütüphane. Eski Windows başlatıcısı için. |
+| `HPL2/dependencies.zip` | Contains the Autodesk FBX SDK, FMOD headers and compiled libraries that we may not distribute. The two open parts that the build needs (OALWrapper, binreloc) are in `engine/HPL2/dependencies/`. The other libraries come from the distribution; Newton and AngelScript are built from pinned sources. |
+| `amnesia/src/game/platform/vita/gxm-shader-cache-v1/` | Vita shaders compiled with Sony's closed compiler. Not used on Linux. |
+| `Lux.ico`, `Lux.icns`, `launcher_bg.jpg`, `App.ico`, `icon0.png`, the Linux and Android icons | Artwork with the game's branding. |
+| `amnesia/src/launcher/glut32.lib` | Compiled library of unknown origin, for the old Windows launcher. |
 
-Bu yüzden Windows, macOS, Android ve Vita paketleri bu kopyadan derlenmez. Hedefimiz yalnızca Linux.
+The Windows, macOS, Android and Vita packages can therefore not be built from this copy. We only target Linux.
 
-## Bizim değişikliklerimiz
+## Our changes
 
-Her değişiklik, dosyanın içinde `kvgpu, <tarih>` notuyla da işaretlenir.
+Files changed on the first day also carry a note `kvgpu, 2026-12-29`.
 
-| Tarih | Dosya | Değişiklik |
+| Date | File | Change |
 |---|---|---|
-| 2026-12-29 | `.gitignore` | `dependencies/` satırı çıkarıldı, çünkü kaynak parçalar artık repoda. |
-| 2026-12-29 | `amnesia/src/game/CMakeLists.txt` | Oyunun simgesi yerine CMake içinde yazılan düz renkli 16×16 simge kullanılıyor. |
-| 2026-12-29 | `HPL2/core/` ve `amnesia/src/game/` içinde 76 dosya | `HPL2_VITA` anahtarı üçe ayrıldı: `HPL2_FORWARD_RENDERER` (tek geçişli çizici), `HPL2_LOW_SPEC` (küçük doku, bellek ve fizik politikaları), `HPL2_VITA` (yalnızca Sony platformu). |
-| 2026-12-29 | `HPL2/core/.../impl/*KvGpu*`, `ForwardBackend.h`, `PerfProbe`, `InputScript`, `amnesia/src/game/LuxBench` | Yeni dosyalar: kendi GPU'muzun motor tarafı, süre ölçümü, betikle tuş basma, `--bench` kipi, çizim istatistikleri. |
-| 2026-12-29 | `HPL2/core/sources/impl/PlatformUnix.cpp` | FLTK (eski pencere kütüphanesi) başlığı yalnızca SDL1 ile isteniyor. Bu başlık repoya almadığımız `dependencies.zip` içindeydi. |
-| 2026-12-29 | `HPL2/core/sources/gui/GuiGfxElement.cpp` | Animasyonu olmayan metin imleci programı çökertiyordu, düzeltildi. |
-| 2026-12-30 | `HPL2/core/.../resources/DerivedCache`, `BinaryBuffer.cpp`, `WorldLoaderHplMap.cpp`, `MeshLoaderCollada.cpp`, `World.cpp` | Hazırlanmış harita, model ve yol ağı dosyaları oyunun klasörü yerine `~/.cache/hpl2` altına yazılıyor. |
-| 2026-12-30 | `HPL2/core/sources/engine/Engine.cpp` | Yapacak iş yokken döngü yerine 1 ms uyku; oyun mantığının süresi ayrı ölçülüyor. |
-| 2026-12-30 | `HPL2/core/sources/scene/SubMeshEntity.cpp`, `include/scene/SkinningKernel.h`, `tests/SkinningKernelTest.cpp` | İskelete bağlı köşelerin hesabı ayrı dosyaya alındı ve vektör komutlarıyla yazıldı. |
-| 2026-12-30 | `HPL2/core/sources/graphics/RenderList.cpp` | Kendi GPU'muzda katı nesneler duruma göre değil, önden arkaya sıralanıyor. |
-| 2026-12-30 | `amnesia/src/launcher/glut.h` | Silindi. GLUT başlığının bildirimi dağıtıma izin veriyor ama değiştirmekten söz etmiyor. Yalnızca SDL1'li Windows başlatıcısı kullanıyordu. |
-| 2026-12-29 | `HPL2/dependencies/OALWrapper/` | Handyman'in `PatchOALWrapper.cmake` betiği bu dosyaları derleme sırasında yamalıyor. Yamanmış hâli kaydedildi, böylece derleme repodaki dosyaları değiştirmiyor. |
+| 2026-12-29 | `.gitignore` | Removed the `dependencies/` line, those sources are now in the repository. |
+| 2026-12-29 | `amnesia/src/game/CMakeLists.txt` | A plain 16×16 icon made by CMake replaces the game's icon. |
+| 2026-12-29 | 76 files in `HPL2/core/` and `amnesia/src/game/` | `HPL2_VITA` is split into `HPL2_FORWARD_RENDERER` (single pass renderer), `HPL2_LOW_SPEC` (small textures, memory and physics settings) and `HPL2_VITA` (Sony platform only). |
+| 2026-12-29 | `HPL2/core/.../impl/*KvGpu*`, `ForwardBackend.h`, `PerfProbe`, `InputScript`, `amnesia/src/game/LuxBench` | New: the engine side of our GPU, time measurement, scripted key presses, `--bench` and draw statistics. |
+| 2026-12-29 | `HPL2/core/sources/impl/PlatformUnix.cpp` | The FLTK header is only needed with SDL1. |
+| 2026-12-29 | `HPL2/core/sources/gui/GuiGfxElement.cpp` | Fixed a crash with a text cursor that has no animation. |
+| 2026-12-29 | `HPL2/dependencies/OALWrapper/` | Stored with the changes that Handyman's `PatchOALWrapper.cmake` makes, so the build does not modify files in the repository. |
+| 2026-12-30 | `HPL2/core/.../resources/DerivedCache`, `BinaryBuffer.cpp`, `WorldLoaderHplMap.cpp`, `MeshLoaderCollada.cpp`, `World.cpp` | Prepared maps, models and path networks go to `~/.cache/hpl2` instead of the game folder. |
+| 2026-12-30 | `HPL2/core/sources/engine/Engine.cpp` | Sleeps 1 ms instead of spinning when idle; game logic is timed separately. |
+| 2026-12-30 | `HPL2/core/sources/scene/SubMeshEntity.cpp`, `include/scene/SkinningKernel.h`, `tests/SkinningKernelTest.cpp` | Skinning is in a file of its own and uses vector instructions. |
+| 2026-12-30 | `HPL2/core/sources/graphics/RenderList.cpp` | With our GPU, solid objects are sorted front to back instead of by state. |
+| 2026-12-30 | `amnesia/src/launcher/glut.h` | Deleted. Its notice allows distribution but does not mention changes. Only the SDL1 launcher for Windows used it. |
+| 2026-12-30 | `HPL2/core/include/graphics/TriangleOrder.h`, `sources/impl/LowLevelGraphicsKvGpu.cpp`, `tests/TriangleOrderTest.cpp` | Triangles are reordered for the GPU's vertex cache when a mesh loads. |
+| 2026-12-30 | `HPL2/core/sources/system/String.cpp`, `sources/impl/LowLevelSystemSDL.cpp`, `sources/impl/PlatformUnix.cpp`, `cmake/PatchOALWrapper.cmake`, `OALWrapper/sources/OAL_Helper.cpp` | UTF-8 text no longer depends on the system's locale. |

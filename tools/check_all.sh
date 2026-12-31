@@ -7,7 +7,7 @@
 #   models   GPU models and libkvgpu with their unit tests (a minute)
 #   rtl      lint and short runs of every test bench (minutes)
 #   engine   builds the engine in BUILD_DIR and runs it on the test scenes (minutes)
-# Without names: checks, models and rtl. Tools: docs/GELISTIRME.md.
+# Without names: checks, models and rtl. Tools: docs/DEVELOPMENT.md.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 

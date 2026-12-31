@@ -1,1 +1,1 @@
-Uygulamanın GPU'yu kullandığı kütüphane (F3.3).
+The library that programs use to drive the GPU: buffers, textures, command lists, tiles, screen effects and the display.

@@ -1,57 +1,60 @@
 # RTL
 
-GPU'nun SystemVerilog kaynağı. Bir komut listesinin sonucu `model/kvmodel.cpp` ile bit bit aynıdır; davranışın tanımı `docs/SPEC.md` içindedir.
+The GPU in SystemVerilog. The result of a command list is bit-exact with `model/kvmodel.cpp`; [`docs/SPEC.md`](../docs/SPEC.md) defines the behaviour.
 
-Tek saat ve senkron reset kullanılır. Xilinx'e özel hücre (primitive) yoktur: DSP, BRAM ve URAM bloklarını sentez aracı kodun biçiminden kendisi çıkarır (inference). Bu yüzden aynı kaynak Verilator'da, Yosys'te ve Vivado'da değişmeden derlenir.
+One clock, synchronous reset, no Xilinx primitives. The synthesis tool infers DSP, BRAM and URAM, so the same source works in Verilator, Yosys and Vivado.
 
-## Verinin yolu
+## Data path
 
 ```
-AXI4-Lite ─ kv_csr ─ kv_cmd ─┬─ kv_geom ─────────── kv_pixel ───────────── kv_fbmem (URAM)
-                             │  indeks, köşe,       kaplama, derinlik,         │
-                             │  kırpma, kurulum     doku, ışık, karıştırma     │
-                             └─ kv_tile ───────── temizle / yükle / sakla ─────┘
-AXI4 (128 bit) ── kv_axi_read (5 istemci) · kv_axi_write
+AXI4-Lite - kv_csr - kv_cmd -+- kv_geom ------------- kv_pixel ------------- kv_fbmem (URAM)
+                             |  indices, vertices,    coverage, depth,          |
+                             |  clipping, setup       texture, light, blending  |
+                             +- kv_tile ------------- clear / load / store -----+
+AXI4 (128 bits) -- kv_axi_read (5 clients), kv_axi_write
 ```
 
-1. **Komutlar (`kv_cmd`).** Halkadan (ring buffer) paketleri okur, başlığı denetler ve işi başlatır. Durum yazan bir paket (SET, LUT) önceki çizimlerin tamamen bitmesini bekler. Böylece hiçbir birim durumun kopyasını taşımak zorunda kalmaz. Hatalı bir paket de ancak önceki işler bitince bildirilir, yani hata kodu her zaman listedeki ilk hataya aittir.
-2. **Geometri (`kv_geom`).** Köşeleri (vertex) okur, matrisle çarpar, görüş alanına göre kırpar ve üçgenin denklemlerini kurar. Kayan noktalı işlemler az sayıda çarpıcı ve toplayıcıyı saat saat paylaşır. Paylaşım çizelgesini `tools/gen_geom.py` üretir (`kv_prog_*.sv`); 16 saatte bir köşe ve bir üçgen çıkar.
-3. **Piksel hattı (`kv_pixel`, `kv_pipe`).** `kv_raster` kapsanan pikselleri saat başına en çok bir tane olmak üzere sıralar. `kv_ztest` görünmeyenleri eler, `kv_interp` ara değerleri hesaplar, `kv_tex` dokuyu okur, `kv_frag` rengi bulur, `kv_rop` karo belleğine karıştırır.
-4. **Karo işlemleri (`kv_tile`).** Karo belleğini temizler, DDR4'ten doldurur ya da DDR4'e yazar.
+1. **Commands (`kv_cmd`).** Reads packets from the ring, checks them and starts the work. A packet that writes state (SET, LUT) waits until earlier draws are finished, so no unit needs a copy of the state. Errors are reported in order: the error code always belongs to the first bad packet.
+2. **Geometry (`kv_geom`).** Reads and transforms vertices, clips and sets up triangles. A few floating point units are shared clock by clock. `tools/gen_geom.py` computes that schedule (`kv_prog_*.sv`). One vertex and one triangle every 16 clocks.
+3. **Pixels (`kv_pixel`, `kv_pipe`).** `kv_raster` finds up to one covered pixel per clock, `kv_ztest` drops hidden ones, `kv_interp` interpolates, `kv_tex` reads textures, `kv_frag` computes the color and `kv_rop` blends into the tile memory.
+4. **Tiles (`kv_tile`).** Clears the tile memory, loads it from DDR4 or stores it there.
 
-## Büyük sürüm: iki piksel hattı, iki köşe birimi
+## The larger GPU
 
-`kvgpu_top` iki parametreyle büyür, çizdiği resim değişmez:
+Two parameters of `kvgpu_top`, both 1 by default. The picture stays the same.
 
-- **`PIPES = 2`: iki piksel hattı (`kv_pipe`).** Ekranı sütunlara göre paylaşırlar: 0, 1, 4, 5... sütunları birincinin, 2, 3, 6, 7... ikincinin. Bir piksel hep aynı hattan geçtiği için üçgenlerin sırası bozulmaz. Karo belleğinin iki yarısı (bank) da aynı kurala göre bölünmüş durumda, her hat yalnızca kendi yarısını okur ve yazar. Bu yüzden URAM sayısı artmaz. Her hattın kendi doku birimi ve doku önbelleği vardır.
-- **`UNITS = 2`: iki köşe birimi (`kv_vertex`).** Köşe önbelleğinin çift numaralı yerlerini birincisi, tek numaralı yerlerini ikincisi doldurur. Dönüştürülmüş köşelerin bellekleri de böyle ikiye bölünür, iki birim aynı anda yazabilir.
+- **`PIPES = 2`: two pixel pipelines (`kv_pipe`).** They share the screen by columns: 0, 1, 4, 5... and 2, 3, 6, 7... A pixel always uses the same pipeline, so triangles stay in order. Each pipeline has one half of the tile memory to itself, and no more URAM is needed. Each has its own texture unit and cache.
+- **`UNITS = 2`: two vertex units (`kv_vertex`).** One fills the even entries of the vertex cache, the other the odd ones.
 
-İkisinin de varsayılanı 1.
+## Design rules
 
-## Tasarım kuralları
+- **Long pipelines never stall.** `kv_interp` takes 48 clocks and `kv_frag` 69. A stall signal to every register would hurt timing. Instead, a pixel only enters when the queue at the end has room for it.
+- **The texture cache works on during a miss.** The missing block is requested, the pixel waits in a queue and later pixels are looked up. Answers come back in order.
+- **Overlapping pixels.** Reading the tile memory takes 5 clocks. `kv_hazard` holds a pixel back until an earlier one at the same place is written.
+- **Reset leaves no transfer open.** `CTRL.RESET` stops new memory requests, waits for all answers and then resets the units.
 
-- **Uzun boru hatları durmaz.** `kv_interp` 48, `kv_frag` 69 saat sürer. Bunların her yazmacına bir "dur" sinyali götürmek 200 MHz'i zorlaştırırdı. Bunun yerine her hattın sonunda kuyruk (FIFO) vardır ve hatta, kuyrukta yeri ayrılmamış iş girmez (credit counter).
-- **Doku önbelleği beklerken çalışmaya devam eder.** Bulunamayan blok istenir, piksel sıraya girer, arkasından gelenler etiketlerine bakmayı sürdürür. Yanıtlar sırayla geldiği için ek bir eşleştirme gerekmez.
-- **Aynı pikselin art arda yazılması.** Karo belleğinin okunması 5 saat sürer. `kv_hazard`, hattaki bir pikselin üstüne gelen ikinci çizimi ilki yazılana kadar bekletir.
-- **Reset yarım aktarım bırakmaz.** `CTRL.RESET` yeni bellek isteklerini keser, yoldaki yanıtların hepsini bekler ve birimleri ondan sonra sıfırlar.
+## Debugging
 
-## Hata ayıklama
+- `kvgpu_top #(.ILA(1))` marks 32 signals with `mark_debug` for Vivado's logic analyzer (ILA).
+- To rule out the vertex math, transform the vertices on the CPU and set `MATRIX_CLIP` to the identity matrix. The `triangles` scene in `libkvgpu/tests/scenes.cpp` does this.
 
-- `kvgpu_top #(.ILA(1))` seçilmiş 32 sinyali `mark_debug` ile işaretler. Vivado bunlara ILA (yonga içindeki mantık çözümleyici) bağlayabilir.
-- **B planı: köşe dönüşümü işlemcide.** `MATRIX_CLIP` birim matris olduğunda köşe konumları kırpma uzayında (clip space) hazır verilmiş sayılır. Geometri biriminde kuşku varsa dönüşüm işlemcide yapılıp aynı yolla çizilebilir; donanımda ayrı bir kip gerekmez. `libkvgpu/tests/scenes.cpp` içindeki `triangles` sahnesi böyle çizilir.
-
-## Testler
+## Tests
 
 ```sh
-tb/run.sh lint                    # verilator --lint-only -Wall, her modül için
-tb/run.sh                         # lint ve bütün testler
-tb/run.sh random +count=1000      # yalnızca rastgele komut listeleri
-# +count=N : rastgele girdi sayısı
-KVGPU_FROM=400 tb/run.sh random +count=450   # 1000'lik koşunun 400-450 arası, hata ararken
-KVGPU_PIPES=2 KVGPU_UNITS=2 tb/run.sh top random +count=100   # iki piksel hattı ve iki köşe birimiyle
-tb/run.sh load                    # süre ölçümü: gerçek oyun kadar ağır yapay kareler
-# +layers=1    : ekrana tek katman; +vertices=2 : üçgen başına dönüştürülen köşe
-# KVGPU_SIM_LATENCY=250 : bellek gecikmesi, saat olarak
+tb/run.sh lint                 # verilator --lint-only -Wall for every module
+tb/run.sh                      # lint and all tests, takes hours
+tb/run.sh +count=20000         # shorter: number of random inputs
+tb/run.sh random +count=1000   # only random command lists
+
+# Lists 400 to 450 of the run above, to look for an error
+KVGPU_FROM=400 tb/run.sh random +count=450
+
+# The larger GPU
+KVGPU_PIPES=2 KVGPU_UNITS=2 tb/run.sh top random +count=100
+
+# Clocks per frame for artificial frames as heavy as the real game's.
+# +layers=1: one layer on the screen, +vertices=2: vertices per triangle
+KVGPU_SIM_LATENCY=250 tb/run.sh load
 ```
 
-Testler RTL'i ve modeli aynı girdiyle koşturup çıktıları karşılaştırır. `top` ve `random` bütün GPU'yu `libkvgpu`'nun `verilator` arka ucuyla sürer; bellek yanıtları rastgele geciktirilir ve bekletilir. Aynı arka uç motorda da kullanılabilir: `cmake -DKVGPU_VERILATOR=ON` ve `KVGPU_DEVICE=verilator`.
+The tests give RTL and model the same input and compare the output. `top` and `random` drive the whole GPU through the `verilator` back end of `libkvgpu` with random memory delays. The engine can use it too: `cmake -DKVGPU_VERILATOR=ON` and `KVGPU_DEVICE=verilator`.

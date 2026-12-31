@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Count the work one fragment costs in each scene program (task F2.1).
+"""Count the work one fragment costs in each scene program.
 
-usage: count_ops.py [--write docs/shader_olcum.md]
+usage: count_ops.py [--write docs/SHADER_COST.md]
 
 Every program is translated to GLSL, compiled to SPIR-V and optimised with the
 uniforms of a named configuration compiled in, so that dead branches vanish.
@@ -25,20 +25,20 @@ LIT = {"uHasDiffuse": "1.0", "uAuxMode": "0.0", "uCoverage": "1.0", "uEmissionOn
 BLEND = {"uHasDiffuse": "1.0", "uCoverage": "1.0", "uFogEnabled": "1.0", "uFogFalloff": "1.0", "uInverseGamma": "1.0"}
 POINT = {"uLightDirectionCone0": "0.0,0.0,1.0,-1.0"}
 CONFIGS = (
-    ("Solid", "ışıksız, sisli", {**LIT, "uActiveLightCount": "0.0"}),
-    ("Solid", "1 nokta ışık, sisli", {**LIT, **POINT}),
-    ("Solid", "1 spot ışık, sisli", LIT),
-    ("Solid", "1 spot ışık, sis, ışıma dokusu, dither", {**LIT, "uAuxMode": "2.0", "uCoverage": "0.5"}),
-    ("LitDecal", "1 spot ışık, sisli", LIT),
-    ("Translucent", "Add, sisli", {**BLEND, "uBlendMode": "1.0"}),
-    ("Translucent", "Alpha, sisli", {**BLEND, "uBlendMode": "4.0"}),
-    ("SkyBox", "gamma yok", {"uInverseGamma": "1.0"}),
-    ("SceneComposite", "gamma 1,2", {"uInverseGamma": "1.2"}),
-    ("SceneEffectsComposite", "bütün efektler açık", {"uInverseGamma": "1.2", "uDistortionAlpha": "1.0,1.0",
-                                                     "uRadialBlur": "0.1,0.1", "uSepiaAmount": "1.0"}),
-    ("ImageTrailAccum", "bozulma açık", {"uDistortionAlpha": "1.0,1.0"}),
+    ("Solid", "no light, fog", {**LIT, "uActiveLightCount": "0.0"}),
+    ("Solid", "1 point light, fog", {**LIT, **POINT}),
+    ("Solid", "1 spot light, fog", LIT),
+    ("Solid", "1 spot light, fog, emission texture, dither", {**LIT, "uAuxMode": "2.0", "uCoverage": "0.5"}),
+    ("LitDecal", "1 spot light, fog", LIT),
+    ("Translucent", "Add, fog", {**BLEND, "uBlendMode": "1.0"}),
+    ("Translucent", "Alpha, fog", {**BLEND, "uBlendMode": "4.0"}),
+    ("SkyBox", "no gamma", {"uInverseGamma": "1.0"}),
+    ("SceneComposite", "gamma 1.2", {"uInverseGamma": "1.2"}),
+    ("SceneEffectsComposite", "all effects on", {"uInverseGamma": "1.2", "uDistortionAlpha": "1.0,1.0",
+                                                "uRadialBlur": "0.1,0.1", "uSepiaAmount": "1.0"}),
+    ("ImageTrailAccum", "distortion on", {"uDistortionAlpha": "1.0,1.0"}),
 )
-COLUMNS = ("doku", "çarpma", "toplama", "bölme", "kök", "üs", "sin", "karşılaştırma")
+COLUMNS = ("texture", "mul", "add", "div", "root", "exp", "sin", "compare")
 
 
 
@@ -57,39 +57,39 @@ def count(assembly):
             n = value_type[result] = types[rest[0]]
             size = value_type.get(rest[1], n) if len(rest) > 1 else n
             if op.startswith("OpImageSample"):
-                total["doku"] += 1
+                total["texture"] += 1
             elif op in ("OpFMul", "OpVectorTimesScalar"):
-                total["çarpma"] += n
+                total["mul"] += n
             elif op in ("OpFAdd", "OpFSub"):
-                total["toplama"] += n
+                total["add"] += n
             elif op == "OpDot":
-                total["çarpma"] += size
-                total["toplama"] += size - 1
+                total["mul"] += size
+                total["add"] += size - 1
             elif op == "OpFDiv":
-                total["bölme"] += n
+                total["div"] += n
             elif op.startswith("OpFOrd") or op == "OpSelect":
-                total["karşılaştırma"] += n
+                total["compare"] += n
             elif op == "OpExtInst":
                 f, arg = rest[2], value_type.get(rest[3], 1)
                 if f == "Normalize":
-                    total["çarpma"] += 2 * arg
-                    total["toplama"] += arg - 1
-                    total["kök"] += 1
+                    total["mul"] += 2 * arg
+                    total["add"] += arg - 1
+                    total["root"] += 1
                 elif f == "Length":
-                    total["çarpma"] += arg
-                    total["toplama"] += arg - 1
-                    total["kök"] += 1
+                    total["mul"] += arg
+                    total["add"] += arg - 1
+                    total["root"] += 1
                 elif f in ("Sqrt", "InverseSqrt"):
-                    total["kök"] += n
+                    total["root"] += n
                 elif f in ("Pow", "Exp2", "Log2"):
-                    total["üs"] += n
+                    total["exp"] += n
                 elif f == "Sin":
                     total["sin"] += n
                 elif f == "FMix":
-                    total["çarpma"] += n
-                    total["toplama"] += 2 * n
+                    total["mul"] += n
+                    total["add"] += 2 * n
                 elif f in ("FMax", "FMin", "FClamp", "NClamp", "FAbs", "Floor", "Fract", "FSign"):
-                    total["karşılaştırma"] += n * (2 if "Clamp" in f else 1)
+                    total["compare"] += n * (2 if "Clamp" in f else 1)
                 else:
                     raise ValueError("uncounted function " + f)
     return total
@@ -105,16 +105,15 @@ def measure(shaders, program, constants, work):
 
 
 def report(rows):
-    lines = ["# Shader ölçümü", "",
-             "Bu tabloyu `tools/shaders/count_ops.py --write docs/shader_olcum.md` üretir, elle değiştirilmez.", "",
-             "Handyman'in varsayılan ayarda kullandığı 7 sahne programının bir pikselde yaptığı iş. Shader metni GLSL'e çevrilir, "
-             "SPIR-V'ye (ekran kartı sürücülerinin ara dili) derlenir ve o durumda sabit olan ayarlar metne gömülüp sadeleştirilir. "
-             "Üç bileşenli bir çarpma 3 sayılır. Hepsi ölçüm.", "",
-             "| Program | Durum | " + " | ".join(COLUMNS) + " |", "|---|---|" + "---:|" * len(COLUMNS)]
+    lines = ["# Shader cost", "",
+             "Generated by `tools/shaders/count_ops.py --write docs/SHADER_COST.md`. Do not edit.", "",
+             "Work per pixel in the 7 scene programs that Handyman uses by default. Each shader is translated to GLSL and compiled to "
+             "SPIR-V, with the settings that are constant in that state built in. A multiplication of three components counts as 3.", "",
+             "| Program | State | " + " | ".join(COLUMNS) + " |", "|---|---|" + "---:|" * len(COLUMNS)]
     for program, name, total in rows:
         lines.append(f"| {program} | {name} | " + " | ".join(str(total[c]) for c in COLUMNS) + " |")
-    lines += ["", "`kök` karekök ve ters karekök, `üs` üs alma ve 2 tabanında logaritma, `karşılaştırma` seçme, alt ve üst sınır "
-              "işlemleridir. Sis eğrisi, ışık sönümü ve gamma donanımda tablodan okunacağı için oradaki işlem sayısı bu tablodan azdır.", ""]
+    lines += ["", "`root` is square root and inverse square root, `exp` is power and base 2 logarithm, `compare` is select, minimum and "
+              "maximum. The hardware needs fewer operations, because it reads the fog, falloff and gamma curves from tables.", ""]
     return "\n".join(lines)
 
 

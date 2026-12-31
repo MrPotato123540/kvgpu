@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-// How many bits each intermediate value needs (task F2.4): cuts low bits at one
-// point at a time and compares every scene with the double precision
-// reference. Prints the table in docs/SPEC.md.
+// How many bits each intermediate value needs: cuts low bits at one point at a
+// time and compares every scene with the double precision reference. Prints the
+// table in docs/SPEC.md.
 #include <cmath>
 #include <cstdio>
 #include <future>
@@ -35,11 +35,11 @@ std::vector<uint32_t> render(const char* backend, int scene)
 
 struct Point { int id; const char* name; int bits; int tried[4]; };
 const Point kPoints[] = {
-	{ kv::kCutWeight, "1/w ağırlıkları", 24, { 12, 16, 18, 24 } },
-	{ kv::kCutFine, "Konum ve doku ara değer katsayısı", 24, { 16, 18, 20, 24 } },
-	{ kv::kCutCoarse, "Renk, normal, sis ara değer katsayısı", 17, { 10, 12, 14, 17 } },
-	{ kv::kCutLight, "Işık vektörü ve normal bileşeni", 18, { 12, 14, 16, 18 } },
-	{ kv::kCutColor, "Renk, noktadan sonraki bit", 12, { 8, 9, 10, 12 } },
+	{ kv::kCutWeight, "1/w weights", 24, { 12, 16, 18, 24 } },
+	{ kv::kCutFine, "Position and texture weights", 24, { 16, 18, 20, 24 } },
+	{ kv::kCutCoarse, "Color, normal and fog weights", 17, { 10, 12, 14, 17 } },
+	{ kv::kCutLight, "Light vector and normal", 18, { 12, 14, 16, 18 } },
+	{ kv::kCutColor, "Color, fraction bits", 12, { 8, 9, 10, 12 } },
 };
 
 } // namespace
@@ -50,9 +50,9 @@ int main()
 	std::vector<std::vector<uint32_t>> reference;
 	for(int s = 0; s < kSceneCount; ++s) jobs.push_back(std::async(std::launch::async, render, "ref", s));
 	for(auto& j : jobs) reference.push_back(j.get());
-	printf("| Ara değer | Bit |");
+	printf("| Value | Bits |");
 	for(int s = 0; s < kSceneCount; ++s) printf(" %s |", kScenes[s].name);
-	printf(" en düşük |\n|---|---:|");
+	printf(" lowest |\n|---|---:|");
 	for(int s = 0; s <= kSceneCount; ++s) printf("---:|");
 	printf("\n");
 	for(const Point& p : kPoints)

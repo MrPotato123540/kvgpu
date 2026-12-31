@@ -7,7 +7,7 @@ usage: read_reports.py [FOLDER ...] [--paths N] [--no-limits]
 FOLDER holds utilization.rpt and timing_*.rpt, or subfolders that do
 (reports/ooc). Default: reports/ooc and reports/impl. Prints LUT, FF, DSP, BRAM
 and URAM with their share of the chip, the slack, and the worst paths. Exit code
-1: something is above the limits of section 4.7 of the task list or too slow.
+1: something is above the limits below or too slow.
 """
 import argparse
 import re

@@ -85,7 +85,7 @@ def show(path, r):
     print("  limited by: " + ", ".join(f"{k} in {v:.0%} of the frames" for k, v in r["limits"].items()))
     for name, value in sorted(r["zones"].items(), key=lambda z: -z[1]):
         print(f"    {name:34s} {value:8.3f} ms  {value / r['frame_ms']:6.1%}")
-    print(f"  explained: {r['explained']:.1%} of the frame (F8.1 asks for 90%)")
+    print(f"  explained: {r['explained']:.1%} of the frame")
     if "gpu" not in r:
         print("  no GPU counters: a software device or the CPU measurement")
         return

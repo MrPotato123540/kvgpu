@@ -167,6 +167,14 @@ namespace hpl {
 				mvFrame[eMetric_SceneTexels] += static_cast<double>(c.mlTexels);
 			}
 
+			// One number for each frame: the sum of two values, or one value alone.
+			void WriteList(FILE* f, const char* apName, int alA, int alB, bool abLast)
+			{
+				fprintf(f, "\n    \"%s\": [", apName);
+				for(size_t i = 0; i < mvHistory[alA].size(); ++i) fprintf(f, "%s%.0f", i ? "," : "", mvHistory[alA][i] + (alA == alB ? 0.0f : mvHistory[alB][i]));
+				fprintf(f, "]%s", abLast ? "" : ",");
+			}
+
 			void Write()
 			{
 				FILE* f = fopen(msPath.c_str(), "w");
@@ -183,6 +191,10 @@ namespace hpl {
 					fprintf(f, "%s\n    \"%s\": { \"mean\": %.6g, \"p50\": %.6g, \"p95\": %.6g, \"p99\": %.6g, \"max\": %.6g }", i ? "," : "", kMetricNames[i],
 						v.empty() ? 0.0 : fSum / static_cast<double>(v.size()), At(0.5), At(0.95), At(0.99), At(1));
 				}
+				fprintf(f, "\n  },\n  \"each_frame\": {");
+				WriteList(f, "draws", eMetric_Draws, eMetric_DisplayDraws, false);
+				WriteList(f, "triangles", eMetric_TrianglesIn, eMetric_TrianglesIn, false);
+				WriteList(f, "pixels", eMetric_SceneWritten, eMetric_DisplayFragments, true);
 				fprintf(f, "\n  },\n  \"draws_by_program\": {");
 				for(int i = 0; i < eKvGpuProgram_Count; ++i) fprintf(f, "%s \"%s\": %llu", i ? "," : "", KvGpuProgramName(static_cast<eKvGpuProgram>(i)), static_cast<unsigned long long>(mvPrograms[i]));
 				fprintf(f, " },\n  \"draws_by_blend_factors\": {");

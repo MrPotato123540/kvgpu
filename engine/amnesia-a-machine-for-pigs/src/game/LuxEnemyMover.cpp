@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -515,7 +516,8 @@ void cLuxEnemyMover::UpdateMoveAnimation(float afTimeStep)
 
 	//Log("Update move anim. Speed: %f Current: %d\n", fSpeed, mMoveState);
 
-	bool bCanJog = mpEnemy->mfWalkToJogSpeed>0 && mpEnemy->mfRunToJogSpeed>0 && mpEnemy->GetJogAnimationName()!="";
+	// The speeds are arrays here. Upstream compares them with 0, which is always true.
+	bool bCanJog = mpEnemy->GetJogAnimationName()!="";
 	
 	eLuxEnemyPoseType pose = mpEnemy->mCurrentPose;
 

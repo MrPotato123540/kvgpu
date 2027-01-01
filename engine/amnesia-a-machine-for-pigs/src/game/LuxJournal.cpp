@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -29,6 +30,7 @@
 #include "LuxMap.h"
 #include "LuxInventory.h"
 #include "LuxHintHandler.h"
+#include "LuxMessageHandler.h"
 
 #include "LuxAchievementHandler.h"
 
@@ -405,11 +407,26 @@ cLuxJournal::cLuxJournal() : iLuxUpdateable("LuxJournal")
 	//Load Data
 	mpWhiteGfx = mpGui->CreateGfxFilledRect(cColor(1,1), eGuiMaterial_Alpha);
 
+#if defined(HPL2_FORWARD_RENDERER)
+	// The original Journal backdrop shares Inventory's rectangle-sampler
+	// effect. Keep a sharp 2D capture so Journal remains available on Vita.
+	mpEffectProgram = NULL;
+	Log(" Vita journal background: sharp 2D capture (rectangle effect unavailable).\n");
+#else
 	cParserVarContainer programVars;
 	mpEffectProgram = mpGraphics->CreateGpuProgramFromShaders("InventoryEffect","inventory_screen_effect_vtx.glsl", "inventory_screen_effect_frag.glsl", &programVars);
+#endif
 
 	mpFontDefault = NULL;
 	mpFontMenu = NULL;
+	mpScreenTexture = NULL;
+	mpScreenGfx = NULL;
+	mpScreenBgTexture = NULL;
+	mpScreenBgGfx = NULL;
+#if defined(HPL2_FORWARD_RENDERER)
+	mbBackgroundCapturePending = false;
+#endif
+
 }
 
 //-----------------------------------------------------------------------
@@ -421,6 +438,14 @@ cLuxJournal::~cLuxJournal()
 	STLDeleteAll(mvQuestNotes);
 	STLDeleteAll(mvDiaryContainers);
 	STLDeleteAll(mvStateData);
+}
+
+void cLuxJournal::OnScreenSizeChanged()
+{
+	mvScreenSize = mpGraphics->GetLowLevel()->GetScreenSizeFloat();
+	LuxCalcGuiSetScreenOffset(mvGuiSetCenterSize, mvGuiSetSize, mvGuiSetOffset);
+	mvGuiSetStartPos = cVector3f(-mvGuiSetOffset.x, -mvGuiSetOffset.y, 0);
+	mpGuiSet->SetVirtualSize(mvGuiSetSize, -1000, 1000, mvGuiSetOffset);
 }
 
 //-----------------------------------------------------------------------
@@ -467,6 +492,9 @@ void cLuxJournal::Reset()
 
 	mbForceInstantExit = false;
 	mbOpenedFromInventory = false;
+#if defined(HPL2_FORWARD_RENDERER)
+	mbBackgroundCapturePending = false;
+#endif
 
 	mlLastReadTextEntry = -1;
 	mlLastReadTextType = -1;
@@ -639,6 +667,9 @@ void cLuxJournal::OnEnterContainer(const tString& asOldContainer)
 
 void cLuxJournal::OnLeaveContainer(const tString& asNewContainer)
 {
+#if defined(HPL2_FORWARD_RENDERER)
+	mbBackgroundCapturePending = false;
+#endif
 	///////////////////////////
 	//Pause voices and turn down volume on world sounds
 	if(mbOpenedFromInventory == false)
@@ -667,13 +698,25 @@ void cLuxJournal::OnLeaveContainer(const tString& asNewContainer)
 
 void cLuxJournal::OnDraw(float afFrameTime)
 {
+#if defined(HPL2_FORWARD_RENDERER)
+	CapturePendingBackground();
+#endif
 	////////////////////////
 	//Draw background
+#if defined(HPL2_FORWARD_RENDERER)
+	// The copied display alpha is not defined for the journal backdrop. Keep a
+	// complete opaque repaint behind the journal so its UI cannot leave trails.
+	mpGuiSet->DrawGfx(mpWhiteGfx,
+		mvGuiSetStartPos+cVector3f(0,0,-0.1f), mvGuiSetSize, cColor(0,1));
+	if(mpScreenGfx)
+		mpGuiSet->DrawGfx(mpScreenGfx,mvGuiSetStartPos,mvGuiSetSize);
+#else
 	if(mpScreenGfx && mfAlpha<1) 
 		mpGuiSet->DrawGfx(mpScreenGfx,mvGuiSetStartPos,mvGuiSetSize);
 
 	if(mpScreenBgGfx)
 		mpGuiSet->DrawGfx(mpScreenBgGfx,mvGuiSetStartPos+cVector3f(0,0,0.2f),mvGuiSetSize,cColor(1, mfAlpha));
+#endif
 
 
 	for(size_t i=0; i<mvStateData.size(); ++i)
@@ -1299,7 +1342,11 @@ void cLuxJournal::SetStateBackgroundGfx(const tString& asFile)
 	
 	if(asFile != "")
 	{
+#if defined(HPL2_FORWARD_RENDERER)
+		mpStateBackgroundGfx = mpGui->CreateGfxTexture(asFile,eGuiMaterial_Alpha, eTextureType_2D);
+#else
 		mpStateBackgroundGfx = mpGui->CreateGfxTexture(asFile,eGuiMaterial_Alpha, eTextureType_Rect);
+#endif
 	}
 }
 
@@ -2235,8 +2282,29 @@ void cLuxJournal::CreateOpenNoteGui()
 
 void cLuxJournal::CreateBackground()
 {
+#if defined(HPL2_FORWARD_RENDERER)
+	mbBackgroundCapturePending = true;
+#else
 	CreateScreenTextures();
 	RenderBackgroundImage();
+#endif
+}
+
+void cLuxJournal::OnPostBufferSwap()
+{
+#if defined(HPL2_FORWARD_RENDERER)
+	CapturePendingBackground();
+#endif
+}
+
+void cLuxJournal::CapturePendingBackground()
+{
+#if defined(HPL2_FORWARD_RENDERER)
+	if(!mbBackgroundCapturePending || !mbActive) return;
+	mbBackgroundCapturePending = false;
+	CreateScreenTextures();
+	RenderBackgroundImage();
+#endif
 }
 
 //-----------------------------------------------------------------------
@@ -2247,6 +2315,23 @@ void cLuxJournal::CreateScreenTextures()
 	cVector3l vTexSize = pLowGfx->GetScreenSizeInt();
 	vTexSize.z = 0;
 
+#if defined(HPL2_FORWARD_RENDERER)
+	mpScreenBgTexture = NULL;
+	mpScreenGfx = NULL;
+	mpScreenBgGfx = NULL;
+	mpScreenTexture = mpGraphics->CreateTexture("Screen",eTextureType_2D,eTextureUsage_RenderTarget);
+	if(mpScreenTexture == NULL ||
+		mpScreenTexture->CreateFromRawData(vTexSize,ePixelFormat_RGBA,NULL) == false)
+	{
+		if(mpScreenTexture) mpGraphics->DestroyTexture(mpScreenTexture);
+		mpScreenTexture = NULL;
+		Warning("Could not allocate the Vita journal background; using black.\n");
+		return;
+	}
+	mpScreenTexture->SetWrapSTR(eTextureWrap_ClampToEdge);
+
+	mpScreenGfx = mpGui->CreateGfxTexture(mpScreenTexture,false,eGuiMaterial_Diffuse);
+#else
 	mpScreenTexture = mpGraphics->CreateTexture("Screen",eTextureType_Rect,eTextureUsage_RenderTarget);
 	mpScreenTexture->CreateFromRawData(vTexSize,ePixelFormat_RGBA,NULL);
 	mpScreenTexture->SetWrapSTR(eTextureWrap_ClampToEdge);
@@ -2256,6 +2341,7 @@ void cLuxJournal::CreateScreenTextures()
 
 	mpScreenGfx = mpGui->CreateGfxTexture(mpScreenTexture,false,eGuiMaterial_Diffuse);
 	mpScreenBgGfx = mpGui->CreateGfxTexture(mpScreenBgTexture,false,eGuiMaterial_Alpha);
+#endif
 }
 
 //-----------------------------------------------------------------------
@@ -2263,6 +2349,14 @@ void cLuxJournal::CreateScreenTextures()
 void cLuxJournal::RenderBackgroundImage()
 {
 	iLowLevelGraphics *pLowGfx = mpGraphics->GetLowLevel();
+
+#if defined(HPL2_FORWARD_RENDERER)
+	if(mpScreenTexture &&
+		!pLowGfx->CopyPresentedFrameBufferToTexture(mpScreenTexture, 0,
+			pLowGfx->GetScreenSizeInt(), 0))
+		Warning("Could not copy the Vita journal background; using black.\n");
+	return;
+#endif
 
 	//////////////////////////////
 	// Create frame buffers
@@ -2296,7 +2390,9 @@ void cLuxJournal::RenderBackgroundImage()
 	for(int i = 0; i < 8; ++i) pLowGfx->SetTexture(i,NULL);
 	pLowGfx->SetTexture(0,mpScreenTexture);
 
-	pLowGfx->DrawQuad(0,mvScreenSize,cVector2f(0, mvScreenSize.y),cVector2f(mvScreenSize.x,0),cColor(1,1));
+	cVector2f vMinUv, vMaxUv;
+	LuxCalcRenderTargetTextureCoords(pLowGfx, mvScreenSize, vMinUv, vMaxUv);
+	pLowGfx->DrawQuad(0,mvScreenSize,vMinUv,vMaxUv,cColor(1,1));
 	mpEffectProgram->UnBind();
 
 	//Copy a copy of the full gui with all HUD!

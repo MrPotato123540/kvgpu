@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -37,6 +38,25 @@
 #include "LuxProgressLogHandler.h"
 #include "LuxLoadScreenHandler.h"
 #include "LuxSavedGame.h"
+
+#include <new>
+#include <stdio.h>
+
+namespace
+{
+	void LuxDestroyLoadedSaveData(cLuxSaveGame_SaveData *&apSaveGame)
+	{
+		if(apSaveGame == NULL) return;
+		// The saved-map collection is transferred to cLuxMapHandler during a
+		// successful apply. Until then the legacy save-data destructor does not own
+		// it, so every early return must release it explicitly.
+		hplDelete(apSaveGame->mpSavedMaps);
+		apSaveGame->mpSavedMaps = NULL;
+		hplDelete(apSaveGame);
+		apSaveGame = NULL;
+	}
+
+}
 
 //-----------------------------------------------------------------------
 
@@ -233,21 +253,114 @@ void cLuxSaveHandler::SaveGameToFile(const tWString& asFile, bool abSaveSnapshot
 
 //-----------------------------------------------------------------------
 
-void cLuxSaveHandler::LoadGameFromFile(const tWString& asFile)
+void cLuxSaveHandler::FlushPendingSaves()
 {
-	Log("-------- BEGIN LOAD FROM %s ---------\n", cString::To8Char(asFile).c_str());
+	if(mSaveHandlerThreadClass.IsRunning())
+		mSaveHandlerThreadClass.ProcessPendingSaves();
+}
 
-	cLuxSaveGame_SaveData * pSaveGame = hplNew(cLuxSaveGame_SaveData, ());
+//-----------------------------------------------------------------------
 
-	//cSerializeClass::SetLog(true);
-	cSerializeClass::LoadFromFile(pSaveGame,asFile);
-	//cSerializeClass::SetLog(false);
+bool cLuxSaveHandler::LoadGameFromFile(const tWString& asFile)
+{
+	// Loading can destroy the live saved-map collection on Vita. Ensure no
+	// queued/background save still points at it, and release the queued snapshot
+	// memory before starting deserialization. This also protects direct loads
+	// from the load-game menu, which do not pass through AutoLoad().
+	FlushPendingSaves();
+
+	tString sLogFile;
+	tWString sResolvedFile;
+	try
+	{
+		sLogFile = cString::To8Char(asFile);
+		sResolvedFile = asFile;
+	}
+	catch(const std::bad_alloc&)
+	{
+		Error("Out of memory while preparing a save-game load.\n");
+		return false;
+	}
+
+	Log("-------- BEGIN LOAD FROM %s ---------\n", sLogFile.c_str());
+
+	bool bWorldPreparedForLoad = false;
+	cLuxMap *pPreparedMap = NULL;
+
+	cLuxSaveGame_SaveData *pSaveGame = NULL;
+	bool bLoaded = false;
+	bool bLoadOutOfMemory = false;
+	bool bLoadUnexpectedFailure = false;
+	try
+	{
+		pSaveGame = hplNew(cLuxSaveGame_SaveData, ());
+		//cSerializeClass::SetLog(true);
+		bLoaded = cSerializeClass::LoadFromFile(pSaveGame, sResolvedFile);
+		//cSerializeClass::SetLog(false);
+	}
+	catch(const std::bad_alloc&)
+	{
+		bLoadOutOfMemory = true;
+	}
+	catch(...)
+	{
+		bLoadUnexpectedFailure = true;
+	}
+
+	if(bLoaded == false)
+	{
+		LuxDestroyLoadedSaveData(pSaveGame);
+		if(bLoadOutOfMemory)
+			Error("Out of memory while loading save '%s'.\n", sLogFile.c_str());
+		else if(bLoadUnexpectedFailure)
+			Error("Unexpected failure while loading save '%s'.\n", sLogFile.c_str());
+		else
+			Error("Save '%s' could not be deserialized.\n", sLogFile.c_str());
+		return false;
+	}
+
+	// The legacy serializer accepts a well-formed document even when a required
+	// member is absent. Never transfer a null saved-map collection into the live
+	// map handler: later map access assumes this object exists and would turn a
+	// malformed save into a null dereference.
+	if(pSaveGame->mpSavedMaps == NULL)
+	{
+		LuxDestroyLoadedSaveData(pSaveGame);
+		Error("Save '%s' is missing its saved-map collection.\n",
+			sLogFile.c_str());
+		return false;
+	}
 	
-	LoadSaveGameData(pSaveGame);
 
-	hplDelete(pSaveGame);
+	bool bApplied = false;
+	bool bApplyOutOfMemory = false;
+	bool bApplyUnexpectedFailure = false;
+	try
+	{
+		LoadSaveGameData(pSaveGame, bWorldPreparedForLoad, pPreparedMap);
+		bApplied = true;
+	}
+	catch(const std::bad_alloc&)
+	{
+		bApplyOutOfMemory = true;
+	}
+	catch(...)
+	{
+		bApplyUnexpectedFailure = true;
+	}
+	if(!bApplied)
+	{
+		LuxDestroyLoadedSaveData(pSaveGame);
+		if(bApplyOutOfMemory)
+			Error("Out of memory while applying save '%s'.\n", sLogFile.c_str());
+		else if(bApplyUnexpectedFailure)
+			Error("Unexpected failure while applying save '%s'.\n", sLogFile.c_str());
+		return false;
+	}
+	LuxDestroyLoadedSaveData(pSaveGame);
 
 	Log("-------- END LOAD ---------\n");
+	return true;
 }
 
 //-----------------------------------------------------------------------
@@ -267,8 +380,7 @@ bool cLuxSaveHandler::AutoSave()
 bool cLuxSaveHandler::AutoLoad(bool abResetProgressLogger)
 {
 	// Wait until any pending save is done.
-	if(mSaveHandlerThreadClass.IsRunning())
-		mSaveHandlerThreadClass.ProcessPendingSaves();
+	FlushPendingSaves();
 	
 	//Get newest file (if any!)
 	tWString sFile = GetNewestSaveFile(gpBase->msProfileSavePath);
@@ -285,9 +397,7 @@ bool cLuxSaveHandler::AutoLoad(bool abResetProgressLogger)
 	}
 
 
-	LoadGameFromFile(gpBase->msProfileSavePath+sFile);
-		
-	return true;
+	return LoadGameFromFile(gpBase->msProfileSavePath+sFile);
 }
 
 //-----------------------------------------------------------------------
@@ -324,7 +434,8 @@ cLuxSaveGame_SaveData *cLuxSaveHandler::CreateSaveGameData()
 
 //-----------------------------------------------------------------------
 
-void cLuxSaveHandler::LoadSaveGameData(cLuxSaveGame_SaveData *apSave)
+void cLuxSaveHandler::LoadSaveGameData(cLuxSaveGame_SaveData *apSave,
+	bool abWorldPreparedForLoad, cLuxMap *apPreparedMap)
 {
 	Log("LOADING SAVE GAME!\n");
 
@@ -333,15 +444,17 @@ void cLuxSaveHandler::LoadSaveGameData(cLuxSaveGame_SaveData *apSave)
 
 	//////////////////////////////////////
 	// Draw loading screen
-	gpBase->mpLoadScreenHandler->DrawMenuScreen();
+	if(abWorldPreparedForLoad == false)
+		gpBase->mpLoadScreenHandler->DrawMenuScreen();
 
 	//////////////////////////////////////
 	// Destroy cache data
-	gpBase->mpMapHandler->DestroyDataCache();
+	if(abWorldPreparedForLoad == false)
+		gpBase->mpMapHandler->DestroyDataCache();
 
 	///////////////////
 	// Reset stuff (A better way to do this? Some weak reset that can be broadcasted?)
-	if(pCurrentMap)
+	if(pCurrentMap && abWorldPreparedForLoad == false)
 	{
 		gpBase->RunModuleMessage(eLuxUpdateableMessage_DestroyWorldEntities, pCurrentMap);
 
@@ -380,13 +493,23 @@ void cLuxSaveHandler::LoadSaveGameData(cLuxSaveGame_SaveData *apSave)
 	
 	///////////////////
 	// Load new map
-	if(	pCurrentMap==NULL || 
+	const bool bPreparedCurrentMap = apPreparedMap != NULL &&
+		apPreparedMap == pCurrentMap;
+	if(	bPreparedCurrentMap == false &&
+		(pCurrentMap==NULL ||
 		msOldMapFolder != gpBase->mpMapHandler->GetMapFolder() || 
-		pCurrentMap->GetFileName() != apSave->mMap.msFileName)
+		pCurrentMap->GetFileName() != apSave->mMap.msFileName))
 	{
-		cLuxMap *pNewMap = gpBase->mpMapHandler->LoadMap(apSave->mMap.msFileName, false);
+		cLuxMap *pNewMap = apPreparedMap;
+		if(pNewMap == NULL)
+		{
+			pNewMap = gpBase->mpMapHandler->LoadMap(apSave->mMap.msFileName,
+				false
+			);
+		}
 		if(pNewMap==NULL) FatalError("Could not load quicksave map '%s'\n", apSave->mMap.msFileName.c_str());
 	
+
 		// Destroy old and set new
 		if(pCurrentMap) gpBase->mpMapHandler->DestroyMap(pCurrentMap, false);
 		gpBase->mpMapHandler->SetCurrentMap(pNewMap, false, false,"");
@@ -400,17 +523,21 @@ void cLuxSaveHandler::LoadSaveGameData(cLuxSaveGame_SaveData *apSave)
 	//Clear current
 	else
 	{
-		pCurrentMap->GetWorld()->DestroyAllSoundEntities();
-		pCurrentMap->GetWorld()->DestroyAllParticleSystems();
-
-		pCurrentMap->DestroyAllEntities();
-		
-		//Destroy all to be destroyed particle systems
-		cParticleSystemIterator partIt = pCurrentMap->GetWorld()->GetParticleSystemIterator();
-		while(partIt.HasNext())
+		if(bPreparedCurrentMap == false)
 		{
-			cParticleSystem *pPS = partIt.Next();
-            if(pPS->IsDying()) pPS->KillInstantly();		
+			pCurrentMap->DestroyAllEntities();
+
+			pCurrentMap->GetWorld()->DestroyAllSoundEntities();
+			pCurrentMap->GetWorld()->DestroyAllParticleSystems();
+		
+			//Destroy all to be destroyed particle systems
+			cParticleSystemIterator partIt =
+				pCurrentMap->GetWorld()->GetParticleSystemIterator();
+			while(partIt.HasNext())
+			{
+				cParticleSystem *pPS = partIt.Next();
+				if(pPS->IsDying()) pPS->KillInstantly();
+			}
 		}
 
 		//TODO: Destroy all special in player (???)
@@ -434,7 +561,9 @@ void cLuxSaveHandler::LoadSaveGameData(cLuxSaveGame_SaveData *apSave)
 							 
 	///////////////////
 	// Load saved maps
-	gpBase->mpMapHandler->SetSavedMapCollection(apSave->mpSavedMaps);
+	cLuxSavedGameMapCollection *pSavedMaps = apSave->mpSavedMaps;
+	apSave->mpSavedMaps = NULL;
+	gpBase->mpMapHandler->SetSavedMapCollection(pSavedMaps);
 
 	//////////////////////////////////
 	//Clean up

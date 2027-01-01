@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -88,6 +89,8 @@ public:
 
 	void ChangeState(eLuxInputState aState);
 	eLuxInputState GetState(){ return mState; }
+	bool IsPrimaryUiPointerDown();
+	bool ShouldDrawPickedItemAtPointer();
 
 	bool GetInvertMouse(){ return mbInvertMouse;}
 	void SetInvertMouse(bool abX) { mbInvertMouse = abX; }
@@ -155,6 +158,7 @@ private:
 	tStringVec GetInputValueStrings(const tString& asX);
 
 	bool CreateSubActionFromInputString(cAction* apAction, const tString& asInputString);
+	void SerializeUserKeyConfigBindings();
 
 	bool ShowMouseOnMouseInput();
 

@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -78,9 +79,6 @@
 
 int cLuxScriptHandler::mlRopeIdCount =0;
 
-
-string gsScriptNull="";
-
 //-----------------------------------------------------------------------
 
 cLuxScriptHandler::cLuxScriptHandler() : iLuxUpdateable("LuxScriptHandler")
@@ -116,7 +114,21 @@ void cLuxScriptHandler::OnStart()
 
 void cLuxScriptHandler::Reset()
 {
+	ClearMissingReferenceWarnings();
+}
 
+//-----------------------------------------------------------------------
+
+void cLuxScriptHandler::ClearMissingReferenceWarnings()
+{
+	m_setMissingLightWarnings.clear();
+}
+
+//-----------------------------------------------------------------------
+
+bool cLuxScriptHandler::ShouldLogMissingLight(const tString& asName)
+{
+	return m_setMissingLightWarnings.insert(asName).second;
 }
 
 //-----------------------------------------------------------------------
@@ -415,7 +427,7 @@ void cLuxScriptHandler::InitScriptFunctions()
 	AddFunc("float RandFloat(float afMin, float afMax)",(void *)RandFloat);
 	AddFunc("int RandInt(int alMin, int alMax)",(void *)RandInt);
 	AddFunc("bool StringContains(string &in asString, string &in asSubString)", (void *)StringContains);
-	AddFunc("string& StringSub(string &in asString, int alStart, int alCount)", (void *)StringSub);
+	AddFunc("string@ StringSub(string &in asString, int alStart, int alCount)", (void *)StringSub);
 
 	AddFunc("void AddTimer(string &in asName, float afTime, string &in asFunction)",(void *)AddTimer);
 	AddFunc("void RemoveTimer(string &in asName)",(void *)RemoveTimer);
@@ -431,7 +443,7 @@ void cLuxScriptHandler::InitScriptFunctions()
 
 	AddFunc("int GetLocalVarInt(string &in asName)",(void *)GetLocalVarInt);
 	AddFunc("float GetLocalVarFloat(string &in asName)",(void *)GetLocalVarFloat);
-	AddFunc("string& GetLocalVarString(string &in asName)",(void *)GetLocalVarString);
+	AddFunc("string@ GetLocalVarString(string &in asName)",(void *)GetLocalVarString);
 
 	AddFunc("void SetGlobalVarInt(string &in asName, int alVal)",(void *)SetGlobalVarInt);
 	AddFunc("void SetGlobalVarFloat(string &in asName, float afVal)",(void *)SetGlobalVarFloat);
@@ -443,7 +455,7 @@ void cLuxScriptHandler::InitScriptFunctions()
 
 	AddFunc("int GetGlobalVarInt(string &in asName)",(void *)GetGlobalVarInt);
 	AddFunc("float GetGlobalVarFloat(string &in asName)",(void *)GetGlobalVarFloat);
-	AddFunc("string& GetGlobalVarString(string &in asName)",(void *)GetGlobalVarString);
+	AddFunc("string@ GetGlobalVarString(string &in asName)",(void *)GetGlobalVarString);
 
 	AddFunc("void StartCredits(string &in asMusic, bool abLoopMusic, string &in asTextCat, string &in asTextEntry, int alEndNum)",(void *)StartCredits);
 	AddFunc("void AddKeyPart(int alKeyPart)", (void *)AddKeyPart);
@@ -719,7 +731,7 @@ void cLuxScriptHandler::InitScriptFunctions()
 	AddFunc("void SetTeslaPigEasyEscapeDisabled(string&in asName, bool abX)",(void *)SetTeslaPigEasyEscapeDisabled);
 	AddFunc("void ForceTeslaPigSighting(string&in asName)",(void *)ForceTeslaPigSighting);
 	AddFunc("int GetEnemyState(string &in asName)",(void *)GetEnemyState);
-	AddFunc("string& GetEnemyStateName(string &in asName)",(void *)GetEnemyStateName);
+	AddFunc("string@ GetEnemyStateName(string &in asName)",(void *)GetEnemyStateName);
 	AddFunc("int StringToInt(string &in asString)",(void *)StringToInt);
 
 	AddFunc("void SetPropHealth(string &in asName, float afHealth)",(void *)SetPropHealth);
@@ -811,12 +823,9 @@ bool __stdcall cLuxScriptHandler::StringContains(string& asString, string& asSub
 
 //-----------------------------------------------------------------------
 
-string gsGlobalTemp="";
-
-string& __stdcall cLuxScriptHandler::StringSub(string& asString, int alStart, int alCount)
+CScriptString* __stdcall cLuxScriptHandler::StringSub(string& asString, int alStart, int alCount)
 {
-	gsGlobalTemp = cString::Sub(asString, alStart, alCount);
-	return gsGlobalTemp;
+	return new CScriptString(cString::Sub(asString, alStart, alCount));
 }
 
 //-----------------------------------------------------------------------
@@ -924,9 +933,23 @@ void __stdcall cLuxScriptHandler::AddLocalVarString(string& asName, string& asVa
 
 //-----------------------------------------------------------------------
 
+static string GetLocalVarStringValue(const string& asName)
+{
+	cLuxMap *pMap = gpBase->mpMapHandler->GetCurrentMap();
+	if(pMap==NULL) return "";
+
+	cLuxScriptVar* pVar = pMap->GetVar(asName);
+	if(pVar==NULL)
+	{
+		Error("Couldn't find local var '%s'\n",asName.c_str());
+		return "";
+	}
+	return pVar->msVal;
+}
+
 int __stdcall cLuxScriptHandler::GetLocalVarInt(string& asName)
 {
-	string sVal = GetLocalVarString(asName);
+	const string sVal = GetLocalVarStringValue(asName);
 	if(sVal=="") return 0;
 
 	return cString::ToInt(sVal.c_str(),0);
@@ -934,25 +957,15 @@ int __stdcall cLuxScriptHandler::GetLocalVarInt(string& asName)
 
 float __stdcall cLuxScriptHandler::GetLocalVarFloat(string& asName)
 {
-	string sVal = GetLocalVarString(asName);
+	const string sVal = GetLocalVarStringValue(asName);
 	if(sVal=="") return 0;
 
 	return cString::ToFloat(sVal.c_str(),0);
 }
 
-string gsGetLocalVarNullString = "";
-string& __stdcall cLuxScriptHandler::GetLocalVarString(string& asName)
+CScriptString* __stdcall cLuxScriptHandler::GetLocalVarString(string& asName)
 {
-	cLuxMap *pMap = gpBase->mpMapHandler->GetCurrentMap();
-	if(pMap==NULL) return gsGetLocalVarNullString;
-
-	cLuxScriptVar* pVar = pMap->GetVar(asName);
-	if(pVar==NULL)
-	{
-		Error("Couldn't find local var '%s'\n",asName.c_str());
-		return gsScriptNull;
-	}
-	return pVar->msVal;
+	return new CScriptString(GetLocalVarStringValue(asName));
 }
 
 //-----------------------------------------------------------------------
@@ -1016,9 +1029,20 @@ void __stdcall cLuxScriptHandler::AddGlobalVarString(string& asName, string& asV
 
 //-----------------------------------------------------------------------
 
+static string GetGlobalVarStringValue(const string& asName)
+{
+	cLuxScriptVar* pVar = gpBase->mpGlobalDataHandler->GetVar(asName);
+	if(pVar==NULL)
+	{
+		Error("Couldn't find global var '%s'\n",asName.c_str());
+		return "";
+	}
+	return pVar->msVal;
+}
+
 int __stdcall cLuxScriptHandler::GetGlobalVarInt(string& asName)
 {
-	string sVal = GetGlobalVarString(asName);
+	const string sVal = GetGlobalVarStringValue(asName);
 	if(sVal=="") return 0;
 
 	return cString::ToInt(sVal.c_str(),0);
@@ -1026,21 +1050,15 @@ int __stdcall cLuxScriptHandler::GetGlobalVarInt(string& asName)
 
 float __stdcall cLuxScriptHandler::GetGlobalVarFloat(string& asName)
 {
-	string sVal = GetGlobalVarString(asName);
+	const string sVal = GetGlobalVarStringValue(asName);
 	if(sVal=="") return 0;
 
 	return cString::ToFloat(sVal.c_str(),0);
 }
 
-string& __stdcall cLuxScriptHandler::GetGlobalVarString(string& asName)
+CScriptString* __stdcall cLuxScriptHandler::GetGlobalVarString(string& asName)
 {
-	cLuxScriptVar* pVar = gpBase->mpGlobalDataHandler->GetVar(asName);
-	if(pVar==NULL)
-	{
-		Error("Couldn't find global var '%s'\n",asName.c_str());
-		return gsScriptNull;
-	}
-	return pVar->msVal;
+	return new CScriptString(GetGlobalVarStringValue(asName));
 }
 
 //-----------------------------------------------------------------------
@@ -2401,7 +2419,8 @@ void __stdcall cLuxScriptHandler::SetLightVisible(string& asLightName, bool abVi
 	iLight *pLight = pMap->GetWorld()->GetLight(asLightName);
 	if(pLight==NULL)
 	{
-		Error("Could not find light '%s'\n", asLightName.c_str());
+		if(gpBase->mpScriptHandler->ShouldLogMissingLight(asLightName))
+			Error("Could not find light '%s'\n", asLightName.c_str());
 		return;
 	}
 
@@ -2418,7 +2437,8 @@ void __stdcall cLuxScriptHandler::FadeLightTo(string& asLightName, float afR, fl
 	iLight *pLight = pMap->GetWorld()->GetLight(asLightName);
 	if(pLight==NULL)
 	{
-		Error("Could not find light '%s'\n", asLightName.c_str());
+		if(gpBase->mpScriptHandler->ShouldLogMissingLight(asLightName))
+			Error("Could not find light '%s'\n", asLightName.c_str());
 		return;
 	}
 
@@ -2446,7 +2466,8 @@ void __stdcall cLuxScriptHandler::SetLightFlickerActive(string& asLightName, boo
 	iLight *pLight = pMap->GetWorld()->GetLight(asLightName);
 	if(pLight==NULL)
 	{
-		Error("Could not find light '%s'\n", asLightName.c_str());
+		if(gpBase->mpScriptHandler->ShouldLogMissingLight(asLightName))
+			Error("Could not find light '%s'\n", asLightName.c_str());
 		return;
 	}
 
@@ -3320,16 +3341,16 @@ int __stdcall cLuxScriptHandler::StringToInt(string& asString)
 
 //-----------------------------------------------------------------------
 
-string& __stdcall cLuxScriptHandler::GetEnemyStateName(string& asName)
+CScriptString* __stdcall cLuxScriptHandler::GetEnemyStateName(string& asName)
 {
 	iLuxEnemy *pEnemy = ToEnemy(GetEntity(asName, eLuxEntityType_Enemy, -1));
 	if( pEnemy==NULL )
 	{
 		Error("Can't find enemy '%s'!\n", asName.c_str());
-		return gsScriptNull;
+		return new CScriptString("");
 	}
 
-	return pEnemy->GetCurrentEnemyStateName();
+	return new CScriptString(pEnemy->GetCurrentEnemyStateName());
 }
 
 //-----------------------------------------------------------------------

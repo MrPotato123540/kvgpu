@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -35,6 +36,7 @@ public:
 	void LoadFonts();
 
 	void Reset();
+	void OnScreenSizeChanged();
 
 	void Update(float afTimeStep);
 

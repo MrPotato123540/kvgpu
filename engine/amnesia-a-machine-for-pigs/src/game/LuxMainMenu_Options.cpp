@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -1436,6 +1437,11 @@ void cLuxMainMenu_Options::ApplyChanges()
 			cLuxMapHandler* pMapHdlr = gpBase->mpMapHandler;
 			cLuxPostEffectHandler *pPostEffects = gpBase->mpPostEffectHandler;
 
+#if defined(HPL2_FORWARD_RENDERER)
+			// The renderer draws the effects itself, see cLuxMapHandler::LoadMainConfig.
+			(void)pPostEffects;
+			pMapHdlr->GetPostEffect_ColorGrading()->SetActive(mpChBColorGrading->IsChecked());
+#else
 			// Bloom
 			pMapHdlr->GetPostEffect_Bloom()->SetDisabled(mpChBBloom->IsChecked()==false);
 			// ImageTrail
@@ -1446,6 +1452,7 @@ void cLuxMainMenu_Options::ApplyChanges()
 			pMapHdlr->GetPostEffect_RadialBlur()->SetDisabled(mpChBRadialBlur->IsChecked()==false);
 			//Insanity
 			pMapHdlr->GetPostEffect_ColorGrading()->SetDisabled(mpChBColorGrading->IsChecked()==false);
+#endif
 		}
 
 		// SSAO
@@ -1740,7 +1747,11 @@ void cLuxMainMenu_Options::DumpInitialValues(cResourceVarsObject &aObj)
 		aObj.AddVarBool("ImageTrailActive", pMapHdlr->GetPostEffect_ImageTrail()->IsDisabled()==false);
 		aObj.AddVarBool("SepiaActive", pMapHdlr->GetPostEffect_Sepia()->IsDisabled()==false);
 		aObj.AddVarBool("RadialBlurActive", pMapHdlr->GetPostEffect_RadialBlur()->IsDisabled()==false);
+#if defined(HPL2_FORWARD_RENDERER)
+		aObj.AddVarBool("ColorGradingActive", pMapHdlr->GetPostEffect_ColorGrading()->IsActive());
+#else
 		aObj.AddVarBool("ColorGradingActive", pMapHdlr->GetPostEffect_ColorGrading()->IsDisabled()==false);
+#endif
 
 
 		///////////////////

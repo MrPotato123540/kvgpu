@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -41,9 +42,11 @@ cLuxModelCache::~cLuxModelCache()
 
 //-----------------------------------------------------------------------
 
-void cLuxModelCache::Create()
+void cLuxModelCache::Create(cLuxMap *apMap)
 {
-	if(gpBase->mpMapHandler->GetCurrentMap()==NULL) return;
+	cLuxMap *pMap = apMap != NULL
+		? apMap : gpBase->mpMapHandler->GetCurrentMap();
+	if(pMap==NULL) return;
 
 	///////////////////////////////
 	// Textures
@@ -51,13 +54,16 @@ void cLuxModelCache::Create()
 	while(texIt.HasNext())
 	{
 		iTexture *pTex = static_cast<iTexture*>(texIt.Next());
-        pTex->IncUserCount();
 		mlstTextureCache.push_back(pTex);
+		// Track the pointer before taking ownership. list::push_back can throw
+		// when the Vita heap is tight; incrementing first would leak a reference
+		// that the cache could no longer release while unwinding.
+		pTex->IncUserCount();
 	}
 
 	///////////////////////////////
 	// Meshes and animations
-	cLuxEntityIterator entIt = gpBase->mpMapHandler->GetCurrentMap()->GetEntityIterator();
+	cLuxEntityIterator entIt = pMap->GetEntityIterator();
 	while(entIt.HasNext())
 	{
 		iLuxEntity *pEntity = entIt.Next();
@@ -68,8 +74,8 @@ void cLuxModelCache::Create()
 			cMeshEntity *pMeshEntity = pEntity->GetMeshEntity();
 			cMesh *pMesh = pEntity->GetMeshEntity()->GetMesh();
 
-			pMesh->IncUserCount();
 			mlstMeshCache.push_back(pMesh);
+			pMesh->IncUserCount();
 
 			for(int i=0; i<pMeshEntity->GetAnimationStateNum(); ++i)
 			{
@@ -78,8 +84,8 @@ void cLuxModelCache::Create()
 
 				cAnimation *pAnim = pAnimState->GetAnimation();
 
-				pAnim->IncUserCount();
 				mlstAnimationCache.push_back(pAnim);
+				pAnim->IncUserCount();
 			}
 		}
 	}
@@ -166,7 +172,9 @@ bool cLuxHelpFuncs::PlayGuiSoundData(const tString& asName,eSoundEntryType aDest
 	if(pSoundData == NULL) return false;
 	
 	tString sSoundName = pSoundData->GetRandomSoundName(aSoundType, abSkipPreviousRandom);
-	cSoundEntry *pSound = pSoundHandler->PlayGui(sSoundName, false, pSoundData->GetVolume()*afVolMul,cVector3f(0,0,1),aDestType);
+	cSoundEntry *pSound = NULL;
+		pSound = pSoundHandler->PlayGui(sSoundName, false,
+			pSoundData->GetVolume()*afVolMul, cVector3f(0,0,1), aDestType);
 
 	if(apOutputData)
 	{
@@ -334,10 +342,16 @@ tWString cLuxHelpFuncs::ParseStringCommand(const tWString& asCommand)
 		///////////////////////////
 		// Create string from action
 		tWString sOutput = _W("");
+		bool bHasVisibleInput = false;
 		for(size_t i=0; i<pAction->GetSubActionNum(); ++i)
 		{
 			iSubAction *pSubAction = pAction->GetSubAction(i);
-			if(i!=0) sOutput += _W(" / ");
+			// The mobile binding is represented by the labeled on-screen
+			// control and has no retail ButtonNames localization entry.
+			if(pSubAction->GetInputType() == "Touch") continue;
+
+			if(bHasVisibleInput) sOutput += _W(" / ");
+			bHasVisibleInput = true;
 
 #ifdef USE_GAMEPAD
 			tString sType = pSubAction->GetInputType();

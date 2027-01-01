@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -49,6 +50,15 @@
 
 cLuxPostEffect_Infection::cLuxPostEffect_Infection(cGraphics *apGraphics, cResources *apResources) : iLuxPostEffect(apGraphics, apResources)
 {
+#if defined(HPL2_FORWARD_RENDERER)
+	// Never drawn here, so its textures stay out of memory.
+	mpProgram = NULL;
+	mpZoomMap = NULL;
+	mpInfectionNormalBlendMap = NULL;
+	mpInfectionOverlayBlendMap = NULL;
+	mpInfectionColorDodgeBlendMap = NULL;
+	mpInfectionGradientMap = NULL;
+#else
 	//////////////////////////////
 	// Create program
 	cParserVarContainer vars;
@@ -81,6 +91,8 @@ cLuxPostEffect_Infection::cLuxPostEffect_Infection(cGraphics *apGraphics, cResou
 	mpInfectionColorDodgeBlendMap = mpResources->GetTextureManager()->Create2D("posteffect_infection_colordodge_blend.tga", false);
 	mpInfectionGradientMap = mpResources->GetTextureManager()->Create2D("posteffect_infection_gradient.jpg", false);
 	//mpVomitOverlayMap = mpResources->GetTextureManager()->Create2D("posteffect_vomit_overlay_blend.tga", false);
+
+#endif
 
 	//////////////////////////////
 	// Cfg vars
@@ -206,6 +218,9 @@ cLuxPostEffectHandler::cLuxPostEffectHandler() : iLuxUpdateable("LuxPostEffectHa
 	mpInfection = hplNew(cLuxPostEffect_Infection, (pGraphics, pResources) );
 	AddEffect(mpInfection, 25);
 	mpInfection->SetActive(false);
+#if defined(HPL2_FORWARD_RENDERER)
+	mpInfection->SetDisabled(true);
+#endif
 }
 
 //-----------------------------------------------------------------------
@@ -247,7 +262,12 @@ void cLuxPostEffectHandler::LoadMainConfig()
 {
 	cConfigFile *pMainCfg = gpBase->mpMainConfig;
 
+#if defined(HPL2_FORWARD_RENDERER)
+	(void)pMainCfg;
+	mpInfection->SetDisabled(true); // needs the deferred renderer, the game never turns it on
+#else
 	mpInfection->SetDisabled(pMainCfg->GetBool("Graphics", "PostEffectInfection", true)==false);
+#endif
 
 }
 

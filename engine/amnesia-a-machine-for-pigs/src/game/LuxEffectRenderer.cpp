@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -41,6 +42,28 @@
 
 cLuxEffectRenderer::cLuxEffectRenderer() : iLuxUpdateable("LuxEffectRenderer")
 {
+#if defined(HPL2_FORWARD_RENDERER)
+	// Outlines and flashes need the buffers of the deferred renderer.
+	mpDeferredAccumBuffer = NULL;
+	mpFrameBufferColor = NULL;
+	mpOutlineColorTexture = NULL;
+	mpFlashProgram = NULL;
+	mpEnemyGlowProgram = NULL;
+	mpOutlineStencilProgram = NULL;
+	mpOutlineStencilAlphaProgram = NULL;
+	mlBlurSizeDiv = 4;
+	for(int i=0; i<2; ++i)
+	{
+		mpBlurProgram[i] = NULL;
+		mpBlurBuffer[i] = NULL;
+		mpBlurTexture[i] = NULL;
+		mpOutlineColorProgram[i] = NULL;
+	}
+	mFlashOscill.SetUp(0,1,0,1,1);
+	Reset();
+	return;
+#endif
+
 	/////////////////////////////
 	//Setup vars
 	cGraphics *pGraphics = gpBase->mpEngine->GetGraphics();
@@ -172,6 +195,10 @@ void cLuxEffectRenderer::RenderSolid(cRendererCallbackFunctions* apFunctions)
 
 void cLuxEffectRenderer::RenderTrans(cRendererCallbackFunctions* apFunctions)
 {
+#if defined(HPL2_FORWARD_RENDERER)
+	(void)apFunctions;
+	return;
+#endif
 	/////////////////////////////////////
 	// Normal and Reflection
 	RenderFlashObjects(apFunctions);

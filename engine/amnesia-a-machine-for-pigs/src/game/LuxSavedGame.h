@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -149,8 +150,6 @@ public:
 	cContainerList<int> mlstUnbrokenItemContainers;
 	cContainerList<int> mlstBrokenContainersWithActiveItem;
 	cContainerList<int> mlstUnlitLamps;
-private:
-	bool EntitySaveDataExists(int alID);
 };
 
 //----------------------------------------------

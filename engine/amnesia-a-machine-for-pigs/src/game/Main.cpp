@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -44,7 +45,8 @@ int hplMain(const tString &asCommandline)
 	gpBase = hplNew( cLuxBase, ());
 	
 	//Init and run if all okay
-	if(gpBase->Init(asCommandline))
+	const bool bInitSucceeded = gpBase->Init(asCommandline);
+	if(bInitSucceeded)
 	{
 		
 			gpBase->Run();
@@ -61,6 +63,7 @@ int hplMain(const tString &asCommandline)
 		//No Exit, since it was not sure everything was created as it should.
 	}
 
+	const int lExitCode = bInitSucceeded ? gpBase->mlExitCode : 1;
 	hplDelete(gpBase);
 
 	cMemoryManager::LogResults();
@@ -71,5 +74,5 @@ int hplMain(const tString &asCommandline)
 			if(hBlackBoxLib) FreeLibrary(hBlackBoxLib);
 	#endif
 
-	return 0;
+	return lExitCode;
 }

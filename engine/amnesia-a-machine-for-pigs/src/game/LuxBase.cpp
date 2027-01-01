@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -18,6 +19,15 @@
  */
 
 #include "LuxBase.h"
+#include "LuxBench.h"
+#include "engine/GameRules.h"
+
+#if defined(HPL2_FORWARD_RENDERER)
+#include "graphics/RendererVitaForward.h"
+#include "system/LogicTimer.h"
+#include "LuxVitaAudioPolicy.h"
+#include "LuxVitaGraphicsPolicy.h"
+#endif
 
 #include "LuxInputHandler.h"
 
@@ -30,6 +40,8 @@
 #include "LuxScriptHandler.h"
 #include "LuxHelpFuncs.h"
 #include "LuxEffectRenderer.h"
+
+#include <cstdlib>
 #include "LuxMusicHandler.h"
 #include "LuxMessageHandler.h"
 #include "LuxEffectHandler.h"
@@ -127,6 +139,102 @@
 
 extern tString gsSerialKey;
 
+
+// This game uses a later version of HPL2. The shared engine keeps the
+// behaviour of The Dark Descent unless these switches are set.
+static void LuxSetGameRules()
+{
+	cGameRules& rules = GameRules();
+	rules.mfGravity = 9.81f*1.25f;
+	rules.mfMinStepHeight = 0.015f;
+	rules.mbStopClearsVelocity = true;
+	rules.mbSquareIllumination = true;
+	rules.mbNewAnimations = true;
+	rules.mbNewModelLoader = true;
+	rules.mbNewMapAttributes = true;
+}
+
+#if defined(HPL2_FORWARD_RENDERER)
+namespace
+{
+
+	void LuxApplyFixedGraphicsSettings(cConfigFile* apConfig)
+	{
+		const cLuxVitaGraphicsSettings settings =
+			LuxVitaFixedGraphicsSettings();
+		const cLuxVitaAudioSettings audioSettings =
+			LuxVitaFixedAudioSettings();
+
+		apConfig->SetInt("Screen", "Width", settings.mlScreenWidth);
+		apConfig->SetInt("Screen", "Height", settings.mlScreenHeight);
+		apConfig->SetInt("Screen", "Display", settings.mlDisplay);
+		apConfig->SetBool("Screen", "FullScreen", settings.mbFullscreen);
+		apConfig->SetBool("Screen", "Vsync", settings.mbVSync);
+		apConfig->SetBool("Screen", "AdaptiveVsync",
+			settings.mbAdaptiveVSync);
+		apConfig->SetBool("Engine", "LimitFPS", settings.mbLimitFPS);
+		apConfig->SetInt("Engine", "MaxRenderFPS", settings.mlMaxRenderFPS);
+		apConfig->SetInt("Sound", "StreamBuffers",
+			audioSettings.mlStreamBufferCount);
+		apConfig->SetInt("Sound", "StreamBufferSize",
+			audioSettings.mlStreamBufferSize);
+
+		apConfig->SetInt("Graphics", "TextureQuality",
+			settings.mlTextureQuality);
+		apConfig->SetInt("Graphics", "TextureFilter",
+			settings.mlTextureFilter);
+		apConfig->SetFloat("Graphics", "TextureAnisotropy",
+			settings.mfTextureAnisotropy);
+		apConfig->SetBool("Graphics", "ShadowsActive",
+			settings.mbShadowsActive);
+		apConfig->SetInt("Graphics", "ShadowQuality",
+			settings.mlShadowQuality);
+		apConfig->SetInt("Graphics", "ShadowResolution",
+			settings.mlShadowResolution);
+		apConfig->SetBool("Graphics", "WorldReflection",
+			settings.mbWorldReflection);
+		apConfig->SetBool("Graphics", "Refraction", settings.mbRefraction);
+		apConfig->SetBool("Graphics", "ParallaxEnabled",
+			settings.mbParallaxEnabled);
+		apConfig->SetInt("Graphics", "ParallaxQuality",
+			settings.mlParallaxQuality);
+		apConfig->SetBool("Graphics", "EdgeSmooth", settings.mbEdgeSmooth);
+		apConfig->SetBool("Graphics", "SSAOActive", settings.mbSSAOActive);
+		apConfig->SetInt("Graphics", "SSAOSamples", settings.mlSSAOSamples);
+		apConfig->SetInt("Graphics", "SSAOResolution",
+			settings.mlSSAOResolution);
+		apConfig->SetBool("Graphics", "PostEffectBloom",
+			settings.mbPostEffectBloom);
+		apConfig->SetBool("Graphics", "PostEffectImageTrail",
+			settings.mbPostEffectImageTrail);
+		apConfig->SetBool("Graphics", "PostEffectSepia",
+			settings.mbPostEffectSepia);
+		apConfig->SetBool("Graphics", "PostEffectRadialBlur",
+			settings.mbPostEffectRadialBlur);
+		apConfig->SetBool("Graphics", "PostEffectInsanity",
+			settings.mbPostEffectInsanity);
+		apConfig->SetFloat("Graphics", "PostEffectImageTrailAmountScale",
+			settings.mfPostEffectImageTrailAmountScale);
+		apConfig->SetBool("Graphics", "OcclusionTestLights",
+			settings.mbOcclusionTestLights);
+		apConfig->SetInt("Graphics", "GBufferType", settings.mlGBufferType);
+		apConfig->SetInt("Graphics", "NumOfGBufferTextures",
+			settings.mlNumGBufferTextures);
+		apConfig->SetBool("Graphics", "DynamicResolutionEnabled",
+			settings.mbDynamicResolutionEnabled);
+		apConfig->SetFloat("Graphics", "RenderScale", settings.mfRenderScale);
+		apConfig->SetFloat("Graphics", "DynamicResolutionMinimumScale",
+			settings.mfDynamicResolutionMinimumScale);
+		apConfig->SetFloat("Graphics", "DynamicResolutionMaximumScale",
+			settings.mfDynamicResolutionMaximumScale);
+		apConfig->SetFloat("Graphics", "DynamicResolutionTargetFPS",
+			settings.mfDynamicResolutionTargetFPS);
+
+		apConfig->SetBool("Graphics", "ForceShaderModel3And4Off", true);
+	}
+}
+#endif
+
 //-----------------------------------------------------------------------
 
 eLuxAxis StringToAxis(const tString &asAxis)
@@ -146,15 +254,25 @@ eLuxAxis StringToAxis(const tString &asAxis)
 
 void LuxCalcGuiSetOffset(const cVector2f &avVirtualSizeIn, const cVector2f& avScreenSize, cVector2f& avOutSize, cVector2f & avOutOffset)
 {
+	avOutSize = avVirtualSizeIn;
+	avOutOffset = 0;
+
+	if(avVirtualSizeIn.x <= 0 || avVirtualSizeIn.y <= 0 || avScreenSize.x <= 0 || avScreenSize.y <= 0)
+		return;
 	
 	float fWantedRatio = avVirtualSizeIn.x / avVirtualSizeIn.y;
 	float fScreenRatio = avScreenSize.x / avScreenSize.y;
-	//float fAddY = avVirtualSizeIn.y * (fScreenRatio-fWantedRatio);
 
-	if(fScreenRatio >= (4.0f / 3.0f)-0.001f)
+	if(fScreenRatio >= fWantedRatio-0.001f)
 	{
-		float fAddX = avVirtualSizeIn.x * (fScreenRatio-fWantedRatio); //The "left overs" on both sides
-	//avOutSize.y = avVirtualSizeIn.y + fAddY;
+		// Keep the original 4:3 through 16:9 coordinate mapping byte-for-byte.
+		// Beyond 16:9, extend by virtual height so the legacy horizontal
+		// compression does not keep increasing on 32:9 and wider displays.
+		const float fSafeRatio = 16.0f / 9.0f;
+		const float fLegacyRatio = cMath::Min(fScreenRatio, cMath::Max(fWantedRatio, fSafeRatio));
+		float fAddX = avVirtualSizeIn.x * (fLegacyRatio-fWantedRatio);
+		if(fScreenRatio > fLegacyRatio)
+			fAddX += avVirtualSizeIn.y * (fScreenRatio-fLegacyRatio);
 
 		avOutSize.x = avVirtualSizeIn.x + fAddX;
 		avOutSize.y = avVirtualSizeIn.y;
@@ -164,15 +282,81 @@ void LuxCalcGuiSetOffset(const cVector2f &avVirtualSizeIn, const cVector2f& avSc
 	}
 	else
 	{
-		avOutOffset =0;
-		avOutSize.x = avVirtualSizeIn.x;
-		avOutSize.y = avVirtualSizeIn.y;
+		// Retain the original behavior for displays narrower than the authored
+		// virtual canvas. This avoids changing established 4:3 layouts.
+		avOutOffset = 0;
 	}
 }
 
 void LuxCalcGuiSetScreenOffset(const cVector2f &avVirtualSizeIn, cVector2f& avOutSize, cVector2f & avOutOffset)
 {
 	LuxCalcGuiSetOffset(avVirtualSizeIn, gpBase->mpEngine->GetGraphics()->GetLowLevel()->GetScreenSizeFloat(), avOutSize, avOutOffset);
+}
+
+//-----------------------------------------------------------------------
+
+void LuxCalcGuiSafeScreenRect(const cVector2f& avScreenSize, cVector2f& avOutSize, cVector2f& avOutOffset)
+{
+	avOutSize = avScreenSize;
+	avOutOffset = 0;
+
+	if(avScreenSize.x <= 0 || avScreenSize.y <= 0)
+		return;
+
+	const float fSafeRatio = 16.0f / 9.0f;
+	if(avScreenSize.x / avScreenSize.y > fSafeRatio)
+	{
+		avOutSize.x = avScreenSize.y * fSafeRatio;
+		avOutOffset.x = (avScreenSize.x - avOutSize.x) * 0.5f;
+	}
+}
+
+//-----------------------------------------------------------------------
+
+cVector2f LuxCalcGuiSafeOffset(const cVector2f& avVirtualSizeIn, const cVector2f& avFullOffset)
+{
+	cVector2f vSafeSize;
+	cVector2f vSafeOffset;
+	LuxCalcGuiSetOffset(avVirtualSizeIn, cVector2f(16.0f, 9.0f), vSafeSize, vSafeOffset);
+
+	return cVector2f(cMath::Min(avFullOffset.x, vSafeOffset.x),
+					 cMath::Min(avFullOffset.y, vSafeOffset.y));
+}
+
+//-----------------------------------------------------------------------
+
+void LuxCalcGuiCoverRect(const cVector2f& avImageSize, const cVector2f& avAreaPos, const cVector2f& avAreaSize,
+						 cVector2f& avOutPos, cVector2f& avOutSize)
+{
+	avOutPos = avAreaPos;
+	avOutSize = avAreaSize;
+
+	if(avImageSize.x <= 0 || avImageSize.y <= 0 || avAreaSize.x <= 0 || avAreaSize.y <= 0)
+		return;
+
+	const float fScale = cMath::Max(avAreaSize.x / avImageSize.x, avAreaSize.y / avImageSize.y);
+	avOutSize = avImageSize * fScale;
+	avOutPos = avAreaPos + (avAreaSize - avOutSize) * 0.5f;
+}
+
+//-----------------------------------------------------------------------
+
+void LuxCalcRenderTargetTextureCoords(iLowLevelGraphics* apLowLevelGraphics,
+									  const cVector2f& avTextureSize,
+									  cVector2f& avOutMinUv, cVector2f& avOutMaxUv)
+{
+	avOutMinUv = 0;
+	avOutMaxUv = avTextureSize;
+
+	// Raw low-level quads bypass iRenderFunctions' render-target-origin gate.
+	// Preserve the legacy OpenGL FBO inversion, but do not invert Vulkan's
+	// upper-left-origin render targets.
+	if(apLowLevelGraphics == NULL ||
+		apLowLevelGraphics->GetCaps(eGraphicCaps_RenderTargetTextureYOriginTop) == 0)
+	{
+		avOutMinUv.y = avTextureSize.y;
+		avOutMaxUv.y = 0;
+	}
 }
 
 //-----------------------------------------------------------------------
@@ -221,6 +405,60 @@ cLuxCustomStorySettings::~cLuxCustomStorySettings()
 
 //-----------------------------------------------------------------------
 
+namespace
+{
+	bool LuxResolveCustomStoryRelativePathCase(const tWString& asRoot,
+		const tString& asRelative, bool abFinalIsFile,
+		tString& asResolvedRelative)
+	{
+		asResolvedRelative.clear();
+		tString normalized = cString::ReplaceCharTo(asRelative, "\\", "/");
+		tStringVec components;
+		tString separators = "/";
+		cString::GetStringVec(normalized, components, &separators);
+		if(components.empty()) return false;
+
+		tWString current = cString::RemoveSlashAtEndW(asRoot);
+		for(size_t i = 0; i < components.size(); ++i)
+		{
+			const bool bFile = abFinalIsFile && i + 1 == components.size();
+			const tWString requested = cString::To16Char(components[i]);
+			const tWString exact = cString::AddSlashAtEndW(current) + requested;
+			if((bFile && cPlatform::FileExists(exact)) ||
+				(!bFile && cPlatform::FolderExists(exact)))
+			{
+				current = exact;
+				if(!asResolvedRelative.empty()) asResolvedRelative += "/";
+				asResolvedRelative += components[i];
+				continue;
+			}
+
+			tWStringList entries;
+			if(bFile)
+				cPlatform::FindFilesInDir(entries, current, _W("*"));
+			else
+				cPlatform::FindFoldersInDir(entries, current, false);
+
+			const tWString wanted = cString::ToLowerCaseW(requested);
+			tWString matched;
+			for(tWStringListIt it = entries.begin(); it != entries.end(); ++it)
+			{
+				if(cString::ToLowerCaseW(*it) != wanted) continue;
+				if(!matched.empty() && matched != *it) return false;
+				matched = *it;
+			}
+			if(matched.empty()) return false;
+
+			current = cString::AddSlashAtEndW(current) + matched;
+			if(!asResolvedRelative.empty()) asResolvedRelative += "/";
+			asResolvedRelative += cString::To8Char(matched);
+		}
+		return true;
+	}
+}
+
+//-----------------------------------------------------------------------
+
 bool cLuxCustomStorySettings::CreateFromPath(const tWString& asPath)
 {
 	/////////////////////////////////////////////////////////////////
@@ -242,11 +480,26 @@ bool cLuxCustomStorySettings::CreateFromPath(const tWString& asPath)
 	{
 		msStoryRootFolder = cString::AddSlashAtEndW(asPath);
 
-		msMapsFolder = cString::To8Char(msStoryRootFolder) + pCustomStoryCfg->GetString("Main", "MapsFolder", "maps");
+		const tString sConfiguredMapsFolder =
+			pCustomStoryCfg->GetString("Main", "MapsFolder", "maps");
+		tString sResolvedMapsFolder;
+		if(!LuxResolveCustomStoryRelativePathCase(msStoryRootFolder,
+			sConfiguredMapsFolder, false, sResolvedMapsFolder))
+		{
+			sResolvedMapsFolder = sConfiguredMapsFolder;
+		}
+		msMapsFolder = cString::To8Char(msStoryRootFolder) + sResolvedMapsFolder;
 		msMapsFolder = cString::AddSlashAtEnd(msMapsFolder);
 
 		msStartMap = pCustomStoryCfg->GetString("Main", "StartMap", "");
 		msStartPos = pCustomStoryCfg->GetString("Main", "StartPos", "");
+		tString sResolvedStartMap;
+		if(!msStartMap.empty() && LuxResolveCustomStoryRelativePathCase(
+			cString::To16Char(msMapsFolder), msStartMap, true,
+			sResolvedStartMap))
+		{
+			msStartMap = sResolvedStartMap;
+		}
 
 		tWString sStartMapPath = cString::To16Char(msMapsFolder) + cString::To16Char(msStartMap);
 
@@ -369,6 +622,8 @@ static unsigned char gv_start_pos_str[18] = {0x78, 0x49, 0xCE, 0xBA, 0x4, 0x55, 
 
 cLuxBase::cLuxBase()
 {
+	mpBenchSettings = NULL;
+	mlExitCode = 0;
 	///////////////////////////////
 	// Init pointers
 	mpEngine = NULL;
@@ -446,9 +701,11 @@ bool cLuxBase::Init(const tString &asCommandline)
 	if(InitGame()==false) return false;
 
 
+	bool bStartWithPreMenu = mbShowPreMenu;
+
 	//////////////////////////
 	// Start premenu
-	if(mbShowPreMenu && mbShowMenu)
+	if(bStartWithPreMenu && mbShowMenu)
 	{
 		mpEngine->GetUpdater()->SetContainer("PreMenu");
 	}
@@ -475,7 +732,19 @@ bool cLuxBase::Init(const tString &asCommandline)
 		
 		//Load map and start game.
 		//By using "" user config values are used.
-		StartGame("","", "");
+		if(mpBenchSettings)
+		{
+			const tString& sMap = mpBenchSettings->mvMaps[0];
+			const size_t lSlash = sMap.rfind('/');
+			if(lSlash == tString::npos)
+				StartGame(sMap, "", "");
+			else
+				StartGame(sMap.substr(lSlash + 1), sMap.substr(0, lSlash + 1), "");
+		}
+		else
+		{
+			StartGame("","", "");
+		}
 	}
 
 	
@@ -531,18 +800,13 @@ int GenerateDump(EXCEPTION_POINTERS* pExceptionPointers)
 
 void cLuxBase::Run()
 {
-	//#if !defined DEBUG && defined WIN32
-		//__try
-		{
-	//#endif
-			mpEngine->Run();
-	//#if !defined DEBUG && defined WIN32
-		}
-	//	__except(GenerateDump(GetExceptionInformation()))
-	//	{
-	//		Exit();
-		//}
-	//#endif
+	if(mpBenchSettings)
+	{
+		cLuxBench bench(*mpBenchSettings);
+		if(!bench.Run()) mlExitCode = 1;
+		return;
+	}
+	mpEngine->Run();
 }
 
 void cLuxBase::Reset()
@@ -560,6 +824,17 @@ void cLuxBase::RunModuleMessage(eLuxUpdateableMessage aMessage, void * apData)
 
 		pModule->LuxRunMessage(aMessage, apData);
 	}
+}
+
+void cLuxBase::OnScreenSizeChanged()
+{
+	mvHudVirtualCenterSize = cVector2f(800, 600);
+	LuxCalcGuiSetScreenOffset(mvHudVirtualCenterSize, mvHudVirtualSize, mvHudVirtualOffset);
+	mvHudVirtualStartPos = cVector3f(-mvHudVirtualOffset.x, -mvHudVirtualOffset.y, 0);
+	if(mpGameHudSet)
+		mpGameHudSet->SetVirtualSize(mvHudVirtualSize, -1000, 1000, mvHudVirtualOffset);
+
+	RunModuleMessage(eLuxUpdateableMessage_OnScreenSizeChanged, NULL);
 }
 
 bool cLuxBase::StartGame(const tString& asFile, const tString& asFolder, const tString& asStartPos)
@@ -665,6 +940,20 @@ bool cLuxBase::StartCustomStory()
 
 bool cLuxBase::ParseCommandLine(const tString &asCommandline)
 {
+	if(asCommandline.compare(0, 2, "--") == 0)
+	{
+		mpBenchSettings = hplNew(cLuxBenchSettings, ());
+		tString sError;
+		if(!cLuxBench::ParseCommandLine(asCommandline, *mpBenchSettings, sError))
+		{
+			msErrorMessage = cString::To16Char(sError);
+			return false;
+		}
+		msInitConfigFile = _W("config/main_init.cfg");
+		return true;
+	}
+
+
 	if(asCommandline == "ptest")
 	{
 		mbPTestActivated = true;
@@ -732,6 +1021,11 @@ bool cLuxBase::InitApp()
 #if USE_SDL2
     msDefaultUserKeyConfigPath = pInitCfg->GetStringW("ConfigFiles", "DefaultUserKeysSDL2", _W(""));
 	msDefaultMainConfigPath = pInitCfg->GetStringW("ConfigFiles", "DefaultMainSettingsSDL2",_W(""));
+	// The Windows version of the game may have only the older files.
+	if(msDefaultUserKeyConfigPath==_W("") || cPlatform::FileExists(msDefaultUserKeyConfigPath)==false)
+		msDefaultUserKeyConfigPath = pInitCfg->GetStringW("ConfigFiles", "DefaultUserKeys", _W(""));
+	if(msDefaultMainConfigPath==_W("") || cPlatform::FileExists(msDefaultMainConfigPath)==false)
+		msDefaultMainConfigPath = pInitCfg->GetStringW("ConfigFiles", "DefaultMainSettings",_W(""));
 #else
 	msDefaultUserKeyConfigPath = pInitCfg->GetStringW("ConfigFiles", "DefaultUserKeys", _W(""));
 	msDefaultMainConfigPath = pInitCfg->GetStringW("ConfigFiles", "DefaultMainSettings",_W(""));
@@ -843,6 +1137,9 @@ bool cLuxBase::CheckFeatureSupport()
 			return false;
 		}
 
+#if defined(HPL2_FORWARD_RENDERER)
+		// The forward renderer draws into one colour buffer.
+#else
 		if(pLowLevelGfx->GetCaps(eGraphicCaps_MaxDrawBuffers)<4)
 		{
 			msErrorMessage = _W("Not enough drawbuffers supported! Make sure your graphic card drivers are up to date!\n");
@@ -854,6 +1151,7 @@ bool cLuxBase::CheckFeatureSupport()
 			msErrorMessage = _W("Packed Depth and Stencil not supported! Make sure your graphic card drivers are up to date!\n");
 			return false;
 		}
+#endif
 	}
 	
 	return true;
@@ -920,8 +1218,16 @@ bool cLuxBase::InitMainConfig()
 	
 	/////////////////////////////////////////////////
 	// Load the main settings
-	mpMainConfig = LoadConfigFile(msDefaultMainConfigPath, msBaseSavePath + _W("main_settings.cfg"),false);
+	bool bLoadedDefaultMainConfig = false;
+	mpMainConfig = LoadConfigFile(msDefaultMainConfigPath,
+		msBaseSavePath + _W("main_settings.cfg"), false, &bLoadedDefaultMainConfig);
 	if(mpMainConfig==NULL) return false;
+
+
+#if defined(HPL2_FORWARD_RENDERER)
+	// The forward renderer works with one fixed set of graphics settings.
+	LuxApplyFixedGraphicsSettings(mpMainConfig);
+#endif
 
 	//Load some basic variables
 	mbSaveConfigAtExit = mpMainConfig->GetBool("Main","SaveConfig",true);
@@ -931,6 +1237,13 @@ bool cLuxBase::InitMainConfig()
 
 	mbShowPreMenu = mpMainConfig->GetBool("Main", "ShowPreMenu", true);
 	mbShowMenu = mpMainConfig->GetBool("Main", "ShowMenu",true);
+	if(mpBenchSettings)
+	{
+		mbSaveConfigAtExit = false;
+		mbShowPreMenu = false;
+		mbShowMenu = false;
+		if(msDefaultProfileName.empty()) msDefaultProfileName = _W("bench");
+	}
 
 	SetUpdateLogActive(mpMainConfig->GetBool("Main","UpdateLogActive", true));
 	
@@ -1054,8 +1367,10 @@ void cLuxBase::ExitConfig()
 
 //-----------------------------------------------------------------------
 
-void cLuxBase::SaveConfig()
+bool cLuxBase::SaveConfig()
 {
+	bool bSaved = true;
+
 	/////////////////////////////////////
 	//Save all stuff
 	mpConfigHandler->SaveMainConfig();
@@ -1083,17 +1398,42 @@ void cLuxBase::SaveConfig()
 	///////////////////////
 	//Save the config files
 	Log(" Saving main config.\n");
-	mpMainConfig->Save();
+	const bool bMainConfigSaved = mpMainConfig->Save();
+	if(bMainConfigSaved == false)
+	{
+		Error("Failed to persist main settings.\n");
+		bSaved = false;
+	}
+	else if(mpConfigHandler->mbFirstStart)
+	{
+		// The marker is the authoritative first-run state, so publish it only
+		// after the gamma and the rest of main_settings.cfg have been saved.
+		if(RaiseFirstStartFlag())
+		{
+			mpConfigHandler->mbFirstStart = false;
+			Log(" First-start settings persisted.\n");
+		}
+		else
+		{
+			bSaved = false;
+		}
+	}
 	if(mpUserConfig)
 	{
 		tString sUserConfigCopy;
 		tString sUserKeysCopy;
 
 		Log(" Saving user config.\n");
-		mpUserConfig->Save(&sUserConfigCopy);
+		if(mpUserConfig->Save() == false)
+			bSaved = false;
 		if(mpUserKeyConfig)
-			mpUserKeyConfig->Save(&sUserKeysCopy);
+		{
+			if(mpUserKeyConfig->Save() == false)
+				bSaved = false;
+		}
 	}
+
+	return bSaved;
 }	
 
 //-----------------------------------------------------------------------
@@ -1110,8 +1450,6 @@ bool cLuxBase::InitEngine()
 	vars.mGraphics.mlDisplay = mpConfigHandler->mlDisplay;
 	vars.mGraphics.mbFullscreen =  mpConfigHandler->mbFullscreen;
 	vars.mGraphics.msWindowCaption = msGameName + " Loading...";
-
-	vars.mGame.mlMaxFramesPerSec = mpConfigHandler->mlMaxFramesPerSec;
 
 	vars.mSound.mlSoundDeviceID = mpConfigHandler->mlSoundDevID;
 	vars.mSound.mlMaxChannels = mpConfigHandler->mlMaxSoundChannels;
@@ -1144,12 +1482,14 @@ bool cLuxBase::InitEngine()
 	iLowLevelGraphics::SetForceShaderModel3And4Off(mpConfigHandler->mbForceShaderModel3And4Off);
 
 	//Other vars
-	cResources::SetForceCacheLoadingAndSkipSaving(mpConfigHandler->mbForceCacheLoadingAndSkipSaving);
+	// A benchmark never writes cache files into the game directory.
+	cResources::SetForceCacheLoadingAndSkipSaving(mpConfigHandler->mbForceCacheLoadingAndSkipSaving || mpBenchSettings != NULL);
 	cResources::SetCreateAndLoadCompressedMaps(false);
 	//cResources::SetCreateAndLoadCompressedMaps(mbPTestActivated || mpConfigHandler->mbCreateAndLoadCompressedMaps);
     
 	/////////////////////////
 	// Create the engine
+	LuxSetGameRules();
 	mpEngine = CreateHPLEngine(eHplAPI_OpenGL, eHplSetup_All, &vars);
 	
 	/////////////////////////
@@ -1160,6 +1500,7 @@ bool cLuxBase::InitEngine()
 	mpEngine->GetGraphics()->GetLowLevel()->SetGammaCorrection(fGamma);
 	
 	mpEngine->SetLimitFPS(mpMainConfig->GetBool("Engine","LimitFPS", false));
+	mpEngine->SetMaxRenderFPS(mpMainConfig->GetInt("Engine", "MaxRenderFPS", 30));
 	mpEngine->SetWaitIfAppOutOfFocus(mpMainConfig->GetBool("Engine","SleepWhenOutOfFocus", true));
 
 	cMaterialManager* pMatMgr = mpEngine->GetResources()->GetMaterialManager();
@@ -1630,13 +1971,37 @@ bool cLuxBase::CheckCrashFlag()
 
 //-----------------------------------------------------------------------
 
-void cLuxBase::RaiseFirstStartFlag()
+bool cLuxBase::RaiseFirstStartFlag()
 {
 	if(CheckFirstStartFlag())
-		return;
+		return true;
 
-	FILE* pFirstStartFlagFile = cPlatform::OpenFile(msFirstStartFlagPath.c_str(), _W("w"));
-	fclose(pFirstStartFlagFile);
+	FILE* pFirstStartFlagFile = cPlatform::OpenFile(
+		msFirstStartFlagPath.c_str(), _W("wb"));
+	if(pFirstStartFlagFile == NULL)
+	{
+		Error("Unable to create first-start marker '%s'.\n",
+			cString::To8Char(msFirstStartFlagPath).c_str());
+		return false;
+	}
+
+	static const char marker[] = "completed\n";
+	bool bWritten = fwrite(marker, 1, sizeof(marker) - 1,
+		pFirstStartFlagFile) == sizeof(marker) - 1;
+	if(bWritten && fflush(pFirstStartFlagFile) != 0)
+		bWritten = false;
+	if(fclose(pFirstStartFlagFile) != 0)
+		bWritten = false;
+
+	if(bWritten == false || CheckFirstStartFlag() == false)
+	{
+		cPlatform::RemoveFile(msFirstStartFlagPath);
+		Error("Unable to persist first-start marker '%s'.\n",
+			cString::To8Char(msFirstStartFlagPath).c_str());
+		return false;
+	}
+
+	return true;
 }
 
 void cLuxBase::LowerFirstStartFlag()

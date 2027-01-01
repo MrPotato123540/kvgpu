@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -137,8 +138,9 @@ void cLuxConfigHandler::SaveMainConfig()
 	/////////////////////
 	// Main
 	gpBase->mpMainConfig->SetBool("Main","LoadDebugMenu", mbLoadDebugMenu);
-	if(mbFirstStart) gpBase->RaiseFirstStartFlag();
-	//gpBase->mpMainConfig->SetBool("Main","FirstStart", false);
+	// The first-start marker is committed by cLuxBase::SaveConfig only after
+	// main_settings.cfg has been saved successfully. Creating it here could
+	// skip the setup flow on the next boot while losing the selected gamma.
 
 
 	gpBase->mpMainConfig->SetString("Main", "StartLanguage", msLangFile);
@@ -151,7 +153,7 @@ void cLuxConfigHandler::SaveMainConfig()
 	// Engine init variables
 	gpBase->mpMainConfig->SetInt("Screen","Width", mvScreenSize.x);
 	gpBase->mpMainConfig->SetInt("Screen","Height", mvScreenSize.y);
-    gpBase->mpMainConfig->SetInt("Screen","Display", mlDisplay);
+	gpBase->mpMainConfig->SetInt("Screen","Display", mlDisplay);
 	gpBase->mpMainConfig->SetBool("Screen","FullScreen", mbFullscreen);
 	gpBase->mpMainConfig->SetBool("Screen","Vsync", mbVSync);
 	gpBase->mpMainConfig->SetBool("Screen","AdaptiveVsync", mbAdaptiveVSync);

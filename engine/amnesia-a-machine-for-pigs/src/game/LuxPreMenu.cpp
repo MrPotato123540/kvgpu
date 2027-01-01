@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -310,6 +311,14 @@ cLuxPreMenu::~cLuxPreMenu()
 	STLDeleteAll(mvSections);
 }
 
+void cLuxPreMenu::OnScreenSizeChanged()
+{
+	mvScreenSize = mpGraphics->GetLowLevel()->GetScreenSizeFloat();
+	LuxCalcGuiSetScreenOffset(mvGuiSetCenterSize, mvGuiSetSize, mvGuiSetOffset);
+	mvGuiSetStartPos = cVector3f(-mvGuiSetOffset.x, -mvGuiSetOffset.y, 0);
+	mpGuiSet->SetVirtualSize(mvGuiSetSize, -1000, 1000, mvGuiSetOffset);
+}
+
 //-----------------------------------------------------------------------
 
 //////////////////////////////////////////////////////////////////////////
@@ -424,6 +433,9 @@ void cLuxPreMenu::SetGammaValueToInput(float afGamma, bool abGenCallback)
 
 //-----------------------------------------------------------------------
 
+
+//-----------------------------------------------------------------------
+
 bool cLuxPreMenu::Gamma_ChangeValue(iWidget* apWidget, const cGuiMessageData& aData)
 {
 	float fSliderRelValue = ((float)mpSGamma->GetValue())/(float)mpSGamma->GetMaxValue();
@@ -482,6 +494,9 @@ bool cLuxPreMenu::Gamma_UIArrowPressed(iWidget* apWidget, const cGuiMessageData&
 }
 kGuiCallbackDeclaredFuncEnd(cLuxPreMenu, Gamma_UIArrowPressed);
 
+//-----------------------------------------------------------------------------
+
+
 //-----------------------------------------------------------------------
 
 void cLuxPreMenu::ButtonPressed()
@@ -502,12 +517,43 @@ void cLuxPreMenu::OnDraw(float afFrameTime)
 
 	if(mpCurrentBackground)
 	{
-		//Draw the image with correct ratio, always filling out height-wise.
-		cVector2f vSize = mpCurrentBackground->GetImageSize();
-		float fRatio = vSize.x / vSize.y;
-		float fRatioMul = fRatio / (4.0f/3.0f);
-
-		mpGuiSet->DrawGfx(mpCurrentBackground, cVector3f(400*(1-fRatioMul),0,0), cVector2f(800*fRatioMul, 600),cColor(1,1));
+		const float fScreenAspect = mvScreenSize.y > 0 ?
+			mvScreenSize.x / mvScreenSize.y : 1.0f;
+		const bool bImageOnlySection = mpCurrentSection != NULL &&
+			mpCurrentSection->HasTextElements() == false &&
+			mpCurrentSection->HasGammaSettings() == false;
+		if(fScreenAspect > (16.0f / 9.0f) + 0.001f && bImageOnlySection)
+		{
+			// Startup logos are authored as 4:3 images. Fit them inside the
+			// physical output without cropping or stretching, leaving the full
+			// screen black rectangle above to provide natural letterboxing.
+			const cVector2f vImageSize = mpCurrentBackground->GetImageSize();
+			const float fImageAspect = vImageSize.y > 0 ?
+				vImageSize.x / vImageSize.y : fScreenAspect;
+			cVector2f vSize = mvGuiSetSize;
+			if(fScreenAspect > fImageAspect)
+				vSize.x = mvGuiSetSize.x * fImageAspect / fScreenAspect;
+			else
+				vSize.y = mvGuiSetSize.y * fScreenAspect / fImageAspect;
+			const cVector2f vPos = cVector2f(mvGuiSetStartPos.x, mvGuiSetStartPos.y) +
+				(mvGuiSetSize - vSize) * 0.5f;
+			mpGuiSet->DrawGfx(mpCurrentBackground,
+				cVector3f(vPos.x, vPos.y, 0), vSize, cColor(1,1));
+		}
+		else if(fScreenAspect > (16.0f / 9.0f) + 0.001f)
+		{
+			cVector2f vPos;
+			cVector2f vSize;
+			LuxCalcGuiCoverRect(mpCurrentBackground->GetImageSize(), cVector2f(mvGuiSetStartPos.x,mvGuiSetStartPos.y), mvGuiSetSize, vPos, vSize);
+			mpGuiSet->DrawGfx(mpCurrentBackground, cVector3f(vPos.x,vPos.y,0), vSize,cColor(1,1));
+		}
+		else
+		{
+			// Preserve the authored 4:3/16:9 placement at common aspect ratios.
+			cVector2f vSize = mpCurrentBackground->GetImageSize();
+			float fRatioMul = (vSize.x / vSize.y) / (4.0f/3.0f);
+			mpGuiSet->DrawGfx(mpCurrentBackground, cVector3f(400*(1-fRatioMul),0,0), cVector2f(800*fRatioMul, 600),cColor(1,1));
+		}
 	}
 }
 
@@ -662,6 +708,16 @@ void cLuxPreMenu::UpdateState()
 				// All Sections Shown
 				if(mlCurrentSectionIdx==(int)mvSections.size())
 				{
+					// Vita titles are commonly closed from LiveArea, which does not
+					// guarantee that the normal Exit path runs. Commit the selected
+					// gamma and first-start marker at the actual completion point so
+					// this one-time setup cannot return on every boot.
+					if(gpBase->mpConfigHandler->mbFirstStart &&
+						gpBase->SaveConfig() == false)
+					{
+						Warning("Could not persist completed first-start settings; "
+							"the setup may be shown again next boot.\n");
+					}
 					mCurrentState = eLuxPreMenuState_Final;
 					mpCurrentSection = NULL;
 				}

@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -87,6 +88,13 @@ cLuxLoadScreenHandler::cLuxLoadScreenHandler() : iLuxUpdateable("LuxLoadScreenHa
 
 cLuxLoadScreenHandler::~cLuxLoadScreenHandler()
 {
+}
+
+void cLuxLoadScreenHandler::OnScreenSizeChanged()
+{
+	LuxCalcGuiSetScreenOffset(mvGuiSetCenterSize, mvGuiSetSize, mvGuiSetOffset);
+	mvGuiSetStartPos = cVector3f(-mvGuiSetOffset.x, -mvGuiSetOffset.y, 0);
+	mpGuiSet->SetVirtualSize(mvGuiSetSize, -1000, 1000, mvGuiSetOffset);
 }
 
 //-----------------------------------------------------------------------
@@ -257,8 +265,15 @@ void cLuxLoadScreenHandler::DrawMenuScreen()
 
 	//////////////////////
 	//Draw Image
-	cVector2f vImageSize = pImage->GetImageSize();
-	pSet->DrawGfx(pImage, cVector3f(400,300,0)- cVector3f(vImageSize.x/2.0f, vImageSize.y/2.0f, 0));
+	if(pImage)
+	{
+		cVector2f vImageSize = pImage->GetImageSize();
+		pSet->DrawGfx(pImage, cVector3f(400,300,0)- cVector3f(vImageSize.x/2.0f, vImageSize.y/2.0f, 0));
+	}
+	else
+	{
+		Warning("Menu loading image could not be created; using the text-only loading screen.\n");
+	}
 	
 	//////////////////////
 	//Draw Text
@@ -270,7 +285,7 @@ void cLuxLoadScreenHandler::DrawMenuScreen()
 
 	//////////////////////
 	//Destroy Image
-	mpGui->DestroyGfx(pImage);
+	if(pImage) mpGui->DestroyGfx(pImage);
 }
 
 //-----------------------------------------------------------------------

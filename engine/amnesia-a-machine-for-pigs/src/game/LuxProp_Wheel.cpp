@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -23,6 +24,9 @@
 #include "LuxPlayerState.h"
 #include "LuxMap.h"
 #include "LuxHintHandler.h"
+#if defined(HPL2_LOW_SPEC)
+#include "LuxVitaPhysicsWakePolicy.h"
+#endif
 
 //////////////////////////////////////////////////////////////////////////
 // LOADER
@@ -513,6 +517,17 @@ void cLuxProp_Wheel::UpdateAutoRotation(float afTimeStep)
 	if(mbAutoMoving==false && mbSlowDownRotation)
 	{
 		cVector3f vBodyVel = mpWheelBody->GetAngularVelocity();
+
+#if defined(HPL2_LOW_SPEC)
+		// Once slowdown has reached an effectively stationary wheel, stop
+		// submitting zero-output PID torque so Newton can put it to sleep.
+		if(LuxVitaZeroVelocityControlIsSettled(vBodyVel.SqrLength()))
+		{
+			mRotatePid.Reset();
+			return;
+		}
+#endif
+
 		cVector3f vWantedVel = 0;
 
 		cVector3f vTorque = mRotatePid.Output(vWantedVel - vBodyVel, afTimeStep);

@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -23,6 +24,9 @@
 //----------------------------------------------
 
 #include "LuxBase.h"
+#include "impl/scriptstring.h"
+
+#include <set>
 
 //----------------------------------------------
 
@@ -37,11 +41,13 @@ public:
 	void OnStart();
 	void Update(float afTimeStep);
 	void Reset();
+	void ClearMissingReferenceWarnings();
 
 	void OnDraw(float afFrameTime);
 
 private:
 	iLowLevelSystem *mpLowLevelSystem;
+	std::set<tString> m_setMissingLightWarnings;
 
 	//Temp:
 	static int mlRopeIdCount;
@@ -52,6 +58,7 @@ private:
 	// Helpers
 	void InitScriptFunctions();
 	void AddFunc(const tString& asFunc, void *apFuncPtr);
+	bool ShouldLogMissingLight(const tString& asName);
 
 	static bool GetEntities(const tString& asName,tLuxEntityList &alstEntities, eLuxEntityType aType, int alSubType);
 	static iLuxEntity* GetEntity(const tString& asName, eLuxEntityType aType, int alSubType);
@@ -73,7 +80,7 @@ private:
 	static int __stdcall RandInt(int alMin, int alMax);
 
 	static bool __stdcall StringContains(string& asString, string& asSubString);
-	static string& __stdcall StringSub(string& asString, int alStart, int alCount);
+	static CScriptString* __stdcall StringSub(string& asString, int alStart, int alCount);
 
 	//Function syntax: Func(string &in asTimer)
 	static void __stdcall AddTimer(string& asName, float afTime, string& asFunction);
@@ -94,7 +101,7 @@ private:
 	
 	static int __stdcall GetLocalVarInt(string& asName);
 	static float __stdcall GetLocalVarFloat(string& asName);
-	static string& __stdcall GetLocalVarString(string& asName);
+	static CScriptString* __stdcall GetLocalVarString(string& asName);
 
 	static void __stdcall SetGlobalVarInt(string& asName, int alVal);
 	static void __stdcall SetGlobalVarFloat(string& asName, float afVal);
@@ -106,7 +113,7 @@ private:
 
 	static int __stdcall GetGlobalVarInt(string& asName);
 	static float __stdcall GetGlobalVarFloat(string& asName);
-	static string& __stdcall GetGlobalVarString(string& asName);
+	static CScriptString* __stdcall GetGlobalVarString(string& asName);
 
 	// Game
 	static void __stdcall StartCredits(string& asMusic, bool abLoopMusic, string& asTextCat, string& asTextEntry, int alEndNum);
@@ -553,7 +560,7 @@ private:
 	static void __stdcall ForceTeslaPigSighting(string& asName);
 
 	static int __stdcall GetEnemyState(string& asName);
-	static string& __stdcall GetEnemyStateName(string& asName);
+	static CScriptString* __stdcall GetEnemyStateName(string& asName);
 
     static void __stdcall SetPlayerUsesDragFootsteps(bool abX);
 

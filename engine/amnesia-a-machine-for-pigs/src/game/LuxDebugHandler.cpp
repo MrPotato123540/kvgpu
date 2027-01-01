@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -204,6 +205,7 @@ void cLuxDebugHandler::OnPostRender(float afFrameTime)
 {
 	mvLightComplexity.clear();
 
+#if !defined(HPL2_FORWARD_RENDERER)
 	if(cRendererDeferred::GetDebugRenderLightComplexity())
 	{
 		///////////////
@@ -220,6 +222,7 @@ void cLuxDebugHandler::OnPostRender(float afFrameTime)
 
 		std::sort(mvLightComplexity.begin(), mvLightComplexity.end(), Sort_Complexity);
 	}
+#endif
 }
 
 //-----------------------------------------------------------------------
@@ -425,7 +428,8 @@ void cLuxDebugHandler::OnDraw(float afFrameTime)
 		gpBase->mpGameDebugSet->DrawFont(gpBase->mpDefaultFont, cVector3f(5,fY,10),14,cColor(1,1),
 			_W("FrameTime: %.1fms FPS: %.1f\n"), fFrameTime, gpBase->mpEngine->GetFPS());
 		fY+=13.0f;
-	
+
+#if !defined(HPL2_FORWARD_RENDERER)
 		float fIterations = 0;
 		float fGameLogic = gpBase->mpEngine->GetGameLogicTime(fIterations);
 		float fRenderingLogic = gpBase->mpEngine->GetRenderingLogicTime();
@@ -444,8 +448,10 @@ void cLuxDebugHandler::OnDraw(float afFrameTime)
 		gpBase->mpGameDebugSet->DrawFont(gpBase->mpDefaultFont, cVector3f(5,fY,10),14,cColor(1,1),
 			_W("Max GameLogic: %05.2fms Max RenderingLogic: %05.2fms\n"), gpBase->mpEngine->GetMaxGameLogic(), gpBase->mpEngine->GetMaxRenderLogic());
 		fY+=13.0f;
+#endif
 	}
 
+#if !defined(HPL2_FORWARD_RENDERER)
 	if(mbShowGbufferContent)
 	{
 		gpBase->mpGameDebugSet->DrawFont(gpBase->mpDefaultFont, cVector3f(5,fY,10),14,cColor(1,1),
@@ -486,6 +492,7 @@ void cLuxDebugHandler::OnDraw(float afFrameTime)
 
 		fY+=14;
 	}
+#endif
 
 	////////////////////
 	// Messages
@@ -1718,8 +1725,10 @@ bool cLuxDebugHandler::ChangeDebugText(iWidget* apWidget, const cGuiMessageData&
         mbShowGbufferContent = bActive;
         cRendererDeferred::SetDebugRenderFrameBuffers(bActive);
     }
+#if !defined(HPL2_FORWARD_RENDERER)
 	else if(lNum == 30) cRendererDeferred::SetDebugRenderLightComplexity(bActive);
 	else if(lNum == 31) cRendererDeferred::SetDebugRenderOverdraw(bActive);
+#endif
     /*else if(lNum == 26) 
     {
         mbRenderLightBuffer = bActive;

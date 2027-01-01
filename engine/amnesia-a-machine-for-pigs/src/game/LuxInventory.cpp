@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -146,12 +147,26 @@ cLuxInventory::cLuxInventory() : iLuxUpdateable("LuxInventory")
 
 	mpWhiteGfx = mpGui->CreateGfxFilledRect(cColor(1,1), eGuiMaterial_Alpha);
  
+#if defined(HPL2_FORWARD_RENDERER)
+	// The original effect samples a rectangle render target. Keep a sharp 2D
+	// gameplay capture on Vita so inventory remains usable without that API.
+	mpEffectProgram = NULL;
+	Log(" Vita inventory background: sharp 2D capture (rectangle effect unavailable).\n");
+#else
 	cParserVarContainer programVars;
 	mpEffectProgram = mpGraphics->CreateGpuProgramFromShaders("InventoryEffect","inventory_screen_effect_vtx.glsl",
-																"inventory_screen_effect_frag.glsl", &programVars);
+															"inventory_screen_effect_frag.glsl", &programVars);
+#endif
 
 	mpFontDefault = NULL;
 	mpFontHeader = NULL;
+	mpScreenTexture = NULL;
+	mpScreenGfx = NULL;
+	mpScreenBgTexture = NULL;
+	mpScreenBgGfx = NULL;
+#if defined(HPL2_FORWARD_RENDERER)
+	mbBackgroundCapturePending = false;
+#endif
 
 	mpScript = NULL;
 
@@ -174,6 +189,14 @@ cLuxInventory::~cLuxInventory()
 	{
 		gpBase->mpEngine->GetResources()->GetScriptManager()->Destroy(mpScript);
 	}
+}
+
+void cLuxInventory::OnScreenSizeChanged()
+{
+	mvScreenSize = mpGraphics->GetLowLevel()->GetScreenSizeFloat();
+	LuxCalcGuiSetScreenOffset(mvGuiSetCenterSize, mvGuiSetSize, mvGuiSetOffset);
+	mvGuiSetStartPos = cVector3f(-mvGuiSetOffset.x, -mvGuiSetOffset.y, 0);
+	mpGuiSet->SetVirtualSize(mvGuiSetSize, -1000, 1000, mvGuiSetOffset);
 }
 
 //-----------------------------------------------------------------------
@@ -620,6 +643,9 @@ void cLuxInventory::Reset()
 
 	mbExitToJournal = false;
 	mbEnterFromJournal = false;
+#if defined(HPL2_FORWARD_RENDERER)
+	mbBackgroundCapturePending = false;
+#endif
 
 	mbMessageActive = false;
 
@@ -652,8 +678,7 @@ void cLuxInventory::Update(float afTimeStep)
 	/////////////////////////////
 	// Update Picked item
 	// Simple way to make sure the picked item is dropped.
-	if(gpBase->mpEngine->GetInput()->IsTriggerd(eLuxAction_LeftClick)==false && 
-		gpBase->mpEngine->GetInput()->IsTriggerd(eLuxAction_UIPrimary)==false)
+	if(gpBase->mpInputHandler->IsPrimaryUiPointerDown() == false)
 	{
 		mpPickedItem = NULL;
 	}
@@ -834,6 +859,9 @@ void cLuxInventory::OnEnterContainer(const tString& asOldContainer)
 
 void cLuxInventory::OnLeaveContainer(const tString& asNewContainer)
 {
+#if defined(HPL2_FORWARD_RENDERER)
+	mbBackgroundCapturePending = false;
+#endif
 	///////////////////////////
 	//Pause voices and turn down volume on world sounds
 	if(mbExitToJournal == false)
@@ -870,13 +898,29 @@ static int StatusToIndex(float afX)
 
 void cLuxInventory::OnDraw(float afFrameTime)
 {
+#if defined(HPL2_FORWARD_RENDERER)
+	// Usually completed by OnPostBufferSwap. This fallback covers a fixed-update
+	// iteration in which no rendered frame was pending for presentation.
+	CapturePendingBackground();
+#endif
 	////////////////////////
 	//Draw background
+#if defined(HPL2_FORWARD_RENDERER)
+	// The display buffer's alpha is not a reliable part of a Vita screenshot.
+	// Repaint an opaque backdrop every frame so focus arrows and item effects
+	// cannot accumulate when the inventory viewport has no world to clear it.
+	mpGuiSet->DrawGfx(mpWhiteGfx,
+		mvGuiSetStartPos+cVector3f(0,0,-0.1f), mvGuiSetSize, cColor(0,1));
+	if(mpScreenGfx)
+		mpGuiSet->DrawGfx(mpScreenGfx,
+			mvGuiSetStartPos+cVector3f(0,0,0), mvGuiSetSize);
+#else
 	if(mpScreenGfx && mfAlpha<1) 
 		mpGuiSet->DrawGfx(mpScreenGfx,mvGuiSetStartPos+cVector3f(0,0,0),mvGuiSetSize);
 
 	if(mpScreenBgGfx)
 		mpGuiSet->DrawGfx(mpScreenBgGfx,mvGuiSetStartPos+cVector3f(0,0,0.2f),mvGuiSetSize,cColor(1, mfAlpha));
+#endif
 
 	//////////////////////////////////
 	//Fade
@@ -890,7 +934,7 @@ void cLuxInventory::OnDraw(float afFrameTime)
 	if(mpPickedItem)
 	{
 		cVector3f vPickedItemPos = mvPickedItemOffset;
-		if(gpBase->mpEngine->GetInput()->IsTriggerd(eLuxAction_LeftClick))
+		if(gpBase->mpInputHandler->ShouldDrawPickedItemAtPointer())
 			vPickedItemPos += mpGuiSet->GetMousePos();
 		else
 			vPickedItemPos += mpCurrentWidget->GetGlobalPosition() + mpCurrentWidget->GetSize()*0.5f;
@@ -1482,8 +1526,31 @@ bool cLuxInventory::CheckSpecialCombineAction(cLuxInventory_Item *apItemA, cLuxI
 
 void cLuxInventory::CreateBackground()
 {
+#if defined(HPL2_FORWARD_RENDERER)
+	// Texture creation is illegal while the previous logical GXM frame is active.
+	// Capture the completed display surface at the first between-frame callback.
+	mbBackgroundCapturePending = true;
+#else
 	CreateScreenTextures();
 	RenderBackgroundImage();
+#endif
+}
+
+void cLuxInventory::OnPostBufferSwap()
+{
+#if defined(HPL2_FORWARD_RENDERER)
+	CapturePendingBackground();
+#endif
+}
+
+void cLuxInventory::CapturePendingBackground()
+{
+#if defined(HPL2_FORWARD_RENDERER)
+	if(!mbBackgroundCapturePending || !mbActive) return;
+	mbBackgroundCapturePending = false;
+	CreateScreenTextures();
+	RenderBackgroundImage();
+#endif
 }
 
 //-----------------------------------------------------------------------
@@ -1494,6 +1561,23 @@ void cLuxInventory::CreateScreenTextures()
 	cVector3l vTexSize = pLowGfx->GetScreenSizeInt();
 	vTexSize.z = 0;
 
+#if defined(HPL2_FORWARD_RENDERER)
+	mpScreenBgTexture = NULL;
+	mpScreenGfx = NULL;
+	mpScreenBgGfx = NULL;
+	mpScreenTexture = mpGraphics->CreateTexture("Screen",eTextureType_2D,eTextureUsage_RenderTarget);
+	if(mpScreenTexture == NULL ||
+		mpScreenTexture->CreateFromRawData(vTexSize,ePixelFormat_RGBA,NULL) == false)
+	{
+		if(mpScreenTexture) mpGraphics->DestroyTexture(mpScreenTexture);
+		mpScreenTexture = NULL;
+		Warning("Could not allocate the Vita inventory background; using black.\n");
+		return;
+	}
+	mpScreenTexture->SetWrapSTR(eTextureWrap_ClampToEdge);
+
+	mpScreenGfx = mpGui->CreateGfxTexture(mpScreenTexture,false,eGuiMaterial_Diffuse);
+#else
 	mpScreenTexture = mpGraphics->CreateTexture("Screen",eTextureType_Rect,eTextureUsage_RenderTarget);
 	mpScreenTexture->CreateFromRawData(vTexSize,ePixelFormat_RGBA,NULL);
 	mpScreenTexture->SetWrapSTR(eTextureWrap_ClampToEdge);
@@ -1503,6 +1587,7 @@ void cLuxInventory::CreateScreenTextures()
 
 	mpScreenGfx = mpGui->CreateGfxTexture(mpScreenTexture,false,eGuiMaterial_Diffuse);
 	mpScreenBgGfx = mpGui->CreateGfxTexture(mpScreenBgTexture,false,eGuiMaterial_Alpha);
+#endif
 }
 
 //-----------------------------------------------------------------------
@@ -1510,6 +1595,16 @@ void cLuxInventory::CreateScreenTextures()
 void cLuxInventory::RenderBackgroundImage()
 {
 	iLowLevelGraphics *pLowGfx = mpGraphics->GetLowLevel();
+
+#if defined(HPL2_FORWARD_RENDERER)
+	// The just-presented world already is the requested last-frame backdrop. Copy
+	// it between frames without reopening a scene or rerendering the world/HUD.
+	if(mpScreenTexture &&
+		!pLowGfx->CopyPresentedFrameBufferToTexture(mpScreenTexture, 0,
+			pLowGfx->GetScreenSizeInt(), 0))
+		Warning("Could not copy the Vita inventory background; using black.\n");
+	return;
+#endif
 
 	//////////////////////////////
 	// Create frame buffers
@@ -1540,7 +1635,9 @@ void cLuxInventory::RenderBackgroundImage()
 
 	pLowGfx->SetTexture(0,mpScreenTexture);
 
-	pLowGfx->DrawQuad(0,mvScreenSize,cVector2f(0, mvScreenSize.y),cVector2f(mvScreenSize.x,0),cColor(1,1));
+	cVector2f vMinUv, vMaxUv;
+	LuxCalcRenderTargetTextureCoords(pLowGfx, mvScreenSize, vMinUv, vMaxUv);
+	pLowGfx->DrawQuad(0,mvScreenSize,vMinUv,vMaxUv,cColor(1,1));
 	mpEffectProgram->UnBind();
 
 	//Copy a copy of the full gui with all HUD!

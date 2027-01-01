@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -81,6 +82,34 @@ extern void LuxCalcGuiSetOffset(const cVector2f &avVirtualSizeIn, const cVector2
 */
 extern void LuxCalcGuiSetScreenOffset(const cVector2f &avVirtualSizeIn, cVector2f& avOutSize, cVector2f & avOutOffset);
 
+/**
+* Calculates the centered portion of a screen that is safe for UI placement.
+* Screens up to 16:9 are left untouched; wider screens retain a centered 16:9
+* layout area while full-screen graphics can still use the complete screen.
+*/
+extern void LuxCalcGuiSafeScreenRect(const cVector2f& avScreenSize, cVector2f& avOutSize, cVector2f& avOutOffset);
+
+/**
+* Returns a GUI-set offset suitable for edge-anchored HUD elements. The legacy
+* position is preserved through 16:9 and capped on wider displays.
+*/
+extern cVector2f LuxCalcGuiSafeOffset(const cVector2f& avVirtualSizeIn, const cVector2f& avFullOffset);
+
+/**
+* Calculates a centered, aspect-preserving cover rectangle for an image.
+*/
+extern void LuxCalcGuiCoverRect(const cVector2f& avImageSize, const cVector2f& avAreaPos, const cVector2f& avAreaSize,
+								cVector2f& avOutPos, cVector2f& avOutSize);
+
+/**
+* Returns full-texture coordinates for sampling a render target through a raw
+* low-level quad. OpenGL render targets retain their legacy Y inversion, while
+* upper-left-origin backends such as Vulkan use the texture coordinates as-is.
+*/
+extern void LuxCalcRenderTargetTextureCoords(iLowLevelGraphics* apLowLevelGraphics,
+											 const cVector2f& avTextureSize,
+											 cVector2f& avOutMinUv, cVector2f& avOutMaxUv);
+
 
 extern void ProgLog(eLuxProgressLogLevel aLevel, const tString& asMessage);
 
@@ -142,11 +171,12 @@ public:
 	void Reset();
 
 	void RunModuleMessage(eLuxUpdateableMessage aMessage, void * apData=NULL);
+	void OnScreenSizeChanged();
 
 	bool StartGame(const tString& asFile, const tString& asFolder, const tString& asStartPos);
 	bool StartCustomStory();
 
-	void SaveConfig();
+	bool SaveConfig();
 
 	bool InitUserConfig();
 
@@ -190,7 +220,7 @@ public:
 	void LowerCrashFlag();
 	bool CheckCrashFlag();
 
-	void RaiseFirstStartFlag();
+	bool RaiseFirstStartFlag();
 	void LowerFirstStartFlag();
 	bool CheckFirstStartFlag();
 	
@@ -254,6 +284,9 @@ public:
 	bool mbShowMenu;
 
 	tString msCommandLineMapFile;
+	struct cLuxBenchSettings* mpBenchSettings;
+	int mlExitCode;
+
 	tString msStartMapFile;
 	tString msStartMapFolder;
 	tString msStartMapPos;

@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -106,6 +107,7 @@ public:
 	~cLuxPreMenu();
 
 	void Update(float afTimeStep);
+	void OnScreenSizeChanged();
 
 	void OnEnterContainer(const tString& asOldContainer);
 	void OnLeaveContainer(const tString& asNewContainer);

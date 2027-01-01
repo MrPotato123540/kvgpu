@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -55,6 +56,9 @@ public:
 
 	bool BeforeIntersect(iPhysicsBody *apBody);
 	bool OnIntersect(iPhysicsBody *apBody,cPhysicsRayParams *apParams);
+	#if defined(HPL2_LOW_SPEC)
+	bool AllowsClosestHitRayClipping() const {return true;}
+	#endif
 	
 	float mfClosestDist;
 	iPhysicsBody *mpClosestBody;
@@ -70,6 +74,9 @@ public:
 
 	bool BeforeIntersect(iPhysicsBody *apBody);
 	bool OnIntersect(iPhysicsBody *apBody,cPhysicsRayParams *apParams);
+	#if defined(HPL2_LOW_SPEC)
+	bool AllowsClosestHitRayClipping() const {return true;}
+	#endif
 
 	float mfClosestDist;
 	cVector3f mvClosestNormal;
@@ -120,7 +127,7 @@ public:
 
 	float GetLightLevelAtPos(const cVector3f& avPos, std::vector<iLight*>* apSkipLightsVec=NULL, float afRadiusAdd=0);
 
-	void GetLightsAtNode(iRenderableContainerNode *apNode, tLightList &alstLights, const cVector3f& avPos);	
+	void GetLightsAtNode(iRenderableContainerNode *apNode, tLightList &alstLights, const cVector3f& avPos, bool abPruneChildNodes);
 	void GetLightsAtNode(iRenderableContainerNode *apNode, tLightList &alstLights, const cVector3f& avPos, float afRadius, bool includeInvisible = false, bool includeBoxLights = true);
 
 private:

@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -30,10 +31,15 @@
 #include "LuxConfigHandler.h"
 #include "LuxLoadScreenHandler.h"
 #include "LuxMainMenu.h"
+#include "LuxMapPathPolicy.h"
 
 #include "LuxEnemy.h"
 
 #include "LuxAchievementHandler.h"
+
+#include "resources/ParticleManager.h"
+#include "resources/SoundManager.h"
+#include "graphics/LowLevelGraphics.h"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -205,6 +211,18 @@ cLuxMapHandler::cLuxMapHandler() : iLuxUpdateable("LuxMapHandler")
 	pPostEffectComp->AddPostEffect(mpPostEffect_ColorGrading, 3);
 	mpPostEffect_ColorGrading->SetActive(true);
 	
+#if defined(HPL2_FORWARD_RENDERER)
+	// VitaForward consumes supported effect state through its renderer-owned
+	// scene composite. Keep these legacy chain entries disabled so they cannot
+	// allocate duplicate targets or add GXM scenes; their gameplay-active bits
+	// still drive the fused image-trail, radial-blur and sepia bridges.
+	mpPostEffect_Bloom->SetDisabled(true);
+	mpPostEffect_ImageTrail->SetDisabled(true);
+	mpPostEffect_RadialBlur->SetDisabled(true);
+	mpPostEffect_Sepia->SetDisabled(true);
+	mpPostEffect_ColorGrading->SetDisabled(true);
+#endif
+
 	//////////////////////////
 	//Saving
 	mpSavedGame = hplNew( cLuxSavedGameMapCollection, () );
@@ -350,6 +368,12 @@ void cLuxMapHandler::CreateDataCache()
 {
 	if(mpDataCache) DestroyDataCache();
 	
+#if defined(HPL2_FORWARD_RENDERER)
+	// This optional cache pins every current texture, mesh and animation. Vita
+	// needs that memory available for gameplay and the next map instead.
+	return;
+#endif
+
 	mpDataCache = hplNew(cLuxModelCache, () );
 	mpDataCache->Create();
 }
@@ -425,7 +449,7 @@ cLuxMap* cLuxMapHandler::LoadMap(const tString& asFileName, bool abLoadEntities)
 
     cLuxMap *pMap = hplNew( cLuxMap, ( mapname ) );
 	
-	pMap->LoadFromFile(msMapFolder+asFileName, abLoadEntities);
+	pMap->LoadFromFile(LuxComposeMapPath(msMapFolder, asFileName), abLoadEntities);
     mlstMaps.push_back(pMap);
 
 	return pMap;
@@ -559,11 +583,23 @@ void cLuxMapHandler::AppGotInputFocus()
 
 void cLuxMapHandler::LoadMainConfig()
 {
+#if defined(HPL2_FORWARD_RENDERER)
+	// Never trust a copied/stale desktop config to enable the legacy multi-pass
+	// chain. VitaForward consumes gameplay state through bounded native targets.
+	mpPostEffect_Bloom->SetDisabled(true);
+	mpPostEffect_ImageTrail->SetDisabled(true);
+	mpPostEffect_Sepia->SetDisabled(true);
+	mpPostEffect_RadialBlur->SetDisabled(true);
+	// Colour grading goes to the renderer. Its active flag is the setting.
+	mpPostEffect_ColorGrading->SetDisabled(true);
+	mpPostEffect_ColorGrading->SetActive(gpBase->mpMainConfig->GetBool("Graphics", "PostEffectColorGrading", true));
+#else
 	mpPostEffect_Bloom->SetDisabled(gpBase->mpMainConfig->GetBool("Graphics", "PostEffectBloom", true)==false);
 	mpPostEffect_ImageTrail->SetDisabled(gpBase->mpMainConfig->GetBool("Graphics", "PostEffectImageTrail", true)==false);
 	mpPostEffect_Sepia->SetDisabled(gpBase->mpMainConfig->GetBool("Graphics", "PostEffectSepia", true)==false);
 	mpPostEffect_RadialBlur->SetDisabled(gpBase->mpMainConfig->GetBool("Graphics", "PostEffectRadialBlur", true)==false);
 	mpPostEffect_ColorGrading->SetDisabled(gpBase->mpMainConfig->GetBool("Graphics", "PostEffectColorGrading", true)==false);
+#endif
 
 	cRenderSettings *pRenderSettings = mpViewport->GetRenderSettings();
 	pRenderSettings->mbUseEdgeSmooth = gpBase->mpConfigHandler->mbEdgeSmooth; //This is saved in config handler!
@@ -571,11 +607,19 @@ void cLuxMapHandler::LoadMainConfig()
 
 void cLuxMapHandler::SaveMainConfig()
 {
+#if defined(HPL2_FORWARD_RENDERER)
+	gpBase->mpMainConfig->SetBool("Graphics", "PostEffectBloom", false);
+	gpBase->mpMainConfig->SetBool("Graphics", "PostEffectImageTrail", false);
+	gpBase->mpMainConfig->SetBool("Graphics", "PostEffectSepia", false);
+	gpBase->mpMainConfig->SetBool("Graphics", "PostEffectRadialBlur", false);
+	gpBase->mpMainConfig->SetBool("Graphics", "PostEffectColorGrading", mpPostEffect_ColorGrading->IsActive());
+#else
 	gpBase->mpMainConfig->SetBool("Graphics", "PostEffectBloom", mpPostEffect_Bloom->IsDisabled()==false);
 	gpBase->mpMainConfig->SetBool("Graphics", "PostEffectImageTrail", mpPostEffect_ImageTrail->IsDisabled()==false);
 	gpBase->mpMainConfig->SetBool("Graphics", "PostEffectSepia", mpPostEffect_Sepia->IsDisabled()==false);
 	gpBase->mpMainConfig->SetBool("Graphics", "PostEffectRadialBlur", mpPostEffect_RadialBlur->IsDisabled()==false);
 	gpBase->mpMainConfig->SetBool("Graphics", "PostEffectColorGrading", mpPostEffect_ColorGrading->IsDisabled()==false);
+#endif
 }
 
 //-----------------------------------------------------------------------
@@ -637,13 +681,18 @@ void cLuxMapHandler::CheckMapChange(float afTimeStep)
 		// Fadeout sounds and disable stop (meaning they will fade even when sound entities are destroyed)
 		gpBase->mpEngine->GetSound()->GetSoundHandler()->FadeOutAll(eSoundEntryType_World, 0.5f, true);
 		
+		cLuxMap *pLastMap = mpCurrentMap;
+		const tString sOldMapName = pLastMap ? pLastMap->GetName() : "";
+		const bool bFirstTime = mpSavedGame->MapExists(sNewMapName)==false;
+
+
 		//////////////////////
 		// Load new map
-		cLuxMap *pLastMap = mpCurrentMap;
 		cLuxMap *pMap = LoadMap(mMapChangeData.msMapFile,true);
 		if(pMap == NULL)
 		{
 			Error("Could not load map '%s'!\n", mMapChangeData.msMapFile.c_str());
+			mpSavedGameMutex->Unlock();
 			return;
 		}
 
@@ -673,8 +722,6 @@ void cLuxMapHandler::CheckMapChange(float afTimeStep)
 
 		//////////////////////
 		// Set new and destroy old
-		bool bFirstTime = mpSavedGame->MapExists(sNewMapName)==false;	
-		
 		SetCurrentMap(pMap, false, bFirstTime, mMapChangeData.msStartPos);
 		DestroyMap(pLastMap, false);
 

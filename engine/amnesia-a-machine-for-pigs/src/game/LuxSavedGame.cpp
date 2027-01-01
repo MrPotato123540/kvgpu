@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -898,6 +899,7 @@ void cLuxSavedGameMap::ToMap(cLuxMap *apMap)
 	/////////////////////////////////
 	// Full Game Entities
 	tLuxEntityList lstSetupEntities;
+	std::set<int> setFullEntityIds;
 	{
 		gpBase->mpCurrentMapLoading = apMap;
 
@@ -907,6 +909,7 @@ void cLuxSavedGameMap::ToMap(cLuxMap *apMap)
 		while(it.HasNext())
 		{
 			iLuxEntity_SaveData *pSavedEntity = it.Next();
+			setFullEntityIds.insert(pSavedEntity->mlID);
 			iLuxEntity *pEntity = apMap->GetEntityByID(pSavedEntity->mlID);
 
 			if(pEntity==NULL)
@@ -921,14 +924,14 @@ void cLuxSavedGameMap::ToMap(cLuxMap *apMap)
 				lstSetupEntities.push_back(pEntity);
 			}
 		}
-
 		/////////////////////////////////////
 		//Any full game entities that do NOT exist in save data must be removed
 		cLuxEntityIterator entIt = apMap->GetEntityIterator();
 		while(entIt.HasNext())
 		{
 			iLuxEntity *pEntity = entIt.Next();
-			if(pEntity->GetFullGameSave() && EntitySaveDataExists(pEntity->GetID())==false)
+			if(pEntity->GetFullGameSave() &&
+				setFullEntityIds.find(pEntity->GetID()) == setFullEntityIds.end())
 			{
 				apMap->DestroyEntity(pEntity);
 			}
@@ -1068,21 +1071,6 @@ void cLuxSavedGameMap::ToMap(cLuxMap *apMap)
 	}
 
 }
-
-//-----------------------------------------------------------------------
-
-bool cLuxSavedGameMap::EntitySaveDataExists(int alID)
-{
-	cContainerListIterator<iLuxEntity_SaveData*> it = mlstFullEntities.GetIterator();
-	while(it.HasNext())
-	{
-		iLuxEntity_SaveData *pSavedEntity = it.Next();
-		
-		if(pSavedEntity->mlID == alID) return true;
-	}
-	return false;
-}
-
 
 //-----------------------------------------------------------------------
 

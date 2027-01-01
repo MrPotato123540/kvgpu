@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -545,6 +546,7 @@ void cLuxEffect_EmotionFlash::DoAction(eLuxPlayerAction aAction, bool abPressed)
 
 cLuxEffect_RadialBlur::cLuxEffect_RadialBlur()
 {
+	mfFadeSpeed =0; // upstream leaves this unset
 	mfSize =0;
 	mfSizeGoal =0;
 	mfBlurStartDist =0;
@@ -693,6 +695,7 @@ void cLuxEffect_RadialBlur::Reset()
 
 cLuxEffect_SepiaColor::cLuxEffect_SepiaColor()
 {
+	mfFadeSpeed =0; // upstream leaves this unset
 	mfAmount =0;
 	mfAmountGoal =0;
 	SetActive(true);
@@ -1094,6 +1097,7 @@ void cLuxEffect_ShakeScreen::Reset()
 
 cLuxEffect_ImageTrail::cLuxEffect_ImageTrail()
 {
+	mfFadeSpeed =0; // upstream leaves this unset
 	mfAmount =0;
 	mfAmountGoal =0;
 

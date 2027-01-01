@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -27,6 +28,7 @@
 //----------------------------------------------
 
 class cLuxSaveGame_SaveData;
+class cLuxMap;
 
 //----------------------------------------------
 
@@ -65,7 +67,8 @@ public:
 	void Reset();
 
 	void SaveGameToFile(const tWString& asFile, bool abSaveSnapshot=false);
-	void  LoadGameFromFile(const tWString& asFile);
+	void FlushPendingSaves();
+	bool LoadGameFromFile(const tWString& asFile);
 
 	bool AutoSave();
 	bool AutoLoad(bool abResetProgressLogger);
@@ -73,7 +76,8 @@ public:
 	bool SaveFileExists();
 
 	cLuxSaveGame_SaveData *CreateSaveGameData();
-	void LoadSaveGameData(cLuxSaveGame_SaveData *apSave);
+	void LoadSaveGameData(cLuxSaveGame_SaveData *apSave,
+		bool abWorldPreparedForLoad=false, cLuxMap *apPreparedMap=NULL);
 
 	tWString GetProperSaveName(const tWString& asFile);
 

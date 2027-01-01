@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -325,6 +326,7 @@ cLuxInputHandler::cLuxInputHandler() : iLuxUpdateable("LuxInputHandler")
 	// Get needed engine modules
 	mpInput = gpBase->mpEngine->GetInput();
 	mpGraphics = gpBase->mpEngine->GetGraphics();
+	mpPlayer = NULL;
 
 	////////////////////////////////////
 	// Game settings init
@@ -357,9 +359,12 @@ cLuxInputHandler::cLuxInputHandler() : iLuxUpdateable("LuxInputHandler")
 	// Create the actions
 	CreateActions();
 
+
 	////////////////////////////////////
 	// Variable init
 	mState = eLuxInputState_Game;
+	mfMouseActiveAt = -1;
+
 }
 
 //-----------------------------------------------------------------------
@@ -457,6 +462,13 @@ void cLuxInputHandler::SaveUserConfig()
 	gpBase->mpUserConfig->SetFloat("Input", "GamepadLookSensitivity", mfGamepadLookSensitivity);
 #endif
 
+	SerializeUserKeyConfigBindings();
+}
+
+//-----------------------------------------------------------------------
+
+void cLuxInputHandler::SerializeUserKeyConfigBindings()
+{
 	//////////////////////////////////////////////////
 	// Save key config
 	tStringVec vInputStringFields;
@@ -474,14 +486,17 @@ void cLuxInputHandler::SaveUserConfig()
 		size_t j=0;
 		////////////////////////////////////////////
 		// Save sub actions in action
-		for(;j<pAction->GetSubActionNum() && j<vInputStringFields.size();++j)
+		for(int lSubAction = 0;
+			lSubAction < pAction->GetSubActionNum() && j < vInputStringFields.size();
+			++lSubAction)
 		{
-			iSubAction* pSubAction = pAction->GetSubAction(j);
+			iSubAction* pSubAction = pAction->GetSubAction(lSubAction);
 			const tString& sInputPos = vInputStringFields[j];
 			
 			tString sInputValue = pSubAction->GetInputType() + gsLuxInputStringSeparator + pSubAction->GetInputName();
 			
 			gpBase->mpUserKeyConfig->SetString(pAction->GetName(), sInputPos, sInputValue);
+			++j;
 		}
 		///////////////////////////////////////////////////////////////////
 		// Fill up with empty sub actions to fill up
@@ -544,7 +559,6 @@ void cLuxInputHandler::Update(float afTimeStep)
 
 void cLuxInputHandler::Reset()
 {
-
 }
 
 //-----------------------------------------------------------------------
@@ -585,6 +599,20 @@ void cLuxInputHandler::ChangeState(eLuxInputState aState)
 
 	mvLastAbsMousePos = mpInput->GetMouse()->GetAbsPosition();
 }
+
+bool cLuxInputHandler::IsPrimaryUiPointerDown()
+{
+	return mpInput->IsTriggerd(eLuxAction_LeftClick) ||
+		mpInput->IsTriggerd(eLuxAction_UIPrimary);
+}
+
+bool cLuxInputHandler::ShouldDrawPickedItemAtPointer()
+{
+	// A key can hold an item too, but only the mouse moves it.
+	return mpInput->IsTriggerd(eLuxAction_LeftClick);
+}
+
+
 
 //-----------------------------------------------------------------------
 
@@ -1148,6 +1176,7 @@ void cLuxInputHandler::UpdateGamePlayerInput()
 	{
 		mpPlayer->Move(eCharDir_Right, -1);
 	}
+
 
 	/////////////////
 	// Lean
@@ -1748,7 +1777,11 @@ bool cLuxInputHandler::ShowMouseOnMouseInput()
 		mfMouseActiveAt = gpBase->mpEngine->GetGameTime();
 	}
 #ifdef USE_GAMEPAD
-	else if(IsGamepadPresent())
+	else if(IsGamepadPresent()
+#if defined(HPL2_KVGPU)
+		|| true // arrow keys move the focus too
+#endif
+		)
 	{
 		if(mfMouseActiveAt + 5 < gpBase->mpEngine->GetGameTime() && mfMouseActiveAt > 0)
 		{

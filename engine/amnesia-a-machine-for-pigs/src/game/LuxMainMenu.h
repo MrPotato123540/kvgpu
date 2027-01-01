@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -65,6 +66,7 @@ public:
 	virtual void ExitPressed()=0;
 
 	void SetActive(bool abX);
+	void SetScreenSize(const cVector2f& avScreenSize) { mvScreenSize = avScreenSize; }
 
 protected:
 	virtual void OnSetActive(bool abX){}
@@ -102,6 +104,7 @@ public:
 
 	void OnEnterContainer(const tString& asOldContainer);
 	void OnLeaveContainer(const tString& asNewContainer);
+	void OnPostBufferSwap();
 
 	void OnDraw(float afFrameTime);
 	void OnPostRender(float afFrameTime);
@@ -114,6 +117,7 @@ public:
 	void ExitPressed();
 
 	void RecreateGui(){ mbRecreateGui = true;}
+	void OnScreenSizeChanged();
 
 	void AppLostInputFocus();
 	void AppGotInputFocus();
@@ -137,13 +141,17 @@ private:
 	void SetTopMenuVisible(bool abVisible);
 	
 	void CreateGui();
+	void RefreshScreenLayout();
 
 	void CreateTopMenuGui();
-	void SetupTopMenuLabel(cWidgetLabel *apLabel);
+	iWidget* CreateTopMenuItem(const cVector3f& avPosition,
+		const tWString& asText, const tString& asName = "");
+	void SetupTopMenuItem(iWidget *apItem);
 
 	void CreateBackground();
 	void CreateScreenTextures();
 	void RenderBlurTexture();
+	void CapturePendingBackground();
 	void RenderBlur(iTexture *apInputTexture, iTexture *apTempTexture, iFrameBuffer **apBlurBuffers);
 
 	void DestroyBackground();
@@ -252,6 +260,9 @@ private:
 	iTexture *mpScreenBlurTexture;
 	cGuiGfxElement *mpScreenBlurGfx;
 	iGpuProgram *mpBlurProgram[2]; //0=Hori, 1=Vert
+#if defined(HPL2_FORWARD_RENDERER)
+	bool mbBackgroundCapturePending;
+#endif
 
 	cGuiGfxElement *mpLogoGfx;
 	
@@ -265,8 +276,11 @@ private:
 
 	bool mbGuiCreated;
 	cVector2f mvScreenSize;
+	cVector2f mvGuiScreenSize;
+	cVector2f mvSafeScreenSize;
+	cVector2f mvSafeScreenOffset;
 
-	std::vector<cWidgetLabel*> mvTopMenuLabels;
+	std::vector<iWidget*> mvTopMenuLabels;
 	bool mbTopMenuVisible;
 	float mfTopMenuAlpha;
 	

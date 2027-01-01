@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -183,6 +184,7 @@ public:
 
 	void OnStart();
 	void Reset();
+	void OnScreenSizeChanged();
 	
 	void OnGameStart();
 
@@ -190,6 +192,7 @@ public:
 
 	void OnEnterContainer(const tString& asOldContainer);
 	void OnLeaveContainer(const tString& asNewContainer);
+	void OnPostBufferSwap();
 
 	void OnDraw(float afFrameTime);
 
@@ -276,6 +279,7 @@ private:
 
 	void CreateBackground();
 	void RenderBackgroundImage();
+	void CapturePendingBackground();
 	void CreateScreenTextures();
 	void DestroyBackground();
 
@@ -419,6 +423,9 @@ private:
 	cGuiGfxElement *mpScreenGfx;
 	iTexture *mpScreenBgTexture;
 	cGuiGfxElement *mpScreenBgGfx;
+#if defined(HPL2_FORWARD_RENDERER)
+	bool mbBackgroundCapturePending;
+#endif
 
 	cGuiGfxElement* mpFrameHealthCorners[4];
 	cGuiGfxElement* mpFrameHealthBorders[4];

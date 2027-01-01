@@ -1,3 +1,4 @@
+// Modified: kvgpu, 2027-01-01. See docs/UPSTREAM.md.
 /*
  * Copyright © 2011-2020 Frictional Games
  * 
@@ -322,7 +323,9 @@ enum eLuxUpdateableMessage
 	eLuxUpdateableMessage_OnMapLeave,
 
 	eLuxUpdateableMessage_DestroyWorldEntities,
-	eLuxUpdateableMessage_CreateWorldEntities
+	eLuxUpdateableMessage_CreateWorldEntities,
+
+	eLuxUpdateableMessage_OnScreenSizeChanged
 
 };
 
@@ -586,6 +589,10 @@ public:
 	virtual void DestroyWorldEntities(cLuxMap *apMap){}
 	virtual void CreateWorldEntities(cLuxMap *apMap){}
 
+	// Core renderer targets are valid at the new drawable size when this is
+	// delivered. Screen-bound modules should refresh cached GUI/camera data.
+	virtual void OnScreenSizeChanged(){}
+
 	void LuxRunMessage(eLuxUpdateableMessage aMessage, void * apData)
 	{
 		switch(aMessage)
@@ -604,6 +611,9 @@ public:
 			DestroyWorldEntities((cLuxMap*) apData); break;
 		case eLuxUpdateableMessage_CreateWorldEntities:
 			CreateWorldEntities((cLuxMap*) apData); break;
+
+		case eLuxUpdateableMessage_OnScreenSizeChanged:
+			OnScreenSizeChanged(); break;
 
 		case eLuxUpdateableMessage_OnGameStart:
 			OnGameStart(); break;

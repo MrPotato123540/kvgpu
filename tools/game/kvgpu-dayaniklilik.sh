@@ -3,8 +3,10 @@
 # Load every map, then keep the game running for a long time and record heat
 # and memory.
 #
-# usage: kvgpu-dayaniklilik --game DIR [--out DIR] [--minutes N] [--frames N] [--maps "A.map B.map"]
+# usage: kvgpu-dayaniklilik --game DIR [--program NAME] [--out DIR] [--minutes N] [--frames N] [--maps "A.map B.map"]
 #   --game     your own copy of the game; nothing in it is changed
+#   --program  amnesia-the-dark-descent or amnesia-a-machine-for-pigs (default: seen
+#              from the game directory)
 #   --out      directory for the results (default: dayaniklilik)
 #   --minutes  length of the long run (default: 30, 0: only load the maps)
 #   --frames   pictures per map (default: 120)
@@ -17,10 +19,11 @@
 # every five seconds. Runs with busybox sh.
 set -u
 here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
-game='' out=dayaniklilik minutes=30 frames=120 maps=''
+game='' program='' out=dayaniklilik minutes=30 frames=120 maps=''
 while [ $# -gt 0 ]; do
   case $1 in
     --game) game=$2; shift 2 ;;
+    --program) program=$2; shift 2 ;;
     --out) out=$2; shift 2 ;;
     --minutes) minutes=$2; shift 2 ;;
     --frames) frames=$2; shift 2 ;;
@@ -30,6 +33,8 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -f "$game/config/main_init.cfg" ] || { echo "No game found: use --game DIR." >&2; exit 1; }
+# shellcheck disable=SC1091
+. "$here/which_game.sh"
 mkdir -p "$out" && out=$(cd "$out" && pwd) || exit 1
 case $out in *" "*) echo "The --out path must not contain spaces: $out" >&2; exit 2 ;; esac
 if [ -z "$maps" ]; then
@@ -64,7 +69,7 @@ watch_heat() { # process
     while kill -0 "$1" 2>/dev/null; do
       mhz=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq 2>/dev/null || echo 0)
       free=$(sed -n 's/^MemAvailable: *\([0-9]*\).*/\1/p' /proc/meminfo)
-      game_kb=$(for p in $(pidof kvgpu-game 2>/dev/null); do sed -n 's/^VmRSS:[^0-9]*\([0-9]*\).*/\1/p' "/proc/$p/status" 2>/dev/null; done | head -n 1)
+      game_kb=$(for p in $(pidof "$program" 2>/dev/null); do sed -n 's/^VmRSS:[^0-9]*\([0-9]*\).*/\1/p' "/proc/$p/status" 2>/dev/null; done | head -n 1)
       printf '%s,%s,%s,%s' $(($(date +%s) - start)) $((mhz / 1000)) $((free / 1024)) $((${game_kb:-0} / 1024))
       for f in $sensors; do printf ',%s' "$(degrees "$f" 2>/dev/null)"; done
       echo
@@ -77,7 +82,7 @@ trap 'kill $watcher 2>/dev/null' EXIT
 
 run() { # name, comma separated maps, further options
   name=$1 list=$2; shift 2
-  "$here/kvgpu-oyun.sh" --game "$game" --out "$out/$name" --bench "$list" --frames "$frames" "$@" > "$out/$name.txt" 2>&1
+  "$here/kvgpu-oyun.sh" --game "$game" --program "$program" --out "$out/$name" --bench "$list" --frames "$frames" "$@" > "$out/$name.txt" 2>&1
 }
 
 say "Step 1: $total maps"

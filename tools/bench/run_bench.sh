@@ -2,8 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # Measure the CPU cost of a frame with graphics switched off.
 #
-# usage: run_bench.sh [--game DIR] [--out DIR] [--frames N] [--maps "A.map B.map"]
+# usage: run_bench.sh [--game DIR] [--program NAME] [--out DIR] [--frames N] [--maps "A.map B.map"]
 #   --game    game directory (default: the packaged test scenes)
+#   --program  amnesia-the-dark-descent or amnesia-a-machine-for-pigs (default: seen
+#             from the game directory)
 #   --out     result directory (default: rapor)
 #   --frames  measured frames per map (default: 900)
 #   --maps    map paths below the game directory, separated by spaces
@@ -13,10 +15,11 @@
 # settings and saves are not touched.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
-game=$here/testgame out=rapor frames=900 maps=
+game=$here/testgame program='' out=rapor frames=900 maps=
 while [ $# -gt 0 ]; do
   case $1 in
     --game) game=$2; shift 2 ;;
+    --program) program=$2; shift 2 ;;
     --out) out=$2; shift 2 ;;
     --frames) frames=$2; shift 2 ;;
     --maps) maps=$2; shift 2 ;;
@@ -26,6 +29,8 @@ while [ $# -gt 0 ]; do
 done
 [ -f "$game/config/main_init.cfg" ] || { echo "No game found: $game/config/main_init.cfg is missing." >&2; exit 1; }
 game=$(cd "$game" && pwd)
+# shellcheck disable=SC1091
+. "$here/which_game.sh"
 mkdir -p "$out" && out=$(cd "$out" && pwd) || exit 1
 case $out in *" "*) echo "The --out path must not contain spaces: $out" >&2; exit 2 ;; esac
 
@@ -69,7 +74,7 @@ failed=0
 for map in $maps; do
   name=$(basename "$map" .map)
   echo "== $map"
-  if "$here/bin/kvgpu-game" -cwd --bench "$map" --frames "$frames" --csv "$out/$name.csv" > "$out/$name.txt" 2>&1; then
+  if "$here/bin/$program" -cwd --bench "$map" --frames "$frames" --csv "$out/$name.csv" > "$out/$name.txt" 2>&1; then
     tail -n 13 "$out/$name.txt" | tee -a "$out/summary.txt"
   else
     echo "FAILED: $map (see $name.txt and $name.log)" | tee -a "$out/summary.txt"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Pack a program with its libraries, licences, the generated scenes and a script.
+# Pack both games with their libraries, licences, the generated scenes and a script.
 #
 # usage: package.sh bench|game|preview ENGINE_BUILD_DIR OUTPUT.tar.xz
 #   bench    ARM64, measures the CPU on the board      (tools/bench)
@@ -24,12 +24,16 @@ esac
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 p=$tmp/$name
 mkdir -p "$p/bin" "$p/lib" "$p/licenses"
-cp "$build"/Amnesia.bin.* "$p/bin/kvgpu-game"
-"${cross}strip" "$p/bin/kvgpu-game"
+games=(amnesia-the-dark-descent amnesia-a-machine-for-pigs)
+queue=()
+for game in "${games[@]}"; do
+  cp "$build/$game" "$p/bin/"
+  "${cross}strip" "$p/bin/$game"
+  queue+=("$p/bin/$game")
+done
 
 # Everything the program needs except glibc itself, which must match the system.
 glibc="^($loader|libc|libm|libdl|libpthread|librt|libresolv|libutil|libnss_.*|libanl)\.so"
-queue=("$p/bin/kvgpu-game")
 while [[ ${#queue[@]} -gt 0 ]]; do
   file=${queue[0]}; queue=("${queue[@]:1}")
   while read -r lib; do
@@ -59,8 +63,12 @@ echo "highest glibc symbol version: $needed (limit $max_glibc)"
 [[ $(printf '%s\n' "${needed#GLIBC_}" "$max_glibc" | sort -V | tail -1) == "$max_glibc" ]] ||
   { echo "too new for the target system" >&2; exit 1; }
 
-[[ $kind == game ]] || python3 "$repo/tools/testgame/make_testgame.py" "$p/testgame"
+if [[ $kind != game ]]; then
+  python3 "$repo/tools/testgame/make_testgame.py" "$p/testgame"
+  python3 "$repo/tools/testgame/make_testgame.py" "$p/testgame-pigs" amnesia-a-machine-for-pigs
+fi
 cp "$repo/tools/$kind"/* "$p/"
+cp "$repo/tools/game/which_game.sh" "$p/"
 echo "$(git -c safe.directory='*' -C "$repo" rev-parse --short HEAD 2>/dev/null || echo unknown) $needed" > "$p/BUILD"
 tar -C "$tmp" --sort=name --owner=0 --group=0 --numeric-owner -cf - "$name" | xz -T0 -6 > "$output"
 ls -lh "$output"

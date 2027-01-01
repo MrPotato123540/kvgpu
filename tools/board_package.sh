@@ -52,7 +52,7 @@ wait -n; wait -n
 aarch64-linux-gnu-strip "$p"/test/* "$p"/bin/*
 
 tar -C "$p" -xJf "$game"
-[[ -x $p/kvgpu-oyun/bin/kvgpu-game ]] || { echo "$game is not the game package" >&2; exit 1; }
+[[ -x $p/kvgpu-oyun/bin/amnesia-the-dark-descent ]] || { echo "$game is not the game package" >&2; exit 1; }
 {
   echo "kvgpu $(git -c safe.directory='*' -C "$repo" rev-parse --short HEAD 2>/dev/null || echo unknown)"
   echo "kernel $(cat "$p/kernel/release"), $("$cc" --version | head -1)"

@@ -41,7 +41,7 @@ if [[ -n ${KVGPU_GAME_PACKAGE:-} ]]; then
 else
   rm -rf made/kvgpu-oyun; mkdir -p made/kvgpu-oyun/{bin,licenses}
   cp "$repo/engine/LICENSE" made/kvgpu-oyun/licenses/engine-GPL-3.0.txt
-  touch made/kvgpu-oyun/{bin/kvgpu-game,kvgpu-oyun.sh,kvgpu-dayaniklilik.sh}
+  touch made/kvgpu-oyun/{bin/amnesia-the-dark-descent,bin/amnesia-a-machine-for-pigs,kvgpu-oyun.sh,kvgpu-dayaniklilik.sh}
   tar -cJf made/kvgpu-oyun.tar.xz -C made kvgpu-oyun
 fi
 cat > board/conf/bblayers.conf <<EOF
@@ -113,7 +113,7 @@ image)
   bitbake core-image-minimal
   tar -tzf tmp/deploy/images/k26-smk-kv/core-image-minimal-k26-smk-kv.tar.gz > image-files.txt
   for file in /kvgpu.ko firmware/xilinx/kvgpu/{kvgpu.bit.bin,kvgpu.dtbo,shell.json} bin/kvgpu-selftest \
-    bin/kvgpu-oyun opt/kvgpu/bin/kvgpu-game; do
+    bin/kvgpu-oyun opt/kvgpu/bin/amnesia-{the-dark-descent,a-machine-for-pigs}; do
     grep "$file\(\.xz\|\.gz\)\?$" image-files.txt || { echo "$file is not in the image" >&2; exit 1; }
   done ;;
 *) echo "unknown: $what" >&2; exit 2 ;;

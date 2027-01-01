@@ -2,9 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0
 # Run the game on the board, drawn by the GPU in the FPGA.
 #
-# usage: kvgpu-oyun --game DIR [--out DIR] [--bench MAP[,MAP...]] [--frames N]
+# usage: kvgpu-oyun --game DIR [--program NAME] [--out DIR] [--bench MAP[,MAP...]] [--frames N]
 #                   [--seconds N] [--no-screen] [--count]
 #   --game       your own copy of the game; nothing in it is changed
+#   --program    amnesia-the-dark-descent or amnesia-a-machine-for-pigs (default:
+#                seen from the game directory)
 #   --out        directory for measurements and log (default: rapor)
 #   --bench      play nothing, measure these maps, for example maps/main/ch01/A.map
 #   --frames     measured pictures per map with --bench (default: 900)
@@ -17,10 +19,11 @@
 # "input". Settings and saves go to ~/.local/share/kvgpu-oyun. Runs with busybox sh.
 set -u
 here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
-game='' out=rapor bench='' frames=900 seconds=0 count=0
+game='' program='' out=rapor bench='' frames=900 seconds=0 count=0
 while [ $# -gt 0 ]; do
   case $1 in
     --game) game=$2; shift 2 ;;
+    --program) program=$2; shift 2 ;;
     --out) out=$2; shift 2 ;;
     --bench) bench=$2; shift 2 ;;
     --frames) frames=$2; shift 2 ;;
@@ -38,6 +41,8 @@ if [ "$KVGPU_DEVICE" = drm ] && ! ls /dev/dri/renderD* > /dev/null 2>&1; then
   echo "No GPU. Load it first: sudo xmutil unloadapp; sudo xmutil loadapp kvgpu" >&2; exit 1
 fi
 game=$(cd "$game" && pwd)
+# shellcheck disable=SC1091
+. "$here/which_game.sh"
 mkdir -p "$out" && out=$(cd "$out" && pwd) || exit 1
 case $out in *" "*) echo "The --out path must not contain spaces: $out" >&2; exit 2 ;; esac
 export KVGPU_DEVICE LC_ALL=C LD_LIBRARY_PATH="$here/lib" SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-evdev}"
@@ -51,9 +56,9 @@ mkdir -p "$HOME"
 cd "$game" || exit 1
 play() {
   if [ -n "$bench" ]; then
-    "$here/bin/kvgpu-game" -cwd --bench "$bench" --frames "$frames" --seconds "$seconds" --csv "$out/kareler.csv" > "$out/oyun.txt" 2>&1
+    "$here/bin/$program" -cwd --bench "$bench" --frames "$frames" --seconds "$seconds" --csv "$out/kareler.csv" > "$out/oyun.txt" 2>&1
   else
-    KVGPU_STATS_CSV="$out/kareler.csv" "$here/bin/kvgpu-game" -cwd > "$out/oyun.txt" 2>&1
+    KVGPU_STATS_CSV="$out/kareler.csv" "$here/bin/$program" -cwd > "$out/oyun.txt" 2>&1
   fi
   code=$?
   log=$(find "$HOME" -name hpl.log | head -n 1)

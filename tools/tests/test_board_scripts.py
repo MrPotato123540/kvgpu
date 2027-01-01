@@ -22,7 +22,7 @@ class BoardScripts(unittest.TestCase):
         self.package, self.root = self.top / "kvgpu-kart", self.top / "root"
         shutil.copytree(TOOLS / "board", self.package)
         for name in ("kernel/kvgpu.ko", "firmware/kvgpu.dtbo", "firmware/shell.json", "bin/kvgpu-selftest", "test/drm_test",
-                     "test/kvgpu_test", "kvgpu-oyun/bin/kvgpu-game", "kvgpu-oyun/kvgpu-oyun.sh", "kvgpu-oyun/kvgpu-dayaniklilik.sh"):
+                     "test/kvgpu_test", "kvgpu-oyun/bin/amnesia-the-dark-descent", "kvgpu-oyun/kvgpu-oyun.sh", "kvgpu-oyun/kvgpu-dayaniklilik.sh"):
             path = self.package / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(name)
@@ -57,11 +57,11 @@ class BoardScripts(unittest.TestCase):
             self.assertEqual(done.returncode, 0, done.stderr)
         files = self.files()
         for name in ("lib/modules/%s/updates/kvgpu.ko" % RELEASE, "lib/firmware/xilinx/kvgpu/kvgpu.bit.bin",
-                     "lib/firmware/xilinx/kvgpu/kvgpu.dtbo", "lib/firmware/xilinx/kvgpu/shell.json", "opt/kvgpu/bin/kvgpu-game",
+                     "lib/firmware/xilinx/kvgpu/kvgpu.dtbo", "lib/firmware/xilinx/kvgpu/shell.json", "opt/kvgpu/bin/amnesia-the-dark-descent",
                      "opt/kvgpu/bin/kvgpu-selftest", "opt/kvgpu/test/drm_test", "opt/kvgpu/kaldir.sh", "usr/bin/kvgpu-oyun"):
             self.assertIn(name, files)
         self.assertFalse([name for name in files if ".new" in name])
-        for name in ("bin/kvgpu-game", "bin/kvgpu-selftest", "test/kvgpu_test", "kvgpu-oyun.sh"):
+        for name in ("bin/amnesia-the-dark-descent", "bin/kvgpu-selftest", "test/kvgpu_test", "kvgpu-oyun.sh"):
             self.assertTrue(os.access(self.root / "opt/kvgpu" / name, os.X_OK), name)
         self.assertEqual(os.readlink(self.root / "usr/bin/kvgpu-selftest"), "/opt/kvgpu/bin/kvgpu-selftest")
         self.assertEqual(self.run_script("kaldir.sh").returncode, 0)
@@ -73,11 +73,11 @@ class BoardScripts(unittest.TestCase):
         self.assertEqual(self.run_script("kur.sh").returncode, 0)
         before = self.files()
         (self.package / "kvgpu.bit.bin").unlink()
-        (self.package / "kvgpu-oyun/bin/kvgpu-game").write_text("newer")
+        (self.package / "kvgpu-oyun/bin/amnesia-the-dark-descent").write_text("newer")
         done = self.run_script("guncelle.sh")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(self.files(), before)
-        game = self.root / "opt/kvgpu/bin/kvgpu-game"
+        game = self.root / "opt/kvgpu/bin/amnesia-the-dark-descent"
         self.assertEqual(game.read_text(), "newer")
         self.assertTrue(os.access(game, os.X_OK))
 

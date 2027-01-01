@@ -22,8 +22,9 @@ concurrency:
 permissions:
   contents: read
 env:
+  GAMES: amnesia-the-dark-descent amnesia-a-machine-for-pigs
   RUN: >-
-    docker run --rm -e LC_ALL=C.UTF-8 -e CCACHE_DIR=/work/.ccache -e CCACHE_MAXSIZE=400M -e KVGPU_GL_REFERENCE
+    docker run --rm -e LC_ALL=C.UTF-8 -e CCACHE_DIR=/work/.ccache -e CCACHE_MAXSIZE=400M -e KVGPU_GL_REFERENCE -e GAMES
     -v ${{ github.workspace }}:/work -v ${{ github.workspace }}/../build:/build -w /work kvgpu-dev
 jobs:
   kvgpu:
@@ -59,37 +60,42 @@ jobs:
           restore-keys: ccache-${{ matrix.name }}-
       - name: Build
         run: |
-          $RUN tools/build_engine.sh ${{ matrix.arch }} kvgpu /build Amnesia ${{ matrix.arch == 'x64' && 'SkinningKernelTest TriangleOrderTest' || '' }}
+          $RUN tools/build_engine.sh ${{ matrix.arch }} kvgpu /build Amnesia AmnesiaAMFP ${{ matrix.arch == 'x64' && 'SkinningKernelTest TriangleOrderTest' || '' }}
           $RUN ccache -s
       - if: matrix.arch == 'x64'
         name: Skinning kernels agree
         run: $RUN sh -c 'for t in SkinningKernelTest TriangleOrderTest; do $(find /build -maxdepth 3 -name "$t.bin*" -type f) || exit 1; done'
       - if: matrix.name == 'x64 tests'
         name: Generate the test scenes
-        run: $RUN python3 tools/testgame/make_testgame.py /build/testgame
+        run: $RUN sh -c 'for g in $GAMES; do python3 tools/testgame/make_testgame.py "/build/scenes/$g" "$g" || exit 1; done'
       - if: matrix.name == 'x64 tests'
         name: Benchmark the scenes, 1000 frames each
         run: |
-          $RUN sh -c 'export HOME=/tmp ALSOFT_DRIVERS=null SDL_VIDEODRIVER=dummy; cd /build/testgame
-            for m in maps/*.map; do ../Amnesia.bin.* -cwd --bench "$m" --frames 1000 --csv "/build/$(basename "$m").csv" || exit 1; done
-            ../Amnesia.bin.* -cwd --bench "$(ls maps/*.map | tr "\n" ",")" --frames 30 --seconds 20 --csv /build/all.csv | grep -c "^bench: map="'
+          $RUN sh -c 'export HOME=/tmp ALSOFT_DRIVERS=null SDL_VIDEODRIVER=dummy
+            for g in $GAMES; do
+              cd "/build/scenes/$g" || exit 1
+              for m in maps/*.map; do "/build/$g" -cwd --bench "$m" --frames 1000 --csv "/build/$(basename "$m").csv" || exit 1; done
+              "/build/$g" -cwd --bench "$(ls maps/*.map | tr "\n" ",")" --frames 30 --seconds 20 --csv /build/all.csv | grep -c "^bench: map=" || exit 1
+            done'
       - if: matrix.name == 'x64 tests'
         name: Models against the engine's own shaders
         run: |
-          $RUN sh -c 'python3 tools/shaders/write_glsl.py /build/glsl &&
-            tools/testgame/compare_devices.py /build/Amnesia.bin.* /build/testgame --glsl /build/glsl --out /work/pictures'
+          $RUN sh -c 'python3 tools/shaders/write_glsl.py /build/glsl  || exit 1
+            for g in $GAMES; do
+              tools/testgame/compare_devices.py "/build/$g" "/build/scenes/$g" --glsl /build/glsl --out "/work/pictures/$g" || exit 1
+            done'
       - if: failure() && matrix.name == 'x64 tests'
         uses: actions/upload-artifact@v4
         with: { name: pictures, path: pictures, if-no-files-found: ignore, retention-days: 3 }
       - if: matrix.name == 'x64 tests'
         name: Menu by keyboard and mouse, scripted
-        run: $RUN sh -c 'tools/testgame/check_menu.sh /build/Amnesia.bin.* /build/testgame script'
+        run: $RUN sh -c 'for g in $GAMES; do tools/testgame/check_menu.sh "/build/$g" "/build/scenes/$g" script || exit 1; done'
       - if: matrix.name == 'x64 tests'
         name: Menu by keyboard and mouse, kernel input devices
         run: |
           sudo modprobe uinput || { sudo apt-get update && sudo apt-get install -y "linux-modules-extra-$(uname -r)" && sudo modprobe uinput; }
           ${RUN/--rm/--rm --privileged -v /dev:/dev -v /run/udev:/run/udev:ro} \
-            sh -c 'tools/testgame/check_menu.sh /build/Amnesia.bin.* /build/testgame evdev'
+            sh -c 'for g in $GAMES; do tools/testgame/check_menu.sh "/build/$g" "/build/scenes/$g" evdev || exit 1; done'
       - if: matrix.name == 'board package'
         name: Pack, then run on a clean ARM64 Debian 12 under QEMU
         run: |
@@ -98,14 +104,15 @@ jobs:
           docker run --privileged --rm tonistiigi/binfmt --install arm64 >/dev/null
           mkdir clean && tar -C clean -xJf kv260-bench.tar.xz
           docker run --rm --network none --platform linux/arm64 -v "$PWD/clean:/clean" -w /clean/kv260-bench debian:12-slim sh -c '
-            uname -m; ldd --version | head -1; ./run_bench.sh --frames 60 --out /tmp/r; code=$?; cat /tmp/r/system.txt; exit $code'
+            uname -m; ldd --version | head -1; ./run_bench.sh --frames 60 --out /tmp/r &&
+            ./run_bench.sh --game testgame-pigs --frames 60 --out /tmp/r2; code=$?; cat /tmp/r/system.txt; exit $code'
       - if: matrix.name == 'PC package'
         name: Pack, then run on a clean Ubuntu 22.04
         run: |
           $RUN tools/package.sh preview /build /work/kvgpu-onizleme.tar.xz
           mkdir clean && tar -C clean -xJf kvgpu-onizleme.tar.xz
           docker run --rm --network none -e SDL_VIDEODRIVER=dummy -v "$PWD/clean:/clean" -w /clean/kvgpu-onizleme ubuntu:22.04 \
-            sh -c './onizleme.sh --tour 4 --out /tmp/r && cat /tmp/r/tur6.json && ! grep -E "\.(map|dds|mat|dae|ent)|maps/|/clean" /tmp/r/*.json'
+            sh -c './onizleme.sh --tour 4 --out /tmp/r/one && ./onizleme.sh --game testgame-pigs --tour 4 --out /tmp/r/two && cat /tmp/r/*/tur6.json && ! grep -E "\.(map|dds|mat|dae|ent)|maps/|/clean" /tmp/r/*/*.json'
       - if: matrix.name != 'x64 tests'
         uses: actions/upload-artifact@v4
         with:

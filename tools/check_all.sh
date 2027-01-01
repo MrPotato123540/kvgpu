@@ -46,14 +46,17 @@ engine() {
   build=$(realpath -m "$1")
   export HOME=$build/home ALSOFT_DRIVERS=null SDL_VIDEODRIVER=dummy
   mkdir -p "$HOME"
-  KVGPU_GL_REFERENCE=ON tools/build_engine.sh x64 kvgpu "$build" Amnesia SkinningKernelTest TriangleOrderTest
+  KVGPU_GL_REFERENCE=ON tools/build_engine.sh x64 kvgpu "$build" Amnesia AmnesiaAMFP SkinningKernelTest TriangleOrderTest
   for test in SkinningKernelTest TriangleOrderTest; do "$(find "$build" -maxdepth 3 -name "$test.bin*" -type f | head -1)"; done
-  python3 tools/testgame/make_testgame.py "$build/testgame"
-  game=$(realpath "$build"/Amnesia.bin.*)
-  (cd "$build/testgame"; for m in maps/*.map; do "$game" -cwd --bench "$m" --frames 1000 --csv "$build/$(basename "$m").csv"; done)
   python3 tools/shaders/write_glsl.py "$build/glsl"
-  tools/testgame/compare_devices.py "$game" "$build/testgame" --glsl "$build/glsl" --out "$build/pictures"
-  tools/testgame/check_menu.sh "$game" "$build/testgame" script
+  for name in amnesia-the-dark-descent amnesia-a-machine-for-pigs; do
+    echo "-- $name"
+    game=$build/$name scenes=$build/scenes/$name
+    python3 tools/testgame/make_testgame.py "$scenes" "$name"
+    (cd "$scenes"; for m in maps/*.map; do "$game" -cwd --bench "$m" --frames 1000 --csv "$build/$(basename "$m").csv"; done)
+    tools/testgame/compare_devices.py "$game" "$scenes" --glsl "$build/glsl" --out "$build/pictures/$name"
+    tools/testgame/check_menu.sh "$game" "$scenes" script
+  done
 }
 
 [[ $# -gt 0 ]] || set -- checks models rtl

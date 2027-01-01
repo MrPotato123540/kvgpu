@@ -1,6 +1,6 @@
 # Status
 
-Last change: 31 December 2026. "Measured" and "estimated" say where a number comes from.
+Last change: 1 January 2027. "Measured" and "estimated" say where a number comes from.
 
 | Step | State |
 |---|---|
@@ -9,7 +9,8 @@ Last change: 31 December 2026. "Measured" and "estimated" say where a number com
 | Driver and install package | Installed on the board, the driver test passes |
 | Self test on the board | Passes: all 8 scenes are the same as the model's |
 | Game on the board | Runs with keyboard, mouse, sound and monitor. Maps of the first chapter take 27 to 49 ms per frame |
-| Larger GPU (two pixel pipelines, two vertex units) | Done in simulation, not yet through Vivado |
+| Larger GPU (two pixel pipelines, two vertex units) | Built, meets 200 MHz. Not measured on the board yet |
+| *A Machine for Pigs* | Runs in the PC preview with generated scenes. Not tried with the real game yet, not planned for the board before that |
 
 ## Timing and size
 
@@ -84,6 +85,29 @@ The memory test reads and writes in turn, together 3180 MB/s. The GPU's port can
 
 In this run the "clocks" of a scene also counted about 231 ms in which the CPU compared the pictures, so they do not say how long the GPU needs. The self test now prints only the clocks in which the GPU was busy. Frame times of the game were never affected: they come from a different counter and the CPU's clock.
 
+## A Machine for Pigs on a PC
+
+Measured on 1 January 2027 on a PC with the bit-exact GPU model. Generated scenes, 160 frames each, means per frame:
+
+| Scene | Draws | Triangles | Pixels |
+|---|---|---|---|
+| `t01_room` | 6.6 | 4,430 | 1.16 million |
+| `t02_rooms` | 21.0 | 38,352 | 1.31 million |
+| `t03_translucent` | 9.1 | 6,717 | 1.24 million |
+| `t04_outdoor` | 13.2 | 57,247 | 1.08 million |
+| `t05_dynamic` | 21.5 | 20,196 | 1.16 million |
+| `t06_stress` | 56.0 | 77,295 | 1.27 million |
+| `t07_effects` | 10.1 | 17,369 | 1.79 million |
+| `t08_grading` | 7.0 | 7,979 | 2.08 million |
+
+Pixels are all that were written, 230,400 for one layer of the scene and 921,600 for the picture on the screen.
+
+*The Dark Descent* has the same numbers on the first six scenes, within 1 %.
+
+These scenes are much lighter than the real game, so they only show that the program works and counts. The numbers that matter come from the real maps.
+
+All 8 scenes run without an error or a memory leak. Against the engine's own shaders the picture reaches at least 54 dB PSNR, 36 dB in the scene with image trails. The menu passes with keyboard and mouse.
+
 ## What has been tested
 
 All measured.
@@ -104,4 +128,5 @@ All measured.
 - Every map of the game on the board, and a run of 30 minutes.
 - Memory latency of the board.
 - Addresses above 4 GiB.
-- Timing of the larger GPU.
+- Frame times and resources of the larger GPU.
+- *A Machine for Pigs* with its real files: whether it loads, how the picture looks, and its load on the GPU.

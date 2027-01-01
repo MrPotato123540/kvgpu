@@ -9,6 +9,15 @@ Why things are the way they are, newest first.
 - **The board gets a package, not a new image.** It already runs PetaLinux 2024.1 and only our files are missing. A new image needs a PetaLinux build of 50 GB or more and would erase the SD card. The Yocto layer remains for those who want an image.
 - **The package refuses a kernel with other options.** The kernel has `CONFIG_MODVERSIONS` off, so it would load a module that does not fit and corrupt memory. PetaLinux switches on options such as `CONFIG_MEMCG` that change the size of kernel structures. The installer compares every option that the module's headers use; the list comes from the build itself.
 
+## 1 January 2027
+
+- **Both games share one engine.** About 150 files differ between the two copies of HPL2, but the game code only needs additions. Where the behaviour differs, `GameRules.h` holds a switch. A second copy would mean fixing everything twice.
+- **Code that both games use is in `engine/game-common/`.** That is the benchmark and four small headers. The rest of each game stays in its own folder.
+- **Programs are named after their folders:** `amnesia-the-dark-descent` and `amnesia-a-machine-for-pigs`. The start scripts choose by the game folder (`aamfp` or `pigs` in a file name, the folder's name or `main_init.cfg`); `--program` overrides it.
+- **Colour grading works per channel.** The GPU has a table for each color channel, used for the sepia tone. The 3D table of the game is read along its grey diagonal into three curves. A real 3D table would need new hardware.
+- **Light falloff is a power of the attenuation.** It needs no new hardware, because the GPU reads the attenuation from a texture. The formula is an assumption until it is compared with the real game.
+- **The report also lists every frame.** `each_frame` holds draws, triangles and pixels, so single heavy frames can be found.
+
 ## 30 December 2026
 
 - **The second pixel pipeline shares the screen by columns.** Giving each pixel to the next free pipeline would need extra work to keep triangles in order, and more ports than URAM has. The price: narrow triangles split unevenly, and texture blocks are read into two caches (8–16 % more memory traffic).

@@ -8,7 +8,7 @@ The goal is to render a 640×360 scene at 30 FPS or more with a 200 MHz clock an
 
 ## Status
 
-The design is finished in simulation and has passed place and route in Vivado at 200 MHz. The first test on the board is next. Current numbers are in [`docs/STATUS.md`](docs/STATUS.md).
+*Amnesia: The Dark Descent* runs on the board with picture, sound, keyboard and mouse. *A Machine for Pigs* runs in the PC preview with generated scenes and has not been tried with the real game yet. Current numbers are in [`docs/STATUS.md`](docs/STATUS.md).
 
 | Part | Status |
 |---|---|
@@ -16,7 +16,7 @@ The design is finished in simulation and has passed place and route in Vivado at
 | RTL | Done. Bit-exact with the model on 4000 random command lists |
 | Vivado | Meets 200 MHz with 0.18 ns to spare, 40 % of the LUTs |
 | Linux driver | Passes its tests in a virtual machine, on the board's own kernel |
-| Board | Not tested yet |
+| Board | The self test matches the model, the game runs at 27 to 49 ms per frame in the first chapter |
 
 ## How it works
 
@@ -37,7 +37,7 @@ The engine hands triangles, textures and light values to `libkvgpu`, which turns
 | `kernel/` | Linux DRM driver and device tree overlay |
 | `vivado/` | Synthesis and bitstream scripts |
 | `yocto/` | The `meta-kvgpu` layer for PetaLinux 2024.1 |
-| `engine/` | HPL2 Handyman with our rendering back end |
+| `engine/` | HPL2 Handyman with our rendering back end, and the code of both games |
 | `tools/` | Development environment, test scenes, packaging |
 
 ## Try it on a PC
@@ -54,7 +54,7 @@ tools/dev/run.sh tools/build_engine.sh x64 kvgpu /work/build/x64
 # Pack it with its libraries and the test scenes
 tools/dev/run.sh tools/package.sh preview /work/build/x64 /work/build/kvgpu-onizleme.tar.xz
 
-# Open a test scene. For your own copy of the game add: --game "/path/to/game"
+# Open a test scene. For your own copy of either game add: --game "/path/to/game"
 tar -xJf build/kvgpu-onizleme.tar.xz -C build && build/kvgpu-onizleme/onizleme.sh
 ```
 
@@ -90,6 +90,6 @@ The licence depends on the folder:
 
 - **Apache-2.0** ([`LICENSE`](LICENSE)): the GPU, its models, the library, the tools and the documents. Copyright 2026 MrPotato123540.
 - **GPL-2.0-only** ([`kernel/LICENSE`](kernel/LICENSE)): the Linux driver in `kernel/`.
-- **GPL-3.0-or-later** ([`engine/LICENSE`](engine/LICENSE)): the engine in `engine/`, which comes from HPL2 Handyman.
+- **GPL-3.0-or-later** ([`engine/LICENSE`](engine/LICENSE)): the engine and both games in `engine/`, which come from HPL2 Handyman and Frictional Games.
 
 [`LICENSES.md`](LICENSES.md) has the full list, third-party parts included.

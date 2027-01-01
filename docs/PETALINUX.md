@@ -157,6 +157,7 @@ kvgpu-oyun --game "/home/petalinux/Amnesia The Dark Descent" --bench maps/main/c
 kvgpu-dayaniklilik --game "/home/petalinux/Amnesia The Dark Descent" --out endurance --minutes 30
 ```
 
+- The package holds *The Dark Descent* and *A Machine for Pigs*. The script sees from the folder which program to start; `--program` chooses by hand. The second game has not been tried on the board yet.
 - `--count` also writes triangles, pixels and texture reads to `oyun.json`. It waits for the GPU after every step, so the game runs slower.
 - `kareler.csv` splits the time of every frame into the parts of the engine, waiting for the GPU and waiting for the display.
 - The endurance run also writes `sonuc.txt` (maps, load times, memory) and `sicaklik.csv` (temperature, clock and memory every five seconds).

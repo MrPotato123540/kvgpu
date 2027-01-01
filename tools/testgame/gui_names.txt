@@ -247,3 +247,7 @@ inventory/inventory_health_glow_100.tga
 inventory/inventory_oil_bubble_1.tga
 inventory/inventory_oil_bubble_2.tga
 inventory/inventory_oil_bubble_3.tga
+[pictures of A Machine for Pigs]
+hud_crosshair_over_note.tga
+hud_crosshair_over_phone.tga
+hud_crosshair_over_voice.tga

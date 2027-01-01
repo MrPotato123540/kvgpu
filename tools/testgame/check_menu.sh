@@ -4,7 +4,7 @@
 # through "Exit". The mouse first runs far past the corner of the screen.
 #
 # usage: check_menu.sh GAME_PROGRAM TESTGAME_DIR script|evdev
-#   script  the engine puts the input into SDL's queue (menu_keys.txt, menu_mouse.txt)
+#   script  the engine puts the input into SDL's queue (menu_keys.txt, menu_mouse*.txt)
 #   evdev   the input comes from a virtual kernel keyboard and mouse; needs
 #           /dev/uinput, /dev/input and an SDL with the evdev driver
 set -uo pipefail
@@ -33,5 +33,8 @@ walk() { # INPUT FOCUS: play the input file, expect this order of selected items
   fi
   rm -rf "$home"
 }
-walk menu_keys.txt "Start Game,Custom Map,Start Game,Exit,Yes,"
-walk menu_mouse.txt "Start Game,Exit,Yes,"
+second="Custom Map" mouse=menu_mouse.txt
+# The menu of A Machine for Pigs has no custom maps: "Options" comes second, "Exit" is one line higher.
+[[ $game != *machine-for-pigs ]] || { second=Options; mouse=menu_mouse_pigs.txt; }
+walk menu_keys.txt "Start Game,$second,Start Game,Exit,Yes,"
+walk $mouse "Start Game,Exit,Yes,"

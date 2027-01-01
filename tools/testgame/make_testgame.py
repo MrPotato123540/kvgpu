@@ -6,7 +6,8 @@ Everything is made here: textures, meshes, materials, maps, language file and
 font. Nothing comes from a commercial game. The output is a build product; it
 does not belong in the repository.
 
-usage: make_testgame.py OUTPUT_DIRECTORY
+usage: make_testgame.py OUTPUT_DIRECTORY [GAME]
+  GAME  amnesia-the-dark-descent (default) or amnesia-a-machine-for-pigs
 """
 import json
 import math
@@ -22,6 +23,7 @@ import textures as tx  # noqa: E402
 from meshes import Mesh, write_dae, write_skinned_dae  # noqa: E402
 
 SEED = 20261229
+DESCENT, PIGS = "amnesia-the-dark-descent", "amnesia-a-machine-for-pigs"
 
 
 def attrs(**kw):
@@ -93,23 +95,25 @@ class Map:
                            f'<Tangents Array="{flat([list(r) + [1]] * 4)}"/>'
                            '<Indices Array="0 1 2 0 2 3"/></DecalMesh></Decal>')
 
-    def _entity(self, tag, pos, rot=(0, 0, 0), scale=(1, 1, 1), name=None, **kw):
+    def _entity(self, tag, pos, rot=(0, 0, 0), scale=(1, 1, 1), name=None, variables=None, **kw):
         n = self._id()
+        inner = "".join("<Var " + attrs(ObjectId=n, Name=k, Value=v) + "/>" for k, v in (variables or {}).items())
         self.entities.append(f"<{tag} " + attrs(
-            ID=n, Name=name or f"{tag}_{n}", Active=True, WorldPos=pos, Rotation=rot, Scale=scale, **kw) + "/>")
+            ID=n, Name=name or f"{tag}_{n}", Active=True, WorldPos=pos, Rotation=rot, Scale=scale, **kw)
+            + (f"><UserVariables>{inner}</UserVariables></{tag}>" if variables else "/>"))
         return name or f"{tag}_{n}"
 
     def entity(self, file, pos, rot=(0, 0, 0)):
         self._entity("Entity", pos, rot, FileIndex=self._index(self.entity_files, f"entities/{file}.ent"))
 
-    def area(self, kind, pos, name, rot=(0, 0, 0)):
-        self._entity("Area", pos, rot, name=name, AreaType=kind)
+    def area(self, kind, pos, name, rot=(0, 0, 0), **kw):
+        self._entity("Area", pos, rot, name=name, AreaType=kind, **kw)
 
-    def point_light(self, pos, color, radius, flicker=False):
+    def point_light(self, pos, color, radius, flicker=False, **more):
         extra = dict(FlickerActive=True, FlickerOnMinLength=0.1, FlickerOnMaxLength=0.6, FlickerOffMinLength=0.05,
                      FlickerOffMaxLength=0.2, FlickerOffColor=[c * 0.6 for c in color], FlickerOffRadius=radius * 0.8,
                      FlickerFade=True, FlickerOnFadeLength=0.1, FlickerOffFadeLength=0.1) if flicker else {}
-        return self._entity("PointLight", pos, DiffuseColor=color, Radius=float(radius), CastShadows=False, **extra)
+        return self._entity("PointLight", pos, DiffuseColor=color, Radius=float(radius), CastShadows=False, **extra, **more)
 
     def spot_light(self, pos, rot, color, radius, fov=1.0, gobo=""):
         return self._entity("SpotLight", pos, rot, DiffuseColor=color, Radius=float(radius), FOV=fov, Aspect=1.0,
@@ -405,7 +409,7 @@ def lamp(m, pos, color, radius, flicker=False):
     m.billboard("glow", pos, 0.8, color, name)
 
 
-def make_maps(root, rng):
+def make_maps(root, rng, game):
     maps = []
 
     m = Map("t01_room")
@@ -523,19 +527,59 @@ def make_maps(root, rng):
     for i in range(3):
         m.entity("worm", (-3 + 3 * i, 0, -2), (0, i, 0))
     m.on_enter = ("\tFadeSepiaColorTo(0.6f, 100.0f);\n\tSetRadialBlurStartDist(0.1f);\n\tFadeRadialBlurTo(0.06f, 100.0f);\n"
-                  "\tFadeImageTrailTo(0.5f, 100.0f);\n\tSetPlayerSanity(10.0f);\n")
+                  "\tFadeImageTrailTo(0.5f, 100.0f);\n"
+                  + ("\tSetPlayerSanity(10.0f);\n" if game == DESCENT else "\tSetPlayerInfection(60.0f);\n"))
     m.start((0, 0.05, 2.5))
     m.path_nodes([(-6, 0, 6), (6, 0, 6), (6, 0, -6)])
     maps.append(m)
+
+    if game == PIGS:
+        maps.append(make_grading_map(root))
 
     for m in maps:
         m.write(root)
     return [m.name for m in maps]
 
 
+# Only what the game needs to start; zeros would divide by zero or stop the player.
+PIGS_CONFIG = (
+    '<Player_Infection NumberOfInfectionLevels="4" InfectionLevelOneSpeedMultiplier="1" InfectionLevelTwoSpeedMultiplier="1" '
+    'InfectionLevelThreeSpeedMultiplier="0.9" InfectionLevelFourSpeedMultiplier="0.8" MaxInfectionLevelAtWhichPlayerCanRun="4" '
+    'HighInfectionLimitForDeathTimer="101" StartSwayMinInfection="101" SwayMaxSavedPositions="2" InfectionVeryHighLimit="95"/>\n'
+    '<Infection_ExtraEffects ImageTrailLevelOne="0.1" ImageTrailLevelTwo="0.3" ImageTrailLevelThree="0.5" ImageTrailLevelFour="0.6" '
+    'RadialBlurLevelOne="0.01" RadialBlurLevelTwo="0.02" RadialBlurLevelThree="0.04" RadialBlurLevelFour="0.05" '
+    'SepiaLevelOne="0.1" SepiaLevelTwo="0.2" SepiaLevelThree="0.3" SepiaLevelFour="0.4"/>\n')
+
+
+def make_grading_map(root):
+    """What only the later engine stores: brightness and falloff of lights, colour grading."""
+    def grading(name, gain, gamma):
+        n = 16
+        blue, green, red = np.meshgrid(*[np.linspace(0, 1, n)] * 3, indexing="ij")
+        cube = np.stack([red, green, blue], -1) ** np.array(gamma) * np.array(gain)
+        rgba = np.full((n * n, n, 4), 255, np.uint8)
+        rgba[..., :3] = np.rint(cube.reshape(n * n, n, 3) * 255)
+        tx.write_image(root / "textures" / name, rgba)
+
+    grading("colorgrading_base.png", (1, 1, 1), (1, 1, 1))
+    grading("t08_grading_colorgrading.png", (1.0, 0.85, 0.6), (1.0, 1.1, 1.3))
+    grading("cold.png", (0.6, 0.8, 1.0), (1.3, 1.1, 1.0))
+    m = Map("t08_grading")
+    room(m, -12, -4, 6, 2)
+    # Equal static meshes become one object, and an object has one light: one model for each light.
+    for i, (brightness, falloff, model) in enumerate(((1.0, 1.0, "pillar"), (2.0, 1.0, "table"), (1.0, 0.25, "shelf"), (1.0, 4.0, "rock"))):
+        m.point_light((-9 + 6 * i, 2.4, 0), WARM if i % 2 else COLD, 6, i == 3, Brightness=brightness, Falloff=falloff)
+        m.mesh(model, (-9 + 6 * i, 0, -2))
+    m.area("ColorGrading", (9, 1, 0), "AreaColorGrading_1", scale=(6, 4, 8),
+           variables=dict(LookUpTable="cold.png", FadeTime=1.0))
+    m.start((-9, 0.05, 2))
+    m.path_nodes([(-3, 0, 2), (3, 0, 2), (9, 0, 2)])
+    return m
+
+
 # ------------------------------------------------------------------- config
 
-def make_config(root):
+def make_config(root, game):
     c = root / "config"
     (c / "main_init.cfg").write_text(
         '<Directories MainSaveFolder="Main" BaseLanguageFolder="config/lang/" GameLanguageFolder="config/lang/" '
@@ -577,7 +621,8 @@ def make_config(root):
         'CrouchMinBobSpeed="3" CrouchMaxBobSpeed="5" WalkBobMax="0.02 0.04" RunBobMax="0.03 0.06" CrouchBobMax="0.02 0.03" '
         'GroundBounceSize="0.05" GroundBounceSpeed="4" MinHitGroundBounceSpeed="3"/>\n'
         '<Player_Movement_ClimbLedge CheckUpdatesPerSecond="10" CheckMaxPushDist="0.5" ClimbLedgeCheckDistForward="0.4" '
-        'ClimbLedgeCheckDistFromTop="0.4" ClimbLedgeCheckDistTopToEnd="0.3"/>\n')
+        'ClimbLedgeCheckDistFromTop="0.4" ClimbLedgeCheckDistTopToEnd="0.3"/>\n'
+        + (PIGS_CONFIG if game == PIGS else ""))
     (c / "demo.cfg").write_text(f'<DemoEnd {font("MessageFont")} {font("ButtonFont")}/>\n')
     (c / "menu.cfg").write_text(
         f'<Main {font("TopMenuFont")} TopMenuFontRelativeSize="0.03 0.05"/>\n' + "".join(f'<{s} {font("DefaultFont")}/>\n' for s in (
@@ -592,14 +637,14 @@ def make_config(root):
                'ElasticityMode="Average" FrictionMode="Average"><ImpactData/><HitData/></Material>')
     (root / "materials.cfg").write_text("<Materials>" + "".join(
         surface.format(n) for n in ("Default", "stone", "wood", "metal", "glass")) + "</Materials>\n")
-    write_language(c / "lang" / "base_english.lang")
+    write_language(c / "lang" / "base_english.lang", game)
     (c / "lang" / "english.lang").write_text("<LANGUAGE><RESOURCES/></LANGUAGE>\n")
 
 
-def write_language(path):
+def write_language(path, game):
     """Every text the game code asks for by a literal key, with the key itself as the text."""
     entries = {}
-    for source in sorted((Path(__file__).resolve().parents[2] / "engine/amnesia-the-dark-descent/src/game").glob("*.cpp")):
+    for source in sorted((Path(__file__).resolve().parents[2] / "engine" / game / "src/game").glob("*.cpp")):
         for category, entry in re.findall(r'kTranslate\(\s*"([^"]+)"\s*,\s*"([^"]+)"', source.read_text(errors="replace")):
             entries.setdefault(category, set()).add(entry)
     path.write_text("<LANGUAGE><RESOURCES/>" + "".join(
@@ -618,8 +663,10 @@ def read_names():
     return sections
 
 
-def make_gui(root):
+def make_gui(root, game):
     names = read_names()
+    if game == PIGS:
+        names["pictures"] += names["pictures of A Machine for Pigs"]
     g = root / "graphics"
     button = np.zeros((32, 32, 4), np.uint8)
     button[2:-2, 2:-2] = (90, 100, 120, 220)
@@ -660,21 +707,23 @@ def make_gui(root):
 
 
 def main():
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3) or sys.argv[2:] not in ([], [DESCENT], [PIGS]):
         sys.exit(__doc__)
-    root = Path(sys.argv[1])
+    root, game = Path(sys.argv[1]), (sys.argv[2:] or [DESCENT])[0]
     for d in ("config/lang", "core/textures", "core/models", "textures", "materials", "models", "entities", "particles", "maps", "fonts",
               "graphics", "sounds", "custom_stories"):
         (root / d).mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(SEED)
-    make_config(root)
+    make_config(root, game)
     make_materials(root, rng)
     tris = make_models(root)
     make_particles(root)
-    make_gui(root)
+    make_gui(root, game)
     for name, size in (("font_default", 18), ("game_default", 28), ("menu_default", 32), ("menu_gui_default", 24)):
         tx.write_font(root / "fonts" / f"{name}.fnt", size)
-    maps = make_maps(root, rng)
+    maps = make_maps(root, rng, game)
+    if game == PIGS:
+        (root / "sounds" / "EnemySounds.dat").write_text("<Sounds/>\n")
     (root / "maps" / "global.hps").write_text("void OnGameStart()\n{\n}\n")
     (root / "testgame.json").write_text(json.dumps({"maps": maps, "model_triangles": tris}, indent=1) + "\n")
     print(f"{root}: {len(maps)} maps, {sum(1 for p in root.rglob('*') if p.is_file())} files")

@@ -4,7 +4,7 @@ set -euo pipefail
 export LC_ALL=C
 
 if (( $# != 2 )); then
-    printf 'usage: %s /path/to/Amnesia.bin.x86_64 /path/to/package\n' \
+    printf 'usage: %s /path/to/amnesia-the-dark-descent /path/to/package\n' \
         "$0" >&2
     exit 2
 fi
@@ -79,26 +79,26 @@ fi
 cmake -E make_directory "${package_dir}/lib64"
 : > "${package_sentinel}"
 find "${package_dir}" -maxdepth 1 -type f \
-    \( -name 'Amnesia.bin.x86_64' -o -name 'LICENSE' -o \
+    \( -name 'amnesia-the-dark-descent' -o -name 'LICENSE' -o \
        -name 'README.txt' -o -name 'runtime-*.txt' -o \
        -name 'runtime-*.sha256' -o -name 'package-manifest.sha256' \) \
     -delete
 find "${package_dir}/lib64" -mindepth 1 -maxdepth 1 -delete
 
-cmake -E copy "${executable}" "${package_dir}/Amnesia.bin.x86_64"
+cmake -E copy "${executable}" "${package_dir}/amnesia-the-dark-descent"
 cmake -E copy "${repo_root}/LICENSE" "${package_dir}/LICENSE"
 cmake -E copy "${script_dir}/README.txt" "${package_dir}/README.txt"
-"${objcopy}" --strip-unneeded "${package_dir}/Amnesia.bin.x86_64"
+"${objcopy}" --strip-unneeded "${package_dir}/amnesia-the-dark-descent"
 patchelf --set-rpath '$ORIGIN/lib64' \
-    "${package_dir}/Amnesia.bin.x86_64"
-if ! "${readelf}" -d "${package_dir}/Amnesia.bin.x86_64" |
+    "${package_dir}/amnesia-the-dark-descent"
+if ! "${readelf}" -d "${package_dir}/amnesia-the-dark-descent" |
         grep -Fq 'Library runpath: [$ORIGIN/lib64]'; then
     printf '%s\n' 'Could not set the executable origin-relative RUNPATH.' >&2
     exit 1
 fi
 
 declare -A visited=()
-declare -a queue=("${package_dir}/Amnesia.bin.x86_64")
+declare -a queue=("${package_dir}/amnesia-the-dark-descent")
 declare -a bundled=()
 declare -a imports=()
 
@@ -173,7 +173,7 @@ while (( ${#queue[@]} > 0 )); do
 done
 
 {
-    printf 'Amnesia.bin.x86_64\n'
+    printf 'amnesia-the-dark-descent\n'
     printf '%s\n' "${bundled[@]}" | sort -u
 } > "${package_dir}/runtime-manifest.txt"
 
@@ -226,14 +226,14 @@ printf 'package-maximum|%s|%s|%s\n' \
     "${max_glibc:--}" "${max_glibcxx:--}" "${max_cxxabi:--}" \
     >> "${package_dir}/runtime-abi.txt"
 
-loader=$("${readelf}" -l "${package_dir}/Amnesia.bin.x86_64" |
+loader=$("${readelf}" -l "${package_dir}/amnesia-the-dark-descent" |
     sed -n 's/.*Requesting program interpreter: \([^]]*\)\].*/\1/p')
 if [[ -z ${loader} || ! -x ${loader} ]]; then
     printf 'The x86-64 ELF loader was not found: %s\n' "${loader}" >&2
     exit 1
 fi
 loader_output=$(env -u LD_LIBRARY_PATH "${loader}" --list \
-    "${package_dir}/Amnesia.bin.x86_64")
+    "${package_dir}/amnesia-the-dark-descent")
 if grep -Fq 'not found' <<< "${loader_output}"; then
     printf '%s\n' "${loader_output}" >&2
     printf '%s\n' 'The packaged runtime has an unresolved shared library.' >&2
@@ -273,7 +273,7 @@ while IFS= read -r relative_path; do
     (cd "${package_dir}" && sha256sum -- "${relative_path}")
 done > "${package_dir}/package-manifest.sha256"
 
-file "${package_dir}/Amnesia.bin.x86_64"
+file "${package_dir}/amnesia-the-dark-descent"
 printf 'Bundled %d x86-64 runtime libraries in %s\n' \
     "${#bundled[@]}" "${package_dir}"
 printf 'Maximum package ABI requirements: GLIBC=%s GLIBCXX=%s CXXABI=%s\n' \

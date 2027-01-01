@@ -5,6 +5,9 @@ file(GLOB all_sources RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}
     *.cpp
     *.h
 )
+# kvgpu, 2027-01-01: code that both games use.
+set(game_common ${CMAKE_CURRENT_SOURCE_DIR}/../../../game-common)
+list(APPEND all_sources ${game_common}/LuxBench.cpp)
 file(GLOB serial_source RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}
     LuxCopyProtection.cpp
     LuxKeyEntry.cpp
@@ -57,6 +60,7 @@ else()
     add_executable(Amnesia MACOSX_BUNDLE ${full_sources})
 endif()
 target_link_libraries(Amnesia HPL2)
+target_include_directories(Amnesia PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${game_common})
 set_target_properties(Amnesia PROPERTIES
 	COMPILE_DEFINITIONS "${compile_defs}"
     MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/Game-Info.plist"
@@ -117,6 +121,7 @@ else()
     add_executable(AmnesiaDemo MACOSX_BUNDLE EXCLUDE_FROM_ALL ${all_sources})
 endif()
 target_link_libraries(AmnesiaDemo HPL2)
+target_include_directories(AmnesiaDemo PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${game_common})
 set_target_properties(AmnesiaDemo PROPERTIES
 	COMPILE_DEFINITIONS "${demo_compile_defs}"
     MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/Game-Info.plist"
@@ -131,7 +136,9 @@ if(LINUX)
 	include(GNUInstallDirs)
 
 	set(AMNESIA_APP_ID "com.frictionalgames.Amnesia")
-	set(AMNESIA_DESKTOP_EXECUTABLE "Amnesia${CMAKE_EXECUTABLE_SUFFIX}")
+	# kvgpu, 2027-01-01: the program is named after the folder of the game.
+	set_target_properties(Amnesia PROPERTIES OUTPUT_NAME "amnesia-the-dark-descent" SUFFIX "")
+	set(AMNESIA_DESKTOP_EXECUTABLE "amnesia-the-dark-descent")
 	# kvgpu, 2026-12-29: the original icon artwork is not part of this
 	# repository. Use a plain 16x16 24-bit BMP written out here instead.
 	set(AMNESIA_WINDOW_ICON_BYTES
@@ -251,6 +258,7 @@ foreach(vita_policy_test IN ITEMS
 		tests/${vita_policy_test}.cpp)
 	target_include_directories(${vita_policy_test} PRIVATE
 		${CMAKE_CURRENT_SOURCE_DIR}
+		${game_common}
 		${CMAKE_CURRENT_SOURCE_DIR}/../../../HPL2/core/include)
 	add_test(NAME ${vita_policy_test} COMMAND ${vita_policy_test})
 endforeach()

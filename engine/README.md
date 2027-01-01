@@ -74,7 +74,7 @@ Desktop example:
 
 ```sh
 cd "/path/to/SteamLibrary/steamapps/common/Amnesia The Dark Descent"
-/path/to/release/Amnesia.bin.x86_64 -cwd
+/path/to/release/amnesia-the-dark-descent -cwd
 ```
 
 The Windows equivalent is to set a shortcut's **Start in** directory to the

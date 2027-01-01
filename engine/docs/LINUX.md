@@ -19,19 +19,18 @@ Run it with the retail root as the current directory and pass `-cwd`:
 
 ```sh
 cd "$HOME/.local/share/Steam/steamapps/common/Amnesia The Dark Descent"
-/path/to/release/Amnesia.bin.x86_64 -cwd
+/path/to/release/amnesia-the-dark-descent -cwd
 ```
 
-Use `Amnesia.bin.aarch64` for an ARM64 package. If an archive lost the
-executable bit, restore it with `chmod +x Amnesia.bin.x86_64` or the matching
-ARM64 filename.
+The ARM64 package has the same program name. If an archive lost the
+executable bit, restore it with `chmod +x amnesia-the-dark-descent`.
 
 Vulkan is selected by default in a Vulkan-enabled build. These overrides are
 available for troubleshooting:
 
 ```sh
-HPL2_RENDERER=opengl /path/to/release/Amnesia.bin.x86_64 -cwd
-SDL_VIDEODRIVER=x11 /path/to/release/Amnesia.bin.x86_64 -cwd
+HPL2_RENDERER=opengl /path/to/release/amnesia-the-dark-descent -cwd
+SDL_VIDEODRIVER=x11 /path/to/release/amnesia-the-dark-descent -cwd
 ```
 
 An explicit `SDL_VIDEODRIVER` is always respected. OpenGL availability and the
@@ -107,7 +106,7 @@ cmake -S amnesia-the-dark-descent/src -B build-linux-x64 -G Ninja \
 cmake --build build-linux-x64 --target GameRelease --parallel
 ```
 
-The executable is `build-linux-x64/Amnesia.bin.x86_64`. Disabling the legacy
+The executable is `build-linux-x64/amnesia-the-dark-descent`. Disabling the legacy
 launcher avoids an unnecessary X11-only UI dependency; all normal settings are
 available in game. Editor and viewer targets are also omitted from this
 game-only build.
@@ -160,7 +159,7 @@ build-linux-arm64/Amnesia-Linux-aarch64.tar.xz
 build-linux-arm64/Amnesia-Linux-aarch64.tar.xz.sha256
 ```
 
-Keep `Amnesia.bin.aarch64`, `lib64/`, and the package manifests together. The
+Keep `amnesia-the-dark-descent`, `lib64/`, and the package manifests together. The
 archive includes the license, launch instructions, checksums, dependency
 resolution record, and maximum ABI versions. It contains no retail game data.
 

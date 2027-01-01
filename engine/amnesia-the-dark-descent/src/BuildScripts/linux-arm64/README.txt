@@ -3,11 +3,11 @@ Amnesia: The Dark Descent - Linux ARM64 engine package
 This package does not contain the retail game data. You need a legal copy of
 Amnesia: The Dark Descent; only the Steam release has been tested so far.
 
-Keep Amnesia.bin.aarch64 and lib64/ together. Start the executable with the
+Keep amnesia-the-dark-descent and lib64/ together. Start the executable with the
 retail game directory as the current directory:
 
   cd "/path/to/Amnesia The Dark Descent"
-  /path/to/this/package/Amnesia.bin.aarch64 -cwd
+  /path/to/this/package/amnesia-the-dark-descent -cwd
 
 The native Vulkan renderer is selected by default. To use the OpenGL fallback,
 set HPL2_RENDERER=opengl. SDL2 selects native Wayland automatically in a

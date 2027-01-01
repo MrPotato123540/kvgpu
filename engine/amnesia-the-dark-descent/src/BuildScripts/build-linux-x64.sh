@@ -127,7 +127,7 @@ mkdir -p -- "${build_dir}"
         done
 
         amnesia-the-dark-descent/src/BuildScripts/linux-x64/bundle-runtime.sh \
-            "${build_dir}/Amnesia.bin.x86_64" \
+            "${build_dir}/amnesia-the-dark-descent" \
             "${package_dir}"
 
         (cd "${package_dir}" &&

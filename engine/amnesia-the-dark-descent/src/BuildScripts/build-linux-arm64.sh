@@ -86,7 +86,7 @@ mkdir -p -- "${build_dir}"
         qemu-aarch64-static -L /usr/aarch64-linux-gnu \
             "${HPL2_LINUX_ARM64_BUILD_DIR_RELATIVE}/AngelScriptNativeCallTest.bin.aarch64"
         amnesia-the-dark-descent/src/BuildScripts/linux-arm64/bundle-runtime.sh \
-            "${HPL2_LINUX_ARM64_BUILD_DIR_RELATIVE}/Amnesia.bin.aarch64" \
+            "${HPL2_LINUX_ARM64_BUILD_DIR_RELATIVE}/amnesia-the-dark-descent" \
             "${package_dir}"
         (cd "${HPL2_LINUX_ARM64_BUILD_DIR_RELATIVE}/package" &&
             sha256sum --check --strict runtime-manifest.sha256 &&

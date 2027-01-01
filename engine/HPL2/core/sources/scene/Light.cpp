@@ -79,6 +79,10 @@ namespace hpl {
 			
 		///////////////////////////////
 		//Fade and flicker init
+		mfFadeDuration = 1;
+		mfBrightness = 1;
+		mfFalloff = 1;
+		mlFalloffCurve = 0;
 		mDiffuseColor = 0;
 		mDefaultDiffuseColor = 0;
 		mSpecularColor = 0;
@@ -144,7 +148,7 @@ namespace hpl {
 	{ 
 		if(mDiffuseColor.r <=0 && mDiffuseColor.g <=0 && mDiffuseColor.b <=0 && mDiffuseColor.a <=0) 
 			return false;
-		if(mfRadius <= 0) return false;
+		if(mfRadius <= 0 || mfBrightness <= 0) return false;
 
 		return mbIsVisible; 
 	}
@@ -284,6 +288,7 @@ namespace hpl {
 		if(afTime<=0) afTime = 0.0001f;
 
 		mfFadeTime = afTime;
+		mfFadeDuration = afTime;
 
 		mColAdd.r = (aCol.r - mDiffuseColor.r)/afTime;
 		mColAdd.g = (aCol.g - mDiffuseColor.g)/afTime;
@@ -454,6 +459,15 @@ namespace hpl {
 
 	//-----------------------------------------------------------------------
 
+	void iLight::SetFalloff(float afX)
+	{
+		mfFalloff = afX;
+		const int lEighths = static_cast<int>(afX * 8.0f + 0.5f);
+		mlFalloffCurve = lEighths == 8 ? 0 : cMath::Clamp(lEighths, 1, 127);
+	}
+
+	//-----------------------------------------------------------------------
+
 	void iLight::SetGoboTexture(iTexture *apTexture)
 	{
 		//Destroy any old texture.
@@ -542,6 +556,8 @@ namespace hpl {
 					mbCastShadows = cString::ToBool(pMainElem->Attribute("CastsShadows"),mbCastShadows);
 
 					mDiffuseColor.a = cString::ToFloat(pMainElem->Attribute("Specular"),mDiffuseColor.a);
+					mfBrightness = cString::ToFloat(pMainElem->Attribute("Brightness"), mfBrightness);
+					SetFalloff(cString::ToFloat(pMainElem->Attribute("Falloff"), mfFalloff));
 					
 					tString sFalloffImage = cString::ToString(pMainElem->Attribute("FalloffImage"),"");
 					#if defined(HPL2_FORWARD_RENDERER)

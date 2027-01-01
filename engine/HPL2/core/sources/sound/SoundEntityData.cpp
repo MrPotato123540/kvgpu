@@ -60,6 +60,8 @@ namespace hpl {
 		mbFadeStop = false;
 
 		mfVolume = 1;
+		mfAIVolume = 1;
+		mbKeepPlayingOutOfRange = false;
 		mfMaxDistance =0;
 		mfMinDistance=0;
 
@@ -306,6 +308,8 @@ namespace hpl {
 		mfBlockVolumeMul = pPropElem->GetAttributeFloat("BlockVolumeMul",0.6f);
 
 		mfVolume = pPropElem->GetAttributeFloat("Volume",1);
+		mfAIVolume = pPropElem->GetAttributeFloat("AIVolume", mfVolume);
+		mbKeepPlayingOutOfRange = pPropElem->GetAttributeBool("KeepPlayingOutOfRange",false);
 		mfMaxDistance = pPropElem->GetAttributeFloat("MaxDistance",1);
 		mfMinDistance = pPropElem->GetAttributeFloat("MinDistance",1);
 

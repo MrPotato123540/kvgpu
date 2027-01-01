@@ -50,6 +50,12 @@ class EngineShaders:
         text = re.sub(r"\bmul\((\w+),\s*(\w+)\)", r"(\2*\1)", text)
         for name in ("ModelViewProjectionMatrix", "ModelViewMatrix", "NormalMatrix"):
             text = text.replace("gl_" + name, "u" + name)
+        if stage == "fragment" and "packedFalloffMode" in text:
+            # cRendererVitaForward adds 9 * n when the attenuation is raised to n / 8.
+            text, n = re.subn(r"(float spotMode=)", r"float power=floor(packedFalloffMode/9.0);\npackedFalloffMode-=power*9.0;\n\1", text)
+            text, m = re.subn(r"(float attenuation=[^;]*;\n)", r"\1if(power>0.5)attenuation=pow(attenuation,power/8.0);\n", text)
+            if n != 1 or m != 1:
+                raise ValueError(f"{program}: falloff not found")
         for name, value in (constants or {}).items():
             text, n = re.subn(rf"\buniform (\w+) {name};", rf"const \1 {name}=\1({value});", text)
             if n != 1:

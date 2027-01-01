@@ -15,6 +15,7 @@
 
 #include "graphics/GPUProgram.h"
 #include "graphics/GPUShader.h"
+#include "graphics/Bitmap.h"
 #include "graphics/FrameBuffer.h"
 #include "graphics/Graphics.h"
 #include "graphics/LowLevelGraphics.h"
@@ -39,6 +40,9 @@
 #include "math/BoundingVolume.h"
 #include "math/Frustum.h"
 #include "math/Math.h"
+
+#include "resources/BitmapLoaderHandler.h"
+#include "resources/Resources.h"
 
 #include "scene/BillBoard.h"
 #include "scene/Light.h"
@@ -89,13 +93,13 @@ namespace hpl {
 
 		float LightSelectionIntensity(iLight *apLight)
 		{
-			float fIntensity = MaxLightChannel(apLight->GetDiffuseColor());
+			float fIntensity = MaxLightChannel(apLight->GetColor());
 			if(apLight->GetFlickerActive())
 			{
 				fIntensity = cMath::Max(fIntensity,
-					MaxLightChannel(apLight->GetFlickerOnColor()));
+					MaxLightChannel(apLight->GetFlickerOnColor()) * apLight->GetBrightness());
 				fIntensity = cMath::Max(fIntensity,
-					MaxLightChannel(apLight->GetFlickerOffColor()));
+					MaxLightChannel(apLight->GetFlickerOffColor()) * apLight->GetBrightness());
 			}
 			return fIntensity;
 		}
@@ -106,7 +110,7 @@ namespace hpl {
 			if(!apLight->GetFlickerActive() && apLight->IsFading())
 			{
 				fIntensity = cMath::Max(fIntensity,
-					MaxLightChannel(apLight->GetDestColor()));
+					MaxLightChannel(apLight->GetDestColor()) * apLight->GetBrightness());
 			}
 			return fIntensity;
 		}
@@ -134,8 +138,8 @@ namespace hpl {
 		{
 			const float fSquaredRadiusRatio = afRadiusRatio * afRadiusRatio;
 #if defined(HPL2_FORWARD_RENDERER)
-			return VitaForwardEvaluateFalloff(apLight->GetVitaFalloffMode(),
-				fSquaredRadiusRatio);
+			return VitaForwardFalloffPower(VitaForwardEvaluateFalloff(
+				apLight->GetVitaFalloffMode(), fSquaredRadiusRatio), apLight->GetFalloffCurve());
 #else
 			(void)apLight;
 			return cMath::Max(1.0f - fSquaredRadiusRatio, 0.0f);
@@ -313,7 +317,8 @@ namespace hpl {
 			for(unsigned int i = 0; i < 16; ++i)
 				state.mvWorldMatrix[i] = worldMatrix.v[i];
 #if defined(HPL2_FORWARD_RENDERER)
-			state.mlFalloffMode = static_cast<int>(apLight->GetVitaFalloffMode());
+			state.mlFalloffMode = VitaForwardPackFalloffModes(apLight->GetVitaFalloffMode(),
+				eVitaForwardFalloffMode_Core, apLight->GetFalloffCurve());
 #endif
 			if(apLight->GetLightType() == eLightType_Spot)
 			{
@@ -484,6 +489,7 @@ namespace hpl {
 		  mpImageTrailAccumVertexShader(NULL),
 		  mpImageTrailAccumFragmentShader(NULL),
 		  mpInsanityZoomMap(NULL), mpSepiaColorMap(NULL),
+		  mpGradingMap(NULL), mfGradingMapSepia(-1.0f),
 		  mfInsanityTime(0.0f),
 		  mfInsanityAnimationBlend(0.0f), mfInsanityWaveAlpha(0.0f),
 		  mfInsanityZoomAlpha(0.0f), mfRadialBlurSize(0.0f),
@@ -909,8 +915,62 @@ namespace hpl {
 			? cMath::Clamp(afAmount, 0.0f, 1.0f) : 0.0f;
 	}
 
+	void cRendererVitaForward::SetColorGrading(const std::vector<float>& avCurves)
+	{
+		mvGradingCurves = avCurves;
+		mfGradingMapSepia = -1.0f;
+	}
+
+	iTexture* cRendererVitaForward::GetToneMap()
+	{
+		if(mvGradingCurves.empty()) return mpSepiaColorMap;
+		if(mpGradingMap && mfGradingMapSepia == mfSepiaAmount) return mpGradingMap;
+
+		if(mfSepiaAmount > 0.0001f && mvSepiaCurves.empty())
+		{
+			mvSepiaCurves.resize(256 * 3);
+			for(size_t i = 0; i < mvSepiaCurves.size(); ++i) mvSepiaCurves[i] = (i / 3) / 255.0f;
+			cBitmap *pBitmap = mpResources->GetBitmapLoaderHandler()->LoadBitmap(mpSepiaColorMap->GetFullPath(), 0);
+			const int lBytes = pBitmap ? pBitmap->GetBytesPerPixel() : 0;
+			if(pBitmap && !pBitmap->IsCompressed() && (lBytes == 3 || lBytes == 4))
+			{
+				const bool bBgr = pBitmap->GetPixelFormat() == ePixelFormat_BGR || pBitmap->GetPixelFormat() == ePixelFormat_BGRA;
+				for(size_t i = 0; i < mvSepiaCurves.size(); ++i)
+				{
+					const size_t x = (i / 3) * pBitmap->GetWidth() / 256, c = bBgr ? 2 - i % 3 : i % 3;
+					mvSepiaCurves[i] = pBitmap->GetData(0, 0)->mpData[x * lBytes + c] / 255.0f;
+				}
+			}
+			if(pBitmap) hplDelete(pBitmap);
+		}
+
+		unsigned char vPixels[256 * 4];
+		for(int i = 0; i < 256; ++i)
+		{
+			for(int c = 0; c < 3; ++c)
+			{
+				float fX = i / 255.0f;
+				if(mfSepiaAmount > 0.0001f) fX += (mvSepiaCurves[i * 3 + c] - fX) * mfSepiaAmount;
+				const int lPlace = static_cast<int>(fX * 255.0f + 0.5f);
+				vPixels[i * 4 + c] = static_cast<unsigned char>(mvGradingCurves[lPlace * 3 + c] * 255.0f + 0.5f);
+			}
+			vPixels[i * 4 + 3] = 255;
+		}
+		if(mpGradingMap) mpGraphics->DestroyTexture(mpGradingMap);
+		mpGradingMap = mpGraphics->CreateTexture("ColorGrading", eTextureType_2D, eTextureUsage_Normal);
+		if(mpGradingMap)
+		{
+			mpGradingMap->CreateFromRawData(cVector3l(256, 1, 1), ePixelFormat_RGBA, vPixels);
+			mpGradingMap->SetWrapSTR(eTextureWrap_ClampToEdge);
+		}
+		mfGradingMapSepia = mfSepiaAmount;
+		return mpGradingMap;
+	}
+
 	void cRendererVitaForward::DestroyData()
 	{
+		if(mpGradingMap) mpGraphics->DestroyTexture(mpGradingMap);
+		mpGradingMap = NULL;
 		DestroyScenePostResources();
 		DestroyInlineProgram(mpImageTrailAccumProgram,
 			mpImageTrailAccumVertexShader,
@@ -1920,7 +1980,7 @@ namespace hpl {
 		return mpSceneEffectsCompositeProgram != NULL &&
 			(mfInsanityWaveAlpha > 0.0001f ||
 			 mfInsanityZoomAlpha > 0.0001f ||
-			 mfRadialBlurSize > 0.0001f || mfSepiaAmount > 0.0001f);
+			 mfRadialBlurSize > 0.0001f || GetToneAmount() > 0.0001f);
 	}
 
 	bool cRendererVitaForward::HasVisibleImageTrail() const
@@ -1972,7 +2032,7 @@ namespace hpl {
 			mSceneEffectsCompositeVars.mlRadialBlur,
 			mfRadialBlurSize, mfRadialBlurStartDistance);
 		mpSceneEffectsCompositeProgram->SetFloat(
-			mSceneEffectsCompositeVars.mlSepiaAmount, mfSepiaAmount);
+			mSceneEffectsCompositeVars.mlSepiaAmount, GetToneAmount());
 		SetTexture(0, pSceneTexture);
 		// GXM fragment samplers must always reference valid storage even when a
 		// uniform branch makes the authored distortion maps unnecessary.  Missing
@@ -1984,8 +2044,8 @@ namespace hpl {
 			mpSceneColorTexture);
 		SetTexture(3, mpInsanityZoomMap != NULL ? mpInsanityZoomMap :
 			mpSceneColorTexture);
-		SetTexture(4, mpSepiaColorMap != NULL ? mpSepiaColorMap :
-			mpSceneColorTexture);
+		iTexture *pToneMap = GetToneMap();
+		SetTexture(4, pToneMap != NULL ? pToneMap : mpSceneColorTexture);
 		SetTextureRange(NULL, 5);
 		DrawCurrent();
 		SetTextureRange(NULL, 0);
@@ -2141,7 +2201,7 @@ namespace hpl {
 		// sepia remain after the recurrence, matching the desktop effect order.
 		const bool bHistoryNeedsFinalEffects =
 			mpSceneEffectsCompositeProgram != NULL &&
-			(mfRadialBlurSize > 0.0001f || mfSepiaAmount > 0.0001f);
+			(mfRadialBlurSize > 0.0001f || GetToneAmount() > 0.0001f);
 		const bool bNeedsFinalEffects = bImageTrailHistoryReady
 			? bHistoryNeedsFinalEffects : HasVisibleSceneEffects();
 		iTexture *pFinalSceneTexture = bImageTrailHistoryReady
@@ -2637,7 +2697,7 @@ namespace hpl {
 				GetVitaSpotFalloffMode();
 		aPacket.mfPackedFalloffMode = static_cast<float>(
 			VitaForwardPackFalloffModes(apLight->GetVitaFalloffMode(),
-				spotFalloffMode));
+				spotFalloffMode, apLight->GetFalloffCurve()));
 #endif
 		const bool bHandLanternLight =
 			apLight->GetName() == "PlayerHands_PointLight_1";
@@ -2649,7 +2709,7 @@ namespace hpl {
 		aPacket.mfInverseRadius = 1.0f / cMath::Max(apLight->GetRadius(),
 			0.0001f);
 
-		cColor lightColor = apLight->GetDiffuseColor();
+		cColor lightColor = apLight->GetColor();
 		if(bHandLanternLight) lightColor.a = 0.0f;
 		aPacket.mfColorR = lightColor.r;
 		aPacket.mfColorG = lightColor.g;
@@ -2708,7 +2768,7 @@ namespace hpl {
 		{
 			cLightBox *pLight = mvFrameBoxLights[i];
 			if(!pLight->CheckObjectIntersection(apObject)) continue;
-			fLightAmount += MaxLightChannel(pLight->GetDiffuseColor());
+			fLightAmount += MaxLightChannel(pLight->GetColor());
 			if(fLightAmount >= 1.0f) return 1.0f;
 		}
 
@@ -2721,7 +2781,7 @@ namespace hpl {
 			const float fAttenuation = cMath::Max(1.0f -
 				cMath::Vector3Dist(pLight->GetWorldPosition(), vCenter) /
 				fRadius, 0.0f);
-			fLightAmount += MaxLightChannel(pLight->GetDiffuseColor()) *
+			fLightAmount += MaxLightChannel(pLight->GetColor()) *
 				fAttenuation;
 			if(fLightAmount >= 1.0f) return 1.0f;
 		}
@@ -3001,7 +3061,7 @@ namespace hpl {
 				bIntersects = pBoxLight->CheckObjectIntersection(apObject);
 			}
 			if(!bIntersects) continue;
-			const cColor& color = pBoxLight->GetDiffuseColor();
+			const cColor& color = pBoxLight->GetColor();
 			if(pBoxLight->GetBlendFunc() == eLightBoxBlendFunc_Replace)
 			{
 				aBoxAmbient.r = color.r;
@@ -3034,7 +3094,7 @@ namespace hpl {
 			{
 				const float fAttenuation = LightCenterAttenuation(pLight,
 					pObjectBounds, pLight->GetRadius());
-				const cColor& color = pLight->GetDiffuseColor();
+				const cColor& color = pLight->GetColor();
 				const float fAmbientScale = fAttenuation * 0.25f;
 				omittedPointAmbient.r += color.r * fAmbientScale;
 				omittedPointAmbient.g += color.g * fAmbientScale;
@@ -3182,7 +3242,7 @@ namespace hpl {
 
 			const float fAttenuation = LightCenterAttenuation(pLight,
 				pObjectBounds, pLight->GetRadius());
-			const cColor& color = pLight->GetDiffuseColor();
+			const cColor& color = pLight->GetColor();
 			const float fAmbientScale = fAttenuation * 0.25f;
 			omittedPointAmbient.r -= color.r * fAmbientScale;
 			omittedPointAmbient.g -= color.g * fAmbientScale;
@@ -4147,7 +4207,7 @@ namespace hpl {
 				pProgram->SetFloat(vars.mlAuxMode,
 					pAlpha ? 1.0f : (bUseIllumination ? 2.0f : 0.0f));
 				pProgram->SetFloat(vars.mlIlluminationAmount,
-					pObject->GetIlluminationAmount());
+					pObject->GetIlluminationScale());
 			}
 			pProgram->SetFloat(vars.mlCoverage,
 				cMath::Clamp(pObject->GetCoverageAmount(), 0.0f, 1.0f));
@@ -4257,7 +4317,7 @@ namespace hpl {
 		mpActiveForwardProgram->SetFloat(mpActiveForwardVars->mlAuxMode, 2.0f);
 		mpActiveForwardProgram->SetFloat(
 			mpActiveForwardVars->mlIlluminationAmount,
-			apObject->GetIlluminationAmount());
+			apObject->GetIlluminationScale());
 		mpActiveForwardProgram->SetFloat(mpActiveForwardVars->mlCoverage,
 			1.0f);
 		mpActiveForwardProgram->SetFloat(mpActiveForwardVars->mlEmissionOnly,

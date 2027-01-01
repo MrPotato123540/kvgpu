@@ -112,9 +112,9 @@ namespace hpl {
 		{
 		public:
 			explicit cLibraryDevice(std::unique_ptr<kvgpu::Backend> apBackend, const char* apName)
-				: mpBackend(std::move(apBackend)), msName(apName), mlNextId(1), mlTarget(0), mlNextFogBank(0), mfGammaExponent(1), mbGammaFast(false)
+				: mpBackend(std::move(apBackend)), msName(apName), mlNextId(1), mlTarget(0), mlNextFogBank(0), mlNextRadialBank(1), mfGammaExponent(1), mbGammaFast(false)
 			{
-				for(int i = 0; i < 4; ++i) mvFogBanks[i][0] = mvFogBanks[i][1] = -1;
+				for(int i = 0; i < 4; ++i) { mvFogBanks[i][0] = mvFogBanks[i][1] = -1; mvRadialBanks[i] = -1; }
 			}
 			~cLibraryDevice()
 			{
@@ -280,6 +280,7 @@ namespace hpl {
 			}
 			void SetFog(kvgpu::Draw& aDraw, const cUniforms& aUniforms, const float* apModelView);
 			void SetGamma(kvgpu::Draw& aDraw, double afExponent, bool abFast);
+			int SetRadialTable(int alMode, int alPower);
 
 			std::unique_ptr<kvgpu::Backend> mpBackend;
 			std::unique_ptr<kvgpu::Context> mpContext;
@@ -290,6 +291,9 @@ namespace hpl {
 			uint64_t mlCommandsCounted = 0;
 			uint32_t mvCounted[kvgpu::kCounters] = {};
 			kvgpu::Table mvFalloffTables[3];
+			std::map<int, kvgpu::Table> m_mapPowerTables;	// falloff curves raised to a power
+			int mvRadialBanks[4];	// mode + 3 * power of each loaded curve
+			int mlNextRadialBank;
 			float mvFogBanks[4][2];	// exponent and opacity of each loaded curve
 			kvgpu::Table mvFogTables[4];
 			int mlNextFogBank;
@@ -321,6 +325,29 @@ namespace hpl {
 			}
 			aDraw.fog_bank = lBank;
 			mpContext->set_table(KVGPU_LUT_FOG, lBank, mvFogTables[lBank]);
+		}
+
+		// Loads a falloff curve, raised to alPower / 8 unless alPower is 0.
+		// Returns its bank. The plain curves have fixed banks.
+		int cLibraryDevice::SetRadialTable(int alMode, int alPower)
+		{
+			const int lKey = alMode + 3 * alPower;
+			int lBank = alMode;
+			if(alPower > 0)
+			{
+				lBank = 0;
+				for(int i = 1; i < 4; ++i) if(mvRadialBanks[i] == lKey) lBank = i;
+				if(lBank == 0)
+				{
+					lBank = mlNextRadialBank;
+					mlNextRadialBank = mlNextRadialBank % 3 + 1;
+				}
+				if(m_mapPowerTables.find(lKey) == m_mapPowerTables.end())
+					m_mapPowerTables[lKey] = kvgpu::make_table([alMode, alPower](double x) { return std::pow(Falloff(x, alMode), alPower / 8.0); });
+			}
+			mvRadialBanks[lBank] = lKey;
+			mpContext->set_table(KVGPU_LUT_RADIAL, lBank, alPower > 0 ? m_mapPowerTables[lKey] : mvFalloffTables[alMode]);
+			return lBank;
 		}
 
 		void cLibraryDevice::SetGamma(kvgpu::Draw& aDraw, double afExponent, bool abFast)
@@ -411,9 +438,8 @@ namespace hpl {
 				(void)VitaGxmBuildAffineNormalMatrix(modelView, normal);
 				for(int i = 0; i < 3; ++i) for(int j = 0; j < 3; ++j) d.normal[i * 3 + j] = normal.m[i][j];
 				const int lCurves = static_cast<int>(uniforms.Get(eKvGpuUniform_LightFalloffModes) + 0.5f);
-				d.radial_bank = std::min(2, lCurves % 3);
-				d.spot_bank = std::min(2, lCurves / 3);
-				mpContext->set_table(KVGPU_LUT_RADIAL, d.radial_bank, mvFalloffTables[d.radial_bank]);
+				d.radial_bank = SetRadialTable(lCurves % 3, lCurves / 9);
+				d.spot_bank = lCurves / 3 % 3;
 				d.spot_cos = uniforms.Get(eKvGpuUniform_LightDirectionCone0, -1, 3);
 				d.spot = d.spot_cos >= 0;
 				if(!d.spot) break;

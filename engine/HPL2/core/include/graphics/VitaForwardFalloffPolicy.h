@@ -6,6 +6,8 @@
 #ifndef HPL_VITA_FORWARD_FALLOFF_POLICY_H
 #define HPL_VITA_FORWARD_FALLOFF_POLICY_H
 
+#include <math.h>
+
 namespace hpl {
 
 	/**
@@ -100,11 +102,19 @@ namespace hpl {
 
 	inline int VitaForwardPackFalloffModes(
 		eVitaForwardFalloffMode aRadialMode,
-		eVitaForwardFalloffMode aSpotMode)
+		eVitaForwardFalloffMode aSpotMode, int alCurve = 0)
 	{
 		return static_cast<int>(VitaForwardSanitizeFalloffMode(aRadialMode)) +
 			static_cast<int>(VitaForwardSanitizeFalloffMode(aSpotMode)) *
-				eVitaForwardFalloffMode_Count;
+				eVitaForwardFalloffMode_Count +
+			alCurve * eVitaForwardFalloffMode_Count * eVitaForwardFalloffMode_Count;
+	}
+
+	// The curve of iLight::GetFalloffCurve(): 0 = unchanged, else the power in eighths.
+	inline float VitaForwardFalloffPower(float afAttenuation, int alCurve)
+	{
+		if(alCurve == 0 || afAttenuation <= 0.0f) return afAttenuation;
+		return powf(afAttenuation, static_cast<float>(alCurve) / 8.0f);
 	}
 
 	inline eVitaForwardFalloffMode VitaForwardUnpackRadialFalloffMode(

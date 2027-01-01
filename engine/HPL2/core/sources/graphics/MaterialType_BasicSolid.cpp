@@ -596,7 +596,7 @@ namespace hpl {
 		//Illumination
 		else if(aRenderMode == eMaterialRenderMode_Illumination)
 		{
-			bool bRet = apProgram->SetFloat(kVar_afColorMul, apObject->GetIlluminationAmount());
+			bool bRet = apProgram->SetFloat(kVar_afColorMul, apObject->GetIlluminationScale());
 		}
 	}
 

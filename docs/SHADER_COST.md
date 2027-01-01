@@ -7,10 +7,10 @@ Work per pixel in the 7 scene programs that Handyman uses by default. Each shade
 | Program | State | texture | mul | add | div | root | exp | sin | compare |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Solid | no light, fog | 1 | 11 | 7 | 1 | 0 | 0 | 0 | 6 |
-| Solid | 1 point light, fog | 1 | 45 | 27 | 5 | 2 | 0 | 0 | 16 |
-| Solid | 1 spot light, fog | 1 | 60 | 39 | 7 | 3 | 0 | 0 | 27 |
-| Solid | 1 spot light, fog, emission texture, dither | 2 | 65 | 43 | 7 | 3 | 0 | 0 | 29 |
-| LitDecal | 1 spot light, fog | 1 | 60 | 39 | 7 | 3 | 0 | 0 | 28 |
+| Solid | 1 point light, fog | 1 | 48 | 28 | 5 | 2 | 1 | 0 | 18 |
+| Solid | 1 spot light, fog | 1 | 63 | 40 | 7 | 3 | 1 | 0 | 29 |
+| Solid | 1 spot light, fog, emission texture, dither | 2 | 68 | 44 | 7 | 3 | 1 | 0 | 31 |
+| LitDecal | 1 spot light, fog | 1 | 63 | 40 | 7 | 3 | 1 | 0 | 30 |
 | Translucent | Add, fog | 1 | 9 | 2 | 1 | 0 | 0 | 0 | 6 |
 | Translucent | Alpha, fog | 1 | 7 | 2 | 1 | 0 | 0 | 0 | 6 |
 | SkyBox | no gamma | 1 | 10 | 2 | 0 | 1 | 0 | 0 | 3 |

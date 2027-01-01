@@ -76,6 +76,8 @@ namespace hpl {
 		void InvalidateImageTrailHistory();
 		void SetRadialBlurPostEffect(float afSize, float afStartDistance);
 		void SetSepiaPostEffect(iTexture *apColorMap, float afAmount);
+		// 256 * RGB, what each channel becomes, after sepia. Empty = no grading.
+		void SetColorGrading(const std::vector<float>& avCurves);
 
 #if defined(HPL2_VITA_DEBUG_DIAGNOSTICS)
 		// DevLink A/B controls live only in diagnostics builds. They default to the
@@ -654,6 +656,13 @@ namespace hpl {
 		iTexture *mpInsanityAmpMap[2];
 		iTexture *mpInsanityZoomMap;
 		iTexture *mpSepiaColorMap;
+		// Sepia and colour grading in one picture, made when there is a grading.
+		iTexture *GetToneMap();
+		float GetToneAmount() const { return mvGradingCurves.empty() ? mfSepiaAmount : 1.0f; }
+		std::vector<float> mvGradingCurves;
+		std::vector<float> mvSepiaCurves;
+		iTexture *mpGradingMap;
+		float mfGradingMapSepia;	// amount of sepia in mpGradingMap, -1 = not made
 		float mfInsanityTime;
 		float mfInsanityAnimationBlend;
 		float mfInsanityWaveAlpha;

@@ -20,6 +20,7 @@
 
 #include "resources/EngineFileLoading.h"
 
+#include "engine/GameRules.h"
 #include "resources/XmlDocument.h"
 #include "resources/Resources.h"
 #include "resources/TextureManager.h"
@@ -110,6 +111,7 @@ namespace hpl {
 			pPS->SetMinFadeDistanceEnd(apElement->GetAttributeFloat("MinFadeDistanceEnd"));
 			pPS->SetMaxFadeDistanceStart(apElement->GetAttributeFloat("MaxFadeDistanceStart"));
 			pPS->SetMaxFadeDistanceEnd(apElement->GetAttributeFloat("MaxFadeDistanceEnd"));
+			if(GameRules().mbNewMapAttributes) pPS->SetActive(apElement->GetAttributeBool("Active", true));
 		}
 		
 		kEndWorldEntityLoad(pPS);
@@ -218,6 +220,7 @@ namespace hpl {
 			cLightBox *pLightBox = apWorld->CreateLightBox(asNamePrefix+sName, bStatic);
 			pLight = pLightBox;
 
+			if(GameRules().mbNewMapAttributes) pLightBox->SetBoxLightPrio(apElement->GetAttributeInt("Priority", 0));
 			pLightBox->SetSize(apElement->GetAttributeVector3f("Size", 1));
 			pLightBox->SetBlendFunc((eLightBoxBlendFunc) apElement->GetAttributeInt("BlendFunc", 1));
 		}
@@ -313,6 +316,12 @@ namespace hpl {
 		pLight->SetDiffuseColor(apElement->GetAttributeColor("DiffuseColor", cColor(1)));
 		pLight->SetDefaultDiffuseColor(pLight->GetDiffuseColor());
 		pLight->SetRadius(apElement->GetAttributeFloat("Radius", 1));
+		if(GameRules().mbNewMapAttributes)
+		{
+			pLight->SetBrightness(apElement->GetAttributeFloat("Brightness", 1));
+			pLight->SetFalloff(apElement->GetAttributeFloat("Falloff", 1));
+			pLight->SetActive(apElement->GetAttributeBool("Active", true));
+		}
 
 		pLight->SetShadowMapResolution( ToShadowMapResolution(apElement->GetAttributeString("ShadowResolution", "High")) );
 		

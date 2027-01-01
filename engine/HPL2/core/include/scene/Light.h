@@ -151,12 +151,14 @@ namespace hpl {
 		void FadeTo(const cColor& aCol, float afRadius, float afTime);
 		void StopFading();
 		bool IsFading();
+		float GetFadeProgress() { return 1.0f - mfFadeTime / mfFadeDuration; }
 		cColor GetDestColor(){ return mDestCol;}
 		float GetDestRadius(){ return mfDestRadius;}
 
 
 		//////////////////////////
 		//FLickering
+		bool GetFlickerOn() { return mbFlickerOn; }
 		void SetFlickerActive(bool abX);
 		bool GetFlickerActive(){return mbFlickering;}
 
@@ -189,6 +191,17 @@ namespace hpl {
 		//Properties
 		const cColor& GetDiffuseColor(){ return mDiffuseColor; }
 		void SetDiffuseColor(cColor aColor);
+
+		// The light is drawn in GetColor(), the diffuse color times the brightness.
+		float GetBrightness() { return mfBrightness; }
+		void SetBrightness(float afX) { mfBrightness = afX; }
+		cColor GetColor() { return mDiffuseColor * cColor(mfBrightness, 1); }
+
+		// The attenuation is raised to this power, 1 = unchanged.
+		float GetFalloff() { return mfFalloff; }
+		void SetFalloff(float afX);
+		// 0 for a falloff of 1, else the falloff in eighths, 1 to 127.
+		int GetFalloffCurve() const { return mlFalloffCurve; }
 		
 		const cColor&  GetDefaultDiffuseColor(){ return mDefaultDiffuseColor;}
 		void SetDefaultDiffuseColor(const cColor& aColor) { mDefaultDiffuseColor = aColor; }
@@ -264,6 +277,9 @@ namespace hpl {
 
 		cColor mSpecularColor;
 		float mfSourceRadius;
+		float mfBrightness;
+		float mfFalloff;
+		int mlFalloffCurve;
 		float mfRadius;
 
 		bool mbCastShadows;
@@ -281,6 +297,7 @@ namespace hpl {
 		cColor mDestCol;
 		float mfDestRadius;
 		float mfFadeTime;
+		float mfFadeDuration;
 
 		///////////////////////////
 		//Flicker

@@ -11,6 +11,8 @@
 
 The licence file and the copyright lines in the sources are unchanged.
 
+[`HPL2_DIFFERENCES.md`](HPL2_DIFFERENCES.md) compares this engine with the one of *A Machine for Pigs*.
+
 ## Left out
 
 These files were never in this repository, nor in its history.

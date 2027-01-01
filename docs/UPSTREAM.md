@@ -46,3 +46,16 @@ Files changed on the first day also carry a note `kvgpu, 2026-12-29`.
 | 2026-12-30 | `amnesia-the-dark-descent/src/launcher/glut.h` | Deleted. Its notice allows distribution but does not mention changes. Only the SDL1 launcher for Windows used it. |
 | 2026-12-30 | `HPL2/core/include/graphics/TriangleOrder.h`, `sources/impl/LowLevelGraphicsKvGpu.cpp`, `tests/TriangleOrderTest.cpp` | Triangles are reordered for the GPU's vertex cache when a mesh loads. |
 | 2026-12-30 | `HPL2/core/sources/system/String.cpp`, `sources/impl/LowLevelSystemSDL.cpp`, `sources/impl/PlatformUnix.cpp`, `cmake/PatchOALWrapper.cmake`, `OALWrapper/sources/OAL_Helper.cpp` | UTF-8 text no longer depends on the system's locale. |
+
+## A Machine for Pigs
+
+`engine/amnesia-a-machine-for-pigs/` is the game code of the second game. It uses the same `engine/HPL2`.
+
+| | |
+|---|---|
+| Source | https://github.com/FrictionalGames/AmnesiaAMachineForPigs, folder `Game/src/game` |
+| Commit | `88f378f158cdd702e110335818e3b397e4c14ae2` |
+| Imported | 1 January 2027 |
+| Licence | GPL-3.0-or-later, same text as `engine/LICENSE` |
+
+The first commit holds the `.cpp` and `.h` files of that folder unchanged. Left out: the icons and project files for Windows and macOS, the unused `_old/` folder, both launchers, and the game's own copy of HPL2.

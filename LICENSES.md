@@ -9,6 +9,7 @@ There is no single licence for the whole repository. The [`LICENSE`](LICENSE) fi
 | `scenes/` and the test scenes that `tools/testgame/` generates | CC0-1.0 | Our own content, made by code. |
 | `kernel/` | GPL-2.0-only, text in [`kernel/LICENSE`](kernel/LICENSE) | Copyright 2026 MrPotato123540. `kvgpu_drm.h` is the interface for user programs and carries Linux's `Linux-syscall-note` exception, so programs under other licences may use it. |
 | `engine/` | GPL-3.0-or-later, text in [`engine/LICENSE`](engine/LICENSE) | A copy of HPL2 Handyman, see [`docs/UPSTREAM.md`](docs/UPSTREAM.md). Our back end in it has the same licence. |
+| `engine/amnesia-a-machine-for-pigs/` | GPL-3.0-or-later, text in [`engine/LICENSE`](engine/LICENSE) | Game code of *A Machine for Pigs* by Frictional Games, see [`docs/UPSTREAM.md`](docs/UPSTREAM.md). Only code, no game data. |
 | `engine/HPL2/dependencies/OALWrapper/` | zlib | Frictional Games. Text in its `LICENSE` file. |
 | `engine/HPL2/dependencies/OALWrapper/include/AL/` | LGPL-2.0-or-later | OpenAL Soft headers. The library is linked dynamically. |
 | `engine/HPL2/dependencies/sources/binreloc/` | Public domain | Stated at the top of the file. |

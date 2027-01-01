@@ -66,6 +66,7 @@ namespace hpl {
 		/**
 		* Generates a random float from min to max
 		*/
+		static cVector3f RandomSphereSurfacePoint(float afRadius);
 		static cVector3f RandRectVector3f(const cVector3f &avMin,const cVector3f &avMax);
 
 		/**

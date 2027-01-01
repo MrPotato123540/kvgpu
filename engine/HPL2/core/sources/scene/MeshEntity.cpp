@@ -48,6 +48,7 @@
 #include "physics/PhysicsBody.h"
 #include "physics/PhysicsWorld.h"
 
+#include "engine/GameRules.h"
 #include "math/Math.h"
 
 #include "engine/Engine.h"
@@ -82,6 +83,7 @@ namespace hpl {
 
 		mbIsVisible = true;
 		mfIlluminationAmount = 1.0f;
+		mbUpdateBonesWhenCulled = false;
 		mfCoverageAmount = 1.0f;
 		mlRenderFlags =0;
 
@@ -484,12 +486,25 @@ namespace hpl {
 				float fAnimationWeightMul = GetAnimationWeightMul();
 
 				//////////////////////////////////
+				//An animation that cannot blend plays alone.
+				int lSoloIdx = -1;
+				for(size_t i=0; i< mvAnimationStates.size(); i++)
+				{
+					if(mvAnimationStates[i]->IsActive() && mvAnimationStates[i]->CanBlend()==false) lSoloIdx = (int)i;
+				}
+				if(lSoloIdx >= 0) fAnimationWeightMul = 1.0f;
+
+				//////////////////////////////////
 				//Go through all animations states and update the bones 
 				for(size_t i=0; i< mvAnimationStates.size(); i++)
 				{
 					cAnimationState *pAnimState = mvAnimationStates[i];
 
-					if(pAnimState->IsActive())
+					if(pAnimState->IsActive() && lSoloIdx >= 0 && lSoloIdx != (int)i)
+					{
+						pAnimState->Update(afTimeStep);
+					}
+					else if(pAnimState->IsActive())
 					{
 						cAnimation *pAnim = pAnimState->GetAnimation();
 
@@ -670,12 +685,20 @@ namespace hpl {
 				cAnimationState *pState = mvAnimationStates[i];
 
 				if(pState->IsActive()==false || pState->IsPaused()) continue;
+				if(GameRules().mbNewAnimations && pState->IsFadingOut()) continue;
 
 				for(int j=0; j < pState->GetEventNum(); ++j)
 				{
 					cAnimationEvent *pEvent = pState->GetEvent(j);
 
 					if(	pEvent->mfTime >= pState->GetPreviousTimePosition() &&
+						pEvent->mfTime < pState->GetTimePosition())
+					{
+						HandleAnimationEvent(pEvent);
+					}
+					// The loop started again and has just passed the event.
+					else if(GameRules().mbNewAnimations &&
+						pState->GetPreviousTimePosition() > pState->GetTimePosition() &&
 						pEvent->mfTime < pState->GetTimePosition())
 					{
 						HandleAnimationEvent(pEvent);
@@ -820,6 +843,40 @@ namespace hpl {
 	//-----------------------------------------------------------------------
 
 	
+	void cMeshEntity::FadeOutCurrent(float afTime)
+	{
+		for(size_t i=0; i< mvAnimationStates.size(); i++)
+		{
+			if(mvAnimationStates[i]->IsActive()) mvAnimationStates[i]->FadeOutSpeed(afTime);
+		}
+	}
+
+	void cMeshEntity::FadeInCurrent(float afTime, bool abLoop)
+	{
+		bool bAnyActive = false;
+		for(size_t i=0; i< mvAnimationStates.size(); i++)
+		{
+			if(mvAnimationStates[i]->IsActive()==false) continue;
+			mvAnimationStates[i]->FadeInSpeed(afTime);
+			mvAnimationStates[i]->SetLoop(abLoop);
+			bAnyActive = true;
+		}
+		if(bAnyActive) return;
+
+		for(size_t i=0; i< mvAnimationStates.size(); i++)
+		{
+			cAnimationState *pAnim = mvAnimationStates[i];
+			pAnim->SetActive(true);
+			pAnim->SetTimePosition(0);
+			pAnim->SetLoop(abLoop);
+			pAnim->SetWeight(1);
+			pAnim->SetSpeed(0);
+			pAnim->FadeInSpeed(afTime);
+		}
+	}
+
+	//-----------------------------------------------------------------------
+
 	void cMeshEntity::Stop()
 	{
 		for(size_t i=0; i< mvAnimationStates.size(); i++)
@@ -1455,10 +1512,15 @@ namespace hpl {
 				if(pSound)
 				{
 					pSound->SetIsSaved(false);
-					cNode3DIterator nodeIt = mpBoneStateRoot->GetChildIterator();
-					if(nodeIt.HasNext())
+					// Models without a skeleton have no root bone.
+					cNode3D *pNode = NULL;
+					if(mpBoneStateRoot)
 					{
-						cNode3D *pNode = nodeIt.Next();
+						cNode3DIterator nodeIt = mpBoneStateRoot->GetChildIterator();
+						if(nodeIt.HasNext()) pNode = nodeIt.Next();
+					}
+					if(pNode)
+					{
 						pNode->AddEntity(pSound);
 					}
 					else

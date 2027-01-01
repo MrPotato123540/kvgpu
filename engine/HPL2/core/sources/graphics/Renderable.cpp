@@ -20,6 +20,8 @@
 
 #include "graphics/Renderable.h"
 
+#include "engine/GameRules.h"
+
 #include "math/Math.h"
 #include "math/Frustum.h"
 #include "system/LowLevelSystem.h"
@@ -94,6 +96,13 @@ namespace hpl {
 
 		mpRenderableUserData = NULL;
 	}
+	//-----------------------------------------------------------------------
+
+	float iRenderable::GetIlluminationScale() const
+	{
+		return GameRules().mbSquareIllumination ? mfIlluminationAmount * mfIlluminationAmount : mfIlluminationAmount;
+	}
+
 	
 	//-----------------------------------------------------------------------
 

@@ -33,6 +33,8 @@
 
 #include "impl/PhysicsControllerNewton.h"
 
+#include "engine/GameRules.h"
+
 #include "scene/World.h"
 
 #include "system/LowLevelSystem.h"
@@ -95,7 +97,7 @@ namespace hpl {
 		mvWorldSizeMin = cVector3f(0,0,0);
 		mvWorldSizeMax = cVector3f(0,0,0);
 
-		mvGravity = cVector3f(0,-9.81f,0);
+		mvGravity = cVector3f(0,-GameRules().mfGravity,0);
 		mfMaxTimeStep = 1.0f/60.0f;
 #if defined(HPL2_LOW_SPEC)
 		mlVitaTicksUntilIdleMaintenance = 0;

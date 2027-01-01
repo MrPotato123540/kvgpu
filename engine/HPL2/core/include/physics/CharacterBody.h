@@ -83,7 +83,7 @@ namespace hpl {
 	public:
 		cCharacterBodyRay();
 
-		void Clear();
+		void Clear(bool abCollideVolatile);
 		#if defined(HPL2_LOW_SPEC)
 		bool BeforeIntersect(iPhysicsBody *pBody);
 		bool AllowsClosestHitRayClipping() const {return true;}
@@ -93,6 +93,7 @@ namespace hpl {
 		float mfMinDist;
 		cVector3f mvNormal;
 		bool mbCollide;
+		bool mbCollideVolatile;
 	};
 
 	//------------------------------------------------
@@ -153,6 +154,10 @@ namespace hpl {
 		void SetCollideCharacter(bool abX);
 		bool GetCollideCharacter(){ return mbCollideCharacter;}
 
+		// Bodies without mass that are marked volatile, for example broken props.
+		void SetCollideStaticVolatile(bool abX) { mbCollideStaticVolatile = abX;}
+		bool GetCollideStaticVolatile() { return mbCollideStaticVolatile;}
+
 		void SetTestCollision(bool abX);
 		bool GetTestCollision(){return mbTestCollision;}
 
@@ -180,6 +185,8 @@ namespace hpl {
 		void SetPosition(const cVector3f& avPos, bool abSmooth=false);
 		const cVector3f& GetPosition();
 		const cVector3f& GetLastPosition();
+		// The velocity comes from the last position. Move both to keep it after a teleport.
+		void SetLastPosition(const cVector3f& avPos) { mvLastPosition = avPos; }
 		void SetFeetPosition(const cVector3f& avPos, bool abSmooth=false);
 		cVector3f GetFeetPosition();
 
@@ -393,6 +400,7 @@ namespace hpl {
 		bool mbActive;
 
 		bool mbCollideCharacter;
+		bool mbCollideStaticVolatile;
 
 		bool mbTestCollision;
 

@@ -43,6 +43,24 @@ namespace hpl {
 
 	//---------------------------------------------
 
+	/**
+	 * An animation to play between two others. mlPreviousAnimId is the one before
+	 * it, -1 = any. The times limit where that one may be, -1 = no limit.
+	 */
+	class cAnimationTransition
+	{
+	public:
+		cAnimationTransition(int alAnimId, int alPreviousAnimId, float afMinTime, float afMaxTime) :
+			mlPreviousAnimId(alPreviousAnimId), mlAnimId(alAnimId), mfMinTime(afMinTime), mfMaxTime(afMaxTime) {}
+
+		int mlPreviousAnimId;
+		int mlAnimId;
+		float mfMinTime;
+		float mfMaxTime;
+	};
+
+	//---------------------------------------------
+
 	class cAnimationState
 	{
 	public:
@@ -65,6 +83,11 @@ namespace hpl {
 
 		void FadeIn(float afTime);
 		void FadeOut(float afTime);
+		bool IsFadingOut(){ return mfFadeStep<0;}
+
+		// Change the speed to 1 or 0 within afTime.
+		void FadeInSpeed(float afTime);
+		void FadeOutSpeed(float afTime);
 
 		void SetLength(float afLength);
 		float GetLength();
@@ -115,6 +138,14 @@ namespace hpl {
 		cAnimationEvent *GetEvent(int alIdx);
 		int GetEventNum();
 
+		void AddTransition(int alAnimId, int alPreviousAnimId, float afMinTime, float afMaxTime);
+		// The one for this previous animation, else the default, else NULL.
+		cAnimationTransition* GetTransitionFromPrevAnim(int alPreviousAnimId, float afPreviousTimePos);
+
+		// While an animation that cannot blend is active, it plays alone.
+		bool CanBlend(){ return mbCanBlend;}
+		void SetCanBlend(bool abX){ mbCanBlend = abX;}
+
 		float GetFadeStep(){ return mfFadeStep;}
 		void SetFadeStep(float afX){ mfFadeStep = afX;}
 	
@@ -144,6 +175,9 @@ namespace hpl {
 
 		//properties for update
 		float mfFadeStep;
+		float mfFadeSpeed;
+		bool mbCanBlend;
+		std::vector<cAnimationTransition> mvTransitions;
 	};
 
 };

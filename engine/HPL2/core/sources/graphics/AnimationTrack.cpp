@@ -19,6 +19,7 @@
 
 #include "graphics/AnimationTrack.h"
 
+#include "engine/GameRules.h"
 #include "math/Math.h"
 #include "graphics/Animation.h"
 #include "system/LowLevelSystem.h"
@@ -107,7 +108,7 @@ namespace hpl {
 	{
 		if(mvKeyFrames.empty()) return;
 
-		cKeyFrame Frame = GetInterpolatedKeyFrame(afTime);
+		cKeyFrame Frame = GetInterpolatedKeyFrame(afTime, bLoop);
         		
 		//Scale
 		//Skip this for now...
@@ -244,6 +245,12 @@ namespace hpl {
 		//If so return the first frame only.
 		if(lIdxB == 0)
 		{
+			if(bLoop && GameRules().mbNewAnimations && mvKeyFrames[0]->time > 0)
+			{
+				*apKeyFrameA = mvKeyFrames[lSize-1];
+				*apKeyFrameB = mvKeyFrames[0];
+				return afTime / mvKeyFrames[0]->time;
+			}
 			*apKeyFrameA = mvKeyFrames[0];
 			*apKeyFrameB = mvKeyFrames[0];
 			return 0.0f;

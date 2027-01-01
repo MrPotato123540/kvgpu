@@ -85,6 +85,8 @@ namespace hpl {
 		
 		virtual void SetIlluminationAmount(float afX){ mfIlluminationAmount = afX;}
 		inline float GetIlluminationAmount()const { return mfIlluminationAmount;}
+		// What the illumination texture is multiplied with.
+		float GetIlluminationScale()const;
 		
 		void SetCoverageAmount(float afX);
 		inline float GetCoverageAmount()const { return mfCoverageAmount;}

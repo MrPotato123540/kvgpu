@@ -64,6 +64,15 @@ namespace hpl {
 
 	//-----------------------------------------------------------------------
 
+	cVector3f cMath::RandomSphereSurfacePoint(float afRadius)
+	{
+		const float fX = RandRectf(-1, 1), fAngle = RandRectf(0, k2Pif);
+		const float fRing = sqrtf(Max(1 - fX * fX, 0.0f));
+		return cVector3f(fX, fRing * sinf(fAngle), fRing * cosf(fAngle)) * afRadius;
+	}
+
+	//-----------------------------------------------------------------------
+
 	cVector3f cMath::RandRectVector3f(const cVector3f &avMin,const cVector3f &avMax)
 	{
 		return cVector3f(	RandRectf(avMin.x, avMax.x),

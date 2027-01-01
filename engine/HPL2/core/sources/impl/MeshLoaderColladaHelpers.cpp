@@ -36,6 +36,7 @@
 
 #include "impl/tinyXML/tinyxml.h"
 
+#include "engine/GameRules.h"
 #include "math/Math.h"
 
 namespace hpl {
@@ -77,7 +78,7 @@ namespace hpl {
 
 	cVector3f cMeshLoaderCollada::GetVectorPosFromPtr(float *apVec)
 	{
-		if(mbZToY)
+		if(mbZToY && !GameRules().mbNewModelLoader)
 		{
 			return cVector3f(apVec[0],apVec[2],apVec[1]);
 		}
@@ -94,7 +95,7 @@ namespace hpl {
 
 	cVector3f cMeshLoaderCollada::GetVectorScaleFromPtr(float *apVec)
 	{
-		if(mbZToY)
+		if(mbZToY && !GameRules().mbNewModelLoader)
 		{
 			return cVector3f(apVec[0],apVec[2],apVec[1]);
 		}
@@ -958,6 +959,7 @@ namespace hpl {
 		//Get properties
 		pNode->msId = cString::ToString(apRootElem->Attribute("id"),"");
 		pNode->msName = cString::ToString(apRootElem->Attribute("name"),"");
+		if(GameRules().mbNewModelLoader && pNode->msName.empty()) pNode->msName = pNode->msId;
 		pNode->msSid = cString::ToString(apRootElem->Attribute("sid"),pNode->msId);
 		pNode->msType = cString::ToString(apRootElem->Attribute("type"),"");
 

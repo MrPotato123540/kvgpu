@@ -112,6 +112,11 @@ namespace hpl {
 		void PlayFadeTo(int alIndex,bool abLoop, float afTime);
 		void PlayFadeToName(const tString &asName,bool abLoop, float afTime);
 
+		// Change the speed of the playing animations within afTime. FadeInCurrent
+		// starts all of them when none is playing.
+		void FadeOutCurrent(float afTime);
+		void FadeInCurrent(float afTime, bool abLoop);
+
 		bool AnimationIsOver(const tString &asName);
 
 		void SetNormalizeAnimationWeights(bool abX){ mbNormalizeAnimationWeights = abX;}
@@ -189,6 +194,10 @@ namespace hpl {
 		void SetIlluminationAmount(float afX);
 		float GetIlluminationAmount(){ return mfIlluminationAmount; }
 
+		// Kept for saved games. The bones of hidden models are always updated.
+		void SetUpdateBonesWhenCulled(bool abX) { mbUpdateBonesWhenCulled = abX; }
+		bool GetUpdateBonesWhenCulled() { return mbUpdateBonesWhenCulled; }
+
 		void SetCoverageAmount(float afX);
 		float GetCoverageAmount(){ return mfCoverageAmount;}
 
@@ -226,6 +235,7 @@ namespace hpl {
 
 		bool mbIsVisible;
 		float mfIlluminationAmount;
+		bool mbUpdateBonesWhenCulled;
 		float mfCoverageAmount;
 		tRenderableFlag mlRenderFlags;
 		

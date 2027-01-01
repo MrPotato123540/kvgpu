@@ -19,6 +19,7 @@
 
 #include "scene/AnimationState.h"
 
+#include "engine/GameRules.h"
 #include "math/Math.h"
 #include "graphics/Animation.h"
 #include "resources/AnimationManager.h"
@@ -59,6 +60,8 @@ namespace hpl {
 		mfSpecialEventTime =0;
 
 		mfFadeStep=0;
+		mfFadeSpeed=0;
+		mbCanBlend = true;
 	}
 	
 	//-----------------------------------------------------------------------
@@ -86,6 +89,13 @@ namespace hpl {
 	{
 		//Update animation
 		AddTimePosition(afTimeStep);
+
+		if(mfFadeSpeed!=0)
+		{
+			const float fSpeed = mfSpeed + mfFadeSpeed*afTimeStep;
+			mfSpeed = cMath::Clamp(fSpeed, 0, 1);
+			if(mfSpeed != fSpeed) mfFadeSpeed =0;
+		}
 
 		//Fading
 		if(mfFadeStep!=0)
@@ -134,6 +144,18 @@ namespace hpl {
 	{
 		mfFadeStep = -1.0f / std::abs(afTime);
 	}
+	void cAnimationState::FadeInSpeed(float afTime)
+	{
+		if(afTime == 0) mfSpeed = 1;
+		mfFadeSpeed = afTime == 0 ? 0 : 1.0f / cMath::Abs(afTime);
+	}
+
+	void cAnimationState::FadeOutSpeed(float afTime)
+	{
+		if(afTime == 0) mfSpeed = 0;
+		mfFadeSpeed = afTime == 0 ? 0 : -1.0f / cMath::Abs(afTime);
+	}
+
 	
 	//-----------------------------------------------------------------------
 	
@@ -193,6 +215,9 @@ namespace hpl {
 		{
 			mfTimePos = cMath::Clamp(afPosition, 0, mfLength);
 		}
+
+		// No events between the old and the new position.
+		if(GameRules().mbNewAnimations) mfPrevTimePos = mfTimePos;
 	}
 
 	float cAnimationState::GetTimePosition()
@@ -275,11 +300,9 @@ namespace hpl {
 	{
 		if(mbPaused) return;
 		
-		mfPrevTimePos = mfTimePos;
-
-		mfTimePos += afAdd*mfSpeed*mfBaseSpeed;
-
-		SetTimePosition(mfTimePos);
+		const float fPrevTimePos = mfTimePos;
+		SetTimePosition(mfTimePos + afAdd*mfSpeed*mfBaseSpeed);
+		mfPrevTimePos = fPrevTimePos;
 	}
 	
 	//-----------------------------------------------------------------------
@@ -310,6 +333,30 @@ namespace hpl {
 	int cAnimationState::GetEventNum()
 	{
 		return (int)mvEvents.size();
+	}
+
+	//-----------------------------------------------------------------------
+
+	void cAnimationState::AddTransition(int alAnimId, int alPreviousAnimId, float afMinTime, float afMaxTime)
+	{
+		mvTransitions.push_back(cAnimationTransition(alAnimId, alPreviousAnimId, afMinTime, afMaxTime));
+	}
+
+	cAnimationTransition* cAnimationState::GetTransitionFromPrevAnim(int alPreviousAnimId, float afPreviousTimePos)
+	{
+		cAnimationTransition *pDefault = NULL;
+		for(size_t i=0; i<mvTransitions.size(); ++i)
+		{
+			cAnimationTransition &trans = mvTransitions[i];
+			if(trans.mlPreviousAnimId != alPreviousAnimId && trans.mlPreviousAnimId >= 0) continue;
+
+			const bool bLimits = trans.mfMinTime >= 0 && trans.mfMaxTime >= 0 && afPreviousTimePos >= 0;
+			if(bLimits && (afPreviousTimePos < trans.mfMinTime || afPreviousTimePos > trans.mfMaxTime)) continue;
+
+			if(trans.mlPreviousAnimId >= 0 || alPreviousAnimId < 0) return &trans;
+			pDefault = &trans;
+		}
+		return pDefault;
 	}
 	
 	//-----------------------------------------------------------------------

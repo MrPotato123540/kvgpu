@@ -55,6 +55,7 @@
 #include "impl/tinyXML/tinyxml.h"
 #include "impl/MeshLoaderMSH.h"
 
+#include "engine/GameRules.h"
 #include "math/Math.h"
 
 namespace hpl {
@@ -1175,7 +1176,7 @@ namespace hpl {
 		{
 			if(mbZToY)
 			{
-				//(*it)->m_mtxTransform = cMath::MatrixMul(m_mtxZToY, (*it)->m_mtxTransform);
+				if(GameRules().mbNewModelLoader) (*it)->m_mtxTransform = cMath::MatrixMul(m_mtxZToY, (*it)->m_mtxTransform);
 			}
 
 			CreateHierarchyNodes(apMesh, pNode,*it,avColladaGeom);

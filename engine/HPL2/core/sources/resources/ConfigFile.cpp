@@ -120,8 +120,15 @@ namespace hpl {
 
 	//-----------------------------------------------------------------------
 
-	bool cConfigFile::Save()
+	bool cConfigFile::Save(tString *apDataCopy)
 	{
+		if(apDataCopy)
+		{
+			////////////
+			// Get a copy of the output
+			*apDataCopy << *mpXmlDoc;
+		}
+
 		////////////////////////////////////
 		// CRC Loading
 		if(mbUseCRC)

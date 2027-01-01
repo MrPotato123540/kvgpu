@@ -55,6 +55,12 @@ namespace hpl {
 		void SetFadeStop(bool abX){mbFadeStop = abX;}
 		bool GetFadeStop(){return mbFadeStop;}
 
+		void SetKeepPlayingOutOfRange(bool abX){mbKeepPlayingOutOfRange = abX;}
+		bool GetKeepPlayingOutOfRange(){return mbKeepPlayingOutOfRange;}
+
+		void SetAIVolume(float afX){ mfAIVolume = afX;}
+		float GetAIVolume(){ return mfAIVolume;}
+
 		void SetVolume(float afX){mfVolume = afX;}
 		float GetVolume(){return mfVolume;}
 		void SetMaxDistance(float afX){mfMaxDistance =afX;}
@@ -107,6 +113,9 @@ namespace hpl {
 		bool mbFadeStart;
 		bool mbFadeStop;
         
+		bool mbKeepPlayingOutOfRange;
+
+		float mfAIVolume;
 		float mfVolume;
 		float mfMaxDistance;
 		float mfMinDistance;

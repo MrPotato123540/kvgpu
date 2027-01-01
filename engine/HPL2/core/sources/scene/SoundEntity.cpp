@@ -34,6 +34,7 @@
 #include "engine/Engine.h"
 #include "scene/Scene.h"
 #include "scene/World.h"
+#include "system/Platform.h"
 
 namespace hpl {
 
@@ -531,7 +532,7 @@ namespace hpl {
 			// If the sound is looped and out of range, stop it
 			if(	mvSoundEntries[eSoundEntityType_Start]==NULL && mpData->GetLoop() && mpData->GetUse3D())
 			{
-				if(CheckIsOutOfRange())
+				if(CheckIsOutOfRange() && !mpData->GetKeepPlayingOutOfRange())
 				{
 					//////////////////////
 					//If fading out, then just stop the sound directly

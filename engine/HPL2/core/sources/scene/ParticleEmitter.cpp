@@ -372,6 +372,7 @@ namespace hpl {
 				}
 			}
 		}
+
 		//Change color based on alpha
 		if(mbMultiplyRGBWithAlpha)
 		{
@@ -379,6 +380,13 @@ namespace hpl {
 			colorMul.g *= colorMul.a;
 			colorMul.b *= colorMul.a;
 		}
+
+		float flickerMultiplier = mpParentSystem->GetFlickerMultiplier();
+
+		colorMul.r *= flickerMultiplier;
+		colorMul.g *= flickerMultiplier;
+		colorMul.b *= flickerMultiplier;
+		colorMul.a *= flickerMultiplier;
 
 		//////////////////////////////
 		// If alpha is 0, skip rendering anything

@@ -47,7 +47,7 @@ run this from the repository root:
 
 ```sh
 unzip -qo HPL2/dependencies.zip -d HPL2
-./amnesia/src/BuildScripts/build-linux-x64.sh
+./amnesia-the-dark-descent/src/BuildScripts/build-linux-x64.sh
 ```
 
 The script runs the engine's host-side regression tests, recursively bundles
@@ -96,7 +96,7 @@ From the repository root:
 ```sh
 unzip -qo HPL2/dependencies.zip -d HPL2
 
-cmake -S amnesia/src -B build-linux-x64 -G Ninja \
+cmake -S amnesia-the-dark-descent/src -B build-linux-x64 -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
   -DUSE_SDL2=ON \
   -DHPL2_USE_SYSTEM_SDL2=ON \
@@ -146,7 +146,7 @@ non-system runtime libraries needed by the result.
 Install Podman, extract `HPL2/dependencies.zip` as shown above, and run:
 
 ```sh
-./amnesia/src/BuildScripts/build-linux-arm64.sh
+./amnesia-the-dark-descent/src/BuildScripts/build-linux-arm64.sh
 ```
 
 The first run downloads the container image and pinned source dependencies.

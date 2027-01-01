@@ -28,7 +28,7 @@ case $backend in
   desktop) ;;
   *) echo "unknown backend: $backend" >&2; exit 2 ;;
 esac
-cmake -S "$repo/engine/amnesia/src" -B "$build" "${flags[@]}" > "$build.configure.log" 2>&1 ||
+cmake -S "$repo/engine/amnesia-the-dark-descent/src" -B "$build" "${flags[@]}" > "$build.configure.log" 2>&1 ||
   { tail -40 "$build.configure.log"; exit 1; }
 if [[ $# -eq 0 ]]; then set -- Amnesia; fi
 exec ninja -C "$build" "$@"

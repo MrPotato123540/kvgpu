@@ -11,11 +11,11 @@ import unittest
 
 SCRIPT = Path(__file__).resolve().parents[1] / "build-vita.sh"
 REPOSITORY_ROOT = SCRIPT.parents[3]
-AMNESIA_CMAKE = REPOSITORY_ROOT / "amnesia/src/CMakeLists.txt"
-GAME_CMAKE = REPOSITORY_ROOT / "amnesia/src/game/CMakeLists.txt"
-LUX_BASE = REPOSITORY_ROOT / "amnesia/src/game/LuxBase.cpp"
-ANDROID_GRADLE = REPOSITORY_ROOT / "amnesia/src/android/app/build.gradle"
-VITA_ENTRY_CMAKE = REPOSITORY_ROOT / "amnesia/src/vita/CMakeLists.txt"
+AMNESIA_CMAKE = REPOSITORY_ROOT / "amnesia-the-dark-descent/src/CMakeLists.txt"
+GAME_CMAKE = REPOSITORY_ROOT / "amnesia-the-dark-descent/src/game/CMakeLists.txt"
+LUX_BASE = REPOSITORY_ROOT / "amnesia-the-dark-descent/src/game/LuxBase.cpp"
+ANDROID_GRADLE = REPOSITORY_ROOT / "amnesia-the-dark-descent/src/android/app/build.gradle"
+VITA_ENTRY_CMAKE = REPOSITORY_ROOT / "amnesia-the-dark-descent/src/vita/CMakeLists.txt"
 HPL2_CMAKE = REPOSITORY_ROOT / "HPL2/core/CMakeLists.txt"
 GPU_SHADER_SOURCE = (
     REPOSITORY_ROOT / "HPL2/core/sources/impl/GpuShaderVitaGxm.cpp"
@@ -293,7 +293,7 @@ class BuildVitaVariantTest(unittest.TestCase):
         self.assertEqual(0, completed.returncode, completed.stderr)
         arguments = self.capture.read_text(encoding="utf-8")
         self.assertIn(
-            f"<{REPOSITORY_ROOT / 'amnesia/src/vita/gxm-smoke'}>",
+            f"<{REPOSITORY_ROOT / 'amnesia-the-dark-descent/src/vita/gxm-smoke'}>",
             arguments,
         )
         self.assertNotIn("HPL2_VITA_DEBUG_DIAGNOSTICS", arguments)
@@ -329,7 +329,7 @@ class BuildVitaVariantTest(unittest.TestCase):
         self.assertEqual(0, completed.returncode, completed.stderr)
         arguments = self.capture.read_text(encoding="utf-8")
         self.assertIn(
-            f"<{REPOSITORY_ROOT / 'amnesia/src/vita/gxm-runtime-cg-draw'}>",
+            f"<{REPOSITORY_ROOT / 'amnesia-the-dark-descent/src/vita/gxm-runtime-cg-draw'}>",
             arguments,
         )
         self.assertNotIn("HPL2_VITA_DEBUG_DIAGNOSTICS", arguments)

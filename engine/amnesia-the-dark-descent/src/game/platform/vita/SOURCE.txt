@@ -19,7 +19,7 @@ rebuild/relink with modified LGPL libraries. The development repository is:
 Rebuild entry point:
 
   VITASDK=/path/to/vitasdk \
-    amnesia/src/BuildScripts/build-vita.sh
+    amnesia-the-dark-descent/src/BuildScripts/build-vita.sh
 
 The normal build uses the VitaSDK snapshot identified in BUILD-MANIFEST.txt and
 selects HPL2's native low-level GXM renderer. Release includes only the

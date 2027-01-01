@@ -41,4 +41,4 @@ RUN set -eux; \
     find /tmp/android-command-tools -mindepth 1 -delete; \
     rmdir /tmp/android-command-tools
 
-WORKDIR /workspace/amnesia/src/android
+WORKDIR /workspace/amnesia-the-dark-descent/src/android

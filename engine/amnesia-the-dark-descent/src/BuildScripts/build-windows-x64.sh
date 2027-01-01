@@ -38,7 +38,7 @@ podman run --rm \
     "${image_name}" \
     bash -lc '
         set -euo pipefail
-        cmake -S amnesia/src -B "${HPL2_WINDOWS_BUILD_DIR_RELATIVE}" -G Ninja \
+        cmake -S amnesia-the-dark-descent/src -B "${HPL2_WINDOWS_BUILD_DIR_RELATIVE}" -G Ninja \
             -DCMAKE_TOOLCHAIN_FILE=/usr/share/mingw/toolchain-mingw64.cmake \
             -DCMAKE_BUILD_TYPE=Release \
             -DUSE_SDL2=ON \
@@ -50,7 +50,7 @@ podman run --rm \
             -DUSERDIR_RESOURCES=ON
         cmake --build "${HPL2_WINDOWS_BUILD_DIR_RELATIVE}" \
             --target GameRelease --parallel "${HPL2_WINDOWS_BUILD_JOBS}"
-        amnesia/src/BuildScripts/windows-x64/bundle-runtime.sh \
+        amnesia-the-dark-descent/src/BuildScripts/windows-x64/bundle-runtime.sh \
             "${HPL2_WINDOWS_BUILD_DIR_RELATIVE}/Amnesia.exe" \
             "${HPL2_WINDOWS_BUILD_DIR_RELATIVE}/package"
     '

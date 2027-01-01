@@ -176,7 +176,7 @@ collisions, and the engine's 255-byte Vita runtime-path limit.
 From the repository root:
 
 ```sh
-python3 amnesia/src/BuildScripts/stage-vita-data.py validate \
+python3 amnesia-the-dark-descent/src/BuildScripts/stage-vita-data.py validate \
   "/path/to/SteamLibrary/steamapps/common/Amnesia The Dark Descent"
 ```
 

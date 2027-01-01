@@ -118,7 +118,7 @@ a68cc7f8202d67190da629a43c8882269c8786aca17c7aefe5e5607c423babe8
 ```
 
 Release configuration and packaging run
-`amnesia/src/BuildScripts/validate-vita-shader-cache.py`. Validation requires
+`amnesia-the-dark-descent/src/BuildScripts/validate-vita-shader-cache.py`. Validation requires
 the exact catalog set and checks every full-file SHA-256, cache envelope,
 program/stage/source identity, compile profile, reserved field, payload size,
 FNV-1a payload hash, GXP signature, and declared size. Symlinked directories or

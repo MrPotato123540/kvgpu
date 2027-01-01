@@ -16,7 +16,7 @@ There is no single licence for the whole repository. The [`LICENSE`](LICENSE) fi
 | `engine/HPL2/core/sources/impl/script*.cpp` | zlib | AngelScript add-ons. |
 | `engine/HPL2/core/include/impl/VitaGxm{Bootstrap,Color,Textured}Shaders.h` | zlib | Vita parts from SDL. Not compiled. |
 | `engine/HPL2/core/include/impl/VitaGxmMeshShaders.h` | MIT | From RetroArch. Not compiled. |
-| `engine/amnesia/src/android/`, `engine/amnesia/src/game/platform/vita/` | See the notice files there | Notices and sources only. Not compiled. |
+| `engine/amnesia-the-dark-descent/src/android/`, `engine/amnesia-the-dark-descent/src/game/platform/vita/` | See the notice files there | Notices and sources only. Not compiled. |
 
 Two headers in `kernel/` (`kvgpu_regs.h` and `overlay/kvgpu-board.h`) are generated from `spec/` and carry GPL-2.0-only like the rest of the driver. `kernel/tests/check_fuzz.cpp` links the driver's checks with the GPU model; it is a test and is not distributed as a binary.
 

@@ -103,7 +103,7 @@ case "$vita_build_variant" in
 		vita_package_flavor=release
 		vita_runtime_shader_compiler=OFF
 		vita_vpk_name=Amnesia-Vita-01.50.vpk
-		vita_cmake_source_dir="$repo_root/amnesia/src/vita"
+		vita_cmake_source_dir="$repo_root/amnesia-the-dark-descent/src/vita"
 		vita_artifact_dir="$vita_build_dir/amnesia/game"
 		;;
 	preview)
@@ -112,7 +112,7 @@ case "$vita_build_variant" in
 		vita_package_flavor=preview
 		vita_runtime_shader_compiler=ON
 		vita_vpk_name=Amnesia-Vita-Debug-Preview.vpk
-		vita_cmake_source_dir="$repo_root/amnesia/src/vita"
+		vita_cmake_source_dir="$repo_root/amnesia-the-dark-descent/src/vita"
 		vita_artifact_dir="$vita_build_dir/amnesia/game"
 		;;
 	diagnostics)
@@ -128,17 +128,17 @@ case "$vita_build_variant" in
 		vita_runtime_shader_compiler=OFF
 		vita_devlink=ON
 		vita_vpk_name=Amnesia-Vita-Debug-Preview.vpk
-		vita_cmake_source_dir="$repo_root/amnesia/src/vita"
+		vita_cmake_source_dir="$repo_root/amnesia-the-dark-descent/src/vita"
 		vita_artifact_dir="$vita_build_dir/amnesia/game"
 		if [ -z "$vita_shader_cache_dir" ]; then
-			vita_shader_cache_dir="$repo_root/amnesia/src/game/platform/vita/gxm-shader-cache-v1"
+			vita_shader_cache_dir="$repo_root/amnesia-the-dark-descent/src/game/platform/vita/gxm-shader-cache-v1"
 		fi
 		;;
 	gxm-smoke)
 		vita_cmake_build_type=Release
 		vita_standalone_gxm=ON
 		vita_vpk_name=Amnesia-Vita-GXM-Smoke.vpk
-		vita_cmake_source_dir="$repo_root/amnesia/src/vita/gxm-smoke"
+		vita_cmake_source_dir="$repo_root/amnesia-the-dark-descent/src/vita/gxm-smoke"
 		vita_artifact_dir="$vita_build_dir"
 		vita_gxm_smoke_frame_limit=${HPL2_VITA_GXM_SMOKE_FRAME_LIMIT:-0}
 		vita_gxm_smoke_teardown_level=${HPL2_VITA_GXM_SMOKE_TEARDOWN_LEVEL:-3}
@@ -147,7 +147,7 @@ case "$vita_build_variant" in
 		vita_cmake_build_type=Release
 		vita_standalone_gxm=ON
 		vita_vpk_name=Amnesia-Vita-GXM-Runtime-Cg-Draw.vpk
-		vita_cmake_source_dir="$repo_root/amnesia/src/vita/gxm-runtime-cg-draw"
+		vita_cmake_source_dir="$repo_root/amnesia-the-dark-descent/src/vita/gxm-runtime-cg-draw"
 		vita_artifact_dir="$vita_build_dir"
 		;;
 	*)
@@ -265,7 +265,7 @@ if [ "$vita_devlink" = ON ]; then
 	# small, separately installed promoter helper beside every diagnostics VPK;
 	# it is needed only once on a developer Vita for subsequent `deploy` calls.
 	vita_dev_updater_build_dir="$vita_build_dir/dev-updater"
-	cmake -S "$repo_root/amnesia/src/vita/dev-updater" \
+	cmake -S "$repo_root/amnesia-the-dark-descent/src/vita/dev-updater" \
 		-B "$vita_dev_updater_build_dir" -G Ninja \
 		-DCMAKE_TOOLCHAIN_FILE="$vita_sdk_root/share/vita.toolchain.cmake" \
 		-DCMAKE_BUILD_TYPE=RelWithDebInfo

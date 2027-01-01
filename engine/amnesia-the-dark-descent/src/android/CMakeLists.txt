@@ -258,7 +258,7 @@ set(HPL2_ANDROID_SHADERC_TARGET shaderc_combined)
 
 get_filename_component(HPL2_REPOSITORY_ROOT
     "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
-add_subdirectory("${HPL2_REPOSITORY_ROOT}/amnesia/src" amnesia)
+add_subdirectory("${HPL2_REPOSITORY_ROOT}/amnesia-the-dark-descent/src" amnesia)
 
 # SDLActivity loads these two shared objects in order.
 add_dependencies(Amnesia SDL2)

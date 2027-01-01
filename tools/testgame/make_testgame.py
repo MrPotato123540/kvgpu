@@ -599,7 +599,7 @@ def make_config(root):
 def write_language(path):
     """Every text the game code asks for by a literal key, with the key itself as the text."""
     entries = {}
-    for source in sorted((Path(__file__).resolve().parents[2] / "engine/amnesia/src/game").glob("*.cpp")):
+    for source in sorted((Path(__file__).resolve().parents[2] / "engine/amnesia-the-dark-descent/src/game").glob("*.cpp")):
         for category, entry in re.findall(r'kTranslate\(\s*"([^"]+)"\s*,\s*"([^"]+)"', source.read_text(errors="replace")):
             entries.setdefault(category, set()).add(entry)
     path.write_text("<LANGUAGE><RESOURCES/>" + "".join(

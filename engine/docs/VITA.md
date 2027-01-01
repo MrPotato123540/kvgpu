@@ -170,7 +170,7 @@ Front touch works in menus and inventory, and can open the Journal notification
 during play. Rear touch leans left or right; Input Options can use motion tilt
 instead. PS TV is detected automatically and uses its controller-only mapping,
 with touch and motion disabled. See
-[the data-layout reference](../amnesia/src/game/platform/vita/README-data-layout.md)
+[the data-layout reference](../amnesia-the-dark-descent/src/game/platform/vita/README-data-layout.md)
 for the full PS TV mapping.
 
 Creating a profile opens the native Vita system keyboard (IME) for its name.
@@ -193,7 +193,7 @@ export PATH="$VITASDK/bin:$PATH"
 test -d HPL2/dependencies/OALWrapper || \
   unzip -qo HPL2/dependencies.zip -d HPL2
 
-amnesia/src/BuildScripts/build-vita.sh
+amnesia-the-dark-descent/src/BuildScripts/build-vita.sh
 ```
 
 The release package is written to:
@@ -206,7 +206,7 @@ The first build needs network access for pinned source dependencies unless the
 matching Corresponding Source package supplies `third-party/`. Reproducible
 source packaging, diagnostic variants, exact toolchain revisions, and relinking
 instructions are in
-[BUILDING-VITA.md](../amnesia/src/game/platform/vita/BUILDING-VITA.md).
+[BUILDING-VITA.md](../amnesia-the-dark-descent/src/game/platform/vita/BUILDING-VITA.md).
 
 ## Troubleshooting
 

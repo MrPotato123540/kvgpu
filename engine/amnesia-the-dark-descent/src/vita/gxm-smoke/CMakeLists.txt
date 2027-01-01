@@ -38,7 +38,7 @@ get_filename_component(HPL2_REPOSITORY_ROOT
 	"${CMAKE_CURRENT_LIST_DIR}/../../../.." ABSOLUTE)
 set(HPL2_CORE_ROOT "${HPL2_REPOSITORY_ROOT}/HPL2/core")
 set(HPL2_VITA_PLATFORM_ROOT
-	"${HPL2_REPOSITORY_ROOT}/amnesia/src/game/platform/vita")
+	"${HPL2_REPOSITORY_ROOT}/amnesia-the-dark-descent/src/game/platform/vita")
 
 set(HPL2_VITA_GXM_SMOKE_SOURCES
 	"${HPL2_CORE_ROOT}/tests/VitaGxmSmoke.cpp"

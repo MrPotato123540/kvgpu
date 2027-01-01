@@ -109,5 +109,5 @@ possible.
 The project code is distributed under the GNU General Public License version 3;
 see [LICENSE](LICENSE). Bundled third-party components retain their own
 licenses and notices. The Android notices are listed in
-[amnesia/src/android/THIRD_PARTY_NOTICES.md](amnesia/src/android/THIRD_PARTY_NOTICES.md).
+[amnesia-the-dark-descent/src/android/THIRD_PARTY_NOTICES.md](amnesia-the-dark-descent/src/android/THIRD_PARTY_NOTICES.md).
 The license does not grant permission to redistribute the retail game assets.

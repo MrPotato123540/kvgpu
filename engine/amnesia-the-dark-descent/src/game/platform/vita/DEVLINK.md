@@ -25,7 +25,7 @@ export PATH="$VITASDK/bin:$PATH"
 HPL2_VITA_BUILD_VARIANT=diagnostics \
 HPL2_VITA_DEVLINK_HOST=192.0.2.10 \
 VITA_BUILD_DIR="$PWD/build/vita-preview" \
-  amnesia/src/BuildScripts/build-vita.sh
+  amnesia-the-dark-descent/src/BuildScripts/build-vita.sh
 ```
 
 This produces:
@@ -54,7 +54,7 @@ command; telemetry, logs, screenshots, and map loads work without it.
 Start the companion before launching the diagnostics build on the Vita:
 
 ```sh
-python3 amnesia/src/BuildScripts/vita-devlink.py serve \
+python3 amnesia-the-dark-descent/src/BuildScripts/vita-devlink.py serve \
   --token-file "$PWD/build/vita-preview/devlink-token.txt" \
   --output "$PWD/build/vita-devlink"
 ```

@@ -196,4 +196,4 @@ set(HPL2_DEVIL_INCLUDE_DIR
 
 get_filename_component(HPL2_REPOSITORY_ROOT
     "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
-add_subdirectory("${HPL2_REPOSITORY_ROOT}/amnesia/src" amnesia)
+add_subdirectory("${HPL2_REPOSITORY_ROOT}/amnesia-the-dark-descent/src" amnesia)

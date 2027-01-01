@@ -3,7 +3,7 @@ set -eu
 
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 source_root=$(CDPATH= cd -- "${script_dir}/../../.." && pwd)
-android_root="${source_root}/amnesia/src/android"
+android_root="${source_root}/amnesia-the-dark-descent/src/android"
 sdl_dir="${android_root}/.deps/SDL2-2.32.10"
 dependency_archive="${source_root}/HPL2/dependencies.zip"
 oalwrapper_marker="${source_root}/HPL2/dependencies/OALWrapper/CMakeLists.txt"
@@ -102,13 +102,13 @@ fi
 rm -f -- "${apk_source}"
 "${container_engine}" run --rm ${run_user_args} \
     --volume "${source_root}:/workspace" \
-    --workdir /workspace/amnesia/src/android \
+    --workdir /workspace/amnesia-the-dark-descent/src/android \
     --env GRADLE_USER_HOME=/workspace/build/android-gradle \
     --env ANDROID_USER_HOME=/workspace/build/android-home \
     "${container_image}" \
     gradle --no-daemon ":app:${gradle_task}" \
         "-PHPL2_ANDROID_ABIS=${android_abis}" \
-        -PHPL2_SDL2_SOURCE=/workspace/amnesia/src/android/.deps/SDL2-2.32.10
+        -PHPL2_SDL2_SOURCE=/workspace/amnesia-the-dark-descent/src/android/.deps/SDL2-2.32.10
 
 abi_label=$(printf '%s' "${android_abis}" | tr ',' '_')
 apk_output="${source_root}/build/android/Amnesia-${output_variant}-${abi_label}.apk"

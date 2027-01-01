@@ -63,7 +63,7 @@ unzip -qo HPL2/dependencies.zip -d HPL2
 Then run the release wrapper:
 
 ```sh
-./amnesia/src/BuildScripts/build-windows-x64.sh
+./amnesia-the-dark-descent/src/BuildScripts/build-windows-x64.sh
 ```
 
 The script builds with `CMAKE_BUILD_TYPE=Release`, enables the native Vulkan

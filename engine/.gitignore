@@ -29,12 +29,12 @@ build/
 *.test.log
 *.test.xml
 .pytest_cache/
-amnesia/src/android/.deps/
-amnesia/src/android/.gradle/
-amnesia/src/android/.kotlin/
-amnesia/src/android/local.properties
-amnesia/src/android/app/.cxx/
-amnesia/src/android/app/build/
+amnesia-the-dark-descent/src/android/.deps/
+amnesia-the-dark-descent/src/android/.gradle/
+amnesia-the-dark-descent/src/android/.kotlin/
+amnesia-the-dark-descent/src/android/local.properties
+amnesia-the-dark-descent/src/android/app/.cxx/
+amnesia-the-dark-descent/src/android/app/build/
 
 # Signing credentials must always remain outside the repository.
 *.jks

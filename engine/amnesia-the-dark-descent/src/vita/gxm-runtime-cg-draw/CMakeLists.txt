@@ -59,7 +59,7 @@ get_filename_component(HPL2_REPOSITORY_ROOT
 	"${CMAKE_CURRENT_LIST_DIR}/../../../.." ABSOLUTE)
 set(HPL2_CORE_ROOT "${HPL2_REPOSITORY_ROOT}/HPL2/core")
 set(HPL2_VITA_PLATFORM_ROOT
-	"${HPL2_REPOSITORY_ROOT}/amnesia/src/game/platform/vita")
+	"${HPL2_REPOSITORY_ROOT}/amnesia-the-dark-descent/src/game/platform/vita")
 
 # Build the exact extension-free VitaShaRK source used by the production
 # native renderer. In particular, never fall back to the packaged archive,

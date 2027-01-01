@@ -1260,7 +1260,7 @@ target_compile_definitions(VitaPhysicsDiagnosticsPolicyTest PRIVATE
     HPL2_PHYSICS_WORLD_SOURCE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/sources/physics/PhysicsWorld.cpp"
     HPL2_PHYSICS_NEWTON_SOURCE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/sources/impl/PhysicsWorldNewton.cpp"
     HPL2_WORLD_SOURCE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/sources/scene/World.cpp"
-    HPL2_DEVLINK_SOURCE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../../amnesia/src/game/LuxVitaDevLink.cpp")
+    HPL2_DEVLINK_SOURCE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../../amnesia-the-dark-descent/src/game/LuxVitaDevLink.cpp")
 set_target_properties(VitaPhysicsDiagnosticsPolicyTest PROPERTIES
     CXX_STANDARD 11
     CXX_STANDARD_REQUIRED YES
@@ -1299,7 +1299,7 @@ AddStandaloneTestTarget(VitaMainMenuPhysicsPolicyTest
 target_compile_definitions(VitaMainMenuPhysicsPolicyTest PRIVATE
     HPL2_WORLD_HEADER_PATH="${CMAKE_CURRENT_SOURCE_DIR}/include/scene/World.h"
     HPL2_WORLD_SOURCE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/sources/scene/World.cpp"
-    HPL2_MAIN_MENU_SOURCE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../../amnesia/src/game/LuxMainMenu.cpp")
+    HPL2_MAIN_MENU_SOURCE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../../amnesia-the-dark-descent/src/game/LuxMainMenu.cpp")
 set_target_properties(VitaMainMenuPhysicsPolicyTest PROPERTIES
     CXX_STANDARD 98
     CXX_STANDARD_REQUIRED YES
@@ -1326,8 +1326,8 @@ target_compile_definitions(VitaPhysicsRayClipPolicyTest PRIVATE
     HPL2_PHYSICS_NEWTON_SOURCE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/sources/impl/PhysicsWorldNewton.cpp"
     HPL2_CHARACTER_BODY_HEADER_PATH="${CMAKE_CURRENT_SOURCE_DIR}/include/physics/CharacterBody.h"
     HPL2_CHARACTER_BODY_SOURCE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/sources/physics/CharacterBody.cpp"
-    HPL2_LUX_MAP_HELPER_HEADER_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../../amnesia/src/game/LuxMapHelper.h"
-    HPL2_LUX_MAP_HELPER_SOURCE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../../amnesia/src/game/LuxMapHelper.cpp")
+    HPL2_LUX_MAP_HELPER_HEADER_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../../amnesia-the-dark-descent/src/game/LuxMapHelper.h"
+    HPL2_LUX_MAP_HELPER_SOURCE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../../amnesia-the-dark-descent/src/game/LuxMapHelper.cpp")
 set_target_properties(VitaPhysicsRayClipPolicyTest PROPERTIES
     CXX_STANDARD 98
     CXX_STANDARD_REQUIRED YES
@@ -1655,8 +1655,8 @@ target_compile_definitions(VitaGxmRetirementBatchPolicyTest PRIVATE
     HPL2_VITA_GXM_CONTEXT_SOURCE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/sources/impl/VitaGxmContext.cpp"
     HPL2_VITA_GXM_LOW_LEVEL_SOURCE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/sources/impl/LowLevelGraphicsVitaGxm.cpp"
     HPL2_LOW_LEVEL_GRAPHICS_HEADER_PATH="${CMAKE_CURRENT_SOURCE_DIR}/include/graphics/LowLevelGraphics.h"
-    HPL2_LUX_MAP_SOURCE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../../amnesia/src/game/LuxMap.cpp"
-    HPL2_LUX_MAP_HANDLER_SOURCE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../../amnesia/src/game/LuxMapHandler.cpp")
+    HPL2_LUX_MAP_SOURCE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../../amnesia-the-dark-descent/src/game/LuxMap.cpp"
+    HPL2_LUX_MAP_HANDLER_SOURCE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../../amnesia-the-dark-descent/src/game/LuxMapHandler.cpp")
 set_target_properties(VitaGxmRetirementBatchPolicyTest PROPERTIES
     CXX_STANDARD 98
     CXX_STANDARD_REQUIRED YES
@@ -1876,7 +1876,7 @@ IF(NOT VITA AND NOT ANDROID)
 		${CMAKE_CURRENT_SOURCE_DIR}/tests/VitaSoundStreamingPolicyTest.cpp
 	)
 	target_compile_definitions(VitaSoundStreamingPolicyTest PRIVATE
-		HPL2_LUX_HELP_FUNCS_SOURCE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../../amnesia/src/game/LuxHelpFuncs.cpp"
+		HPL2_LUX_HELP_FUNCS_SOURCE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../../amnesia-the-dark-descent/src/game/LuxHelpFuncs.cpp"
 		HPL2_SOUND_ENTITY_DATA_SOURCE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/sources/sound/SoundEntityData.cpp"
 		HPL2_SOUND_MANAGER_SOURCE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/sources/resources/SoundManager.cpp")
 	set_target_properties(VitaSoundStreamingPolicyTest PROPERTIES

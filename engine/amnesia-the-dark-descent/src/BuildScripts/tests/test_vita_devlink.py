@@ -13,7 +13,7 @@ from unittest import mock
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "vita-devlink.py"
-GAME_DEVLINK_SOURCE = SCRIPT.parents[3] / "amnesia/src/game/LuxVitaDevLink.cpp"
+GAME_DEVLINK_SOURCE = SCRIPT.parents[3] / "amnesia-the-dark-descent/src/game/LuxVitaDevLink.cpp"
 SPEC = importlib.util.spec_from_file_location("vita_devlink", SCRIPT)
 assert SPEC is not None and SPEC.loader is not None
 devlink = importlib.util.module_from_spec(SPEC)

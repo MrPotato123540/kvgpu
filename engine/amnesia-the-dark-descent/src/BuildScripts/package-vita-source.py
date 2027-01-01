@@ -35,10 +35,10 @@ DEFAULT_RELEASE_LABEL = "Amnesia Vita 01.50"
 # recorded relink recipe uses the same inputs as the packaged executable.
 OALWRAPPER_REPOSITORY_PATH = Path("HPL2/dependencies/OALWrapper")
 CANONICAL_SHADER_CACHE_REPOSITORY_PATH = Path(
-    "amnesia/src/game/platform/vita/gxm-shader-cache-v1"
+    "amnesia-the-dark-descent/src/game/platform/vita/gxm-shader-cache-v1"
 )
 SHADER_CACHE_VALIDATOR_REPOSITORY_PATH = Path(
-    "amnesia/src/BuildScripts/validate-vita-shader-cache.py"
+    "amnesia-the-dark-descent/src/BuildScripts/validate-vita-shader-cache.py"
 )
 SHADER_SOURCE_CATALOG_REPOSITORY_PATH = Path(
     "HPL2/core/sources/impl/VitaGxmForwardShaderSources.cpp"
@@ -97,7 +97,7 @@ BANNED_CONTENT = (
 # and does not accidentally redistribute unrelated platform binaries.
 EXCLUDED_REPOSITORY_PATHS = {
     "HPL2/dependencies.zip",
-    "amnesia/src/launcher/glut32.lib",
+    "amnesia-the-dark-descent/src/launcher/glut32.lib",
     # Configure-time shader-policy probe emitted outside the normal build tree.
     "generated/vita-shaders/ffp-v-20000020.cg",
 }
@@ -463,7 +463,7 @@ def write_manifest(
         "the VPK, but excludes Amnesia retail data, proprietary shader-compiler",
         "modules and extensions, .git directories, and build outputs.",
         "It also excludes the Vita-unused legacy HPL2/dependencies.zip and",
-        "amnesia/src/launcher/glut32.lib prebuilt desktop dependency files.",
+        "amnesia-the-dark-descent/src/launcher/glut32.lib prebuilt desktop dependency files.",
         "The configure-time generated/vita-shaders probe is also omitted.",
     ]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")

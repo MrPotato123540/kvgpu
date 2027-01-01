@@ -69,7 +69,7 @@ From the repository root:
 
 ```sh
 HPL2_ANDROID_VARIANT=release \
-  ./amnesia/src/BuildScripts/build-android.sh
+  ./amnesia-the-dark-descent/src/BuildScripts/build-android.sh
 ```
 
 The unsigned ARM64 result is:
@@ -93,14 +93,14 @@ To build the emulator ABI instead:
 
 ```sh
 HPL2_ANDROID_VARIANT=release HPL2_ANDROID_ABIS=x86_64 \
-  ./amnesia/src/BuildScripts/build-android.sh
+  ./amnesia-the-dark-descent/src/BuildScripts/build-android.sh
 ```
 
 Only one ABI may be selected per invocation. The Android build is Vulkan-only.
 
 For development-only deployment over ADB, see
-`amnesia/src/BuildScripts/deploy-android.sh`. It expects a debuggable APK, not
+`amnesia-the-dark-descent/src/BuildScripts/deploy-android.sh`. It expects a debuggable APK, not
 the unsigned Release package.
 
 Third-party Java dependencies and their notices are documented in
-[amnesia/src/android/THIRD_PARTY_NOTICES.md](../amnesia/src/android/THIRD_PARTY_NOTICES.md).
+[amnesia-the-dark-descent/src/android/THIRD_PARTY_NOTICES.md](../amnesia-the-dark-descent/src/android/THIRD_PARTY_NOTICES.md).

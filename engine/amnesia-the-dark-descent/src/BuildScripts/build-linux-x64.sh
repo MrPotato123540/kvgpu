@@ -81,7 +81,7 @@ mkdir -p -- "${build_dir}"
         package_dir=${build_dir}/package
         archive_path=${build_dir}/'"${archive_name}"'
 
-        cmake -S amnesia/src -B "${build_dir}" -G Ninja \
+        cmake -S amnesia-the-dark-descent/src -B "${build_dir}" -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DUSE_SDL2=ON \
             -DHPL2_USE_SYSTEM_SDL2=ON \
@@ -126,7 +126,7 @@ mkdir -p -- "${build_dir}"
             "${test_path}"
         done
 
-        amnesia/src/BuildScripts/linux-x64/bundle-runtime.sh \
+        amnesia-the-dark-descent/src/BuildScripts/linux-x64/bundle-runtime.sh \
             "${build_dir}/Amnesia.bin.x86_64" \
             "${package_dir}"
 

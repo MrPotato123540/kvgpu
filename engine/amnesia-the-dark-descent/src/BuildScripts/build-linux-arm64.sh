@@ -4,7 +4,7 @@ set -euo pipefail
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 repo_root=$(cd -- "${script_dir}/../../.." && pwd)
 containerfile="${script_dir}/linux-arm64/Containerfile"
-toolchain_file="amnesia/src/BuildScripts/linux-arm64/toolchain-aarch64.cmake"
+toolchain_file="amnesia-the-dark-descent/src/BuildScripts/linux-arm64/toolchain-aarch64.cmake"
 image_name=${HPL2_LINUX_ARM64_IMAGE:-localhost/hpl2-linux-arm64:bookworm}
 build_dir=${HPL2_LINUX_ARM64_BUILD_DIR:-${repo_root}/build-linux-arm64}
 jobs=${HPL2_BUILD_JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || printf '4')}
@@ -65,7 +65,7 @@ mkdir -p -- "${build_dir}"
         build_dir=${HPL2_LINUX_ARM64_BUILD_DIR_RELATIVE}
         package_dir=${build_dir}/package
         archive_path=${build_dir}/'"${archive_name}"'
-        cmake -S amnesia/src -B "${HPL2_LINUX_ARM64_BUILD_DIR_RELATIVE}" -G Ninja \
+        cmake -S amnesia-the-dark-descent/src -B "${HPL2_LINUX_ARM64_BUILD_DIR_RELATIVE}" -G Ninja \
             -DCMAKE_TOOLCHAIN_FILE="/work/'"${toolchain_file}"'" \
             -DCMAKE_BUILD_TYPE=Release \
             -DUSE_SDL2=ON \
@@ -85,7 +85,7 @@ mkdir -p -- "${build_dir}"
             "${HPL2_LINUX_ARM64_BUILD_DIR_RELATIVE}/VulkanShaderTranslatorTest.bin.aarch64"
         qemu-aarch64-static -L /usr/aarch64-linux-gnu \
             "${HPL2_LINUX_ARM64_BUILD_DIR_RELATIVE}/AngelScriptNativeCallTest.bin.aarch64"
-        amnesia/src/BuildScripts/linux-arm64/bundle-runtime.sh \
+        amnesia-the-dark-descent/src/BuildScripts/linux-arm64/bundle-runtime.sh \
             "${HPL2_LINUX_ARM64_BUILD_DIR_RELATIVE}/Amnesia.bin.aarch64" \
             "${package_dir}"
         (cd "${HPL2_LINUX_ARM64_BUILD_DIR_RELATIVE}/package" &&

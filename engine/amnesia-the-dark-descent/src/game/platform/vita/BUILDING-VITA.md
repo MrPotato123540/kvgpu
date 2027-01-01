@@ -45,7 +45,7 @@ vdpm install sdl2 openal-soft libtheora libogg libvorbis zlib \
 test -d HPL2/dependencies/OALWrapper || \
   unzip -qo HPL2/dependencies.zip -d HPL2
 
-amnesia/src/BuildScripts/build-vita.sh
+amnesia-the-dark-descent/src/BuildScripts/build-vita.sh
 ```
 
 Release is the default. The wrapper configures an optimized build with
@@ -73,7 +73,7 @@ logs and profiling:
 ```sh
 HPL2_VITA_BUILD_VARIANT=diagnostics \
 VITA_BUILD_DIR="$PWD/build/vita-preview" \
-  amnesia/src/BuildScripts/build-vita.sh
+  amnesia-the-dark-descent/src/BuildScripts/build-vita.sh
 ```
 
 This produces `Amnesia-Vita-Debug-Preview.vpk` with `RelWithDebInfo` and the
@@ -92,7 +92,7 @@ game data:
 ```sh
 HPL2_VITA_BUILD_VARIANT=gxm-smoke \
 VITA_BUILD_DIR="$PWD/build/vita-gxm-smoke" \
-  amnesia/src/BuildScripts/build-vita.sh
+  amnesia-the-dark-descent/src/BuildScripts/build-vita.sh
 ```
 
 It produces `Amnesia-Vita-GXM-Smoke.vpk` and uses only embedded precompiled GXP
@@ -159,7 +159,7 @@ refuses to overwrite an existing release directory and verifies that the
 repository does not change while it runs:
 
 ```sh
-python3 amnesia/src/BuildScripts/package-vita-source.py \
+python3 amnesia-the-dark-descent/src/BuildScripts/package-vita-source.py \
   --vita-build-dir /path/to/frozen-vita-build \
   --vitasdk "$VITASDK" \
   --sdk-source-root /path/to/exact-sdk-library-sources \
